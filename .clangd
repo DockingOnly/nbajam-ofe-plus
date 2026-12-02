@@ -1,0 +1,4 @@
+# Point clangd at the Release build's compile commands (build.cmd writes them), so the
+# editor finds the SDK headers instead of flagging every include.
+CompileFlags:
+  CompilationDatabase: out/build/win-amd64-release

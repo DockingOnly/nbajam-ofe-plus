@@ -22,9 +22,11 @@
 // A scripted controller appears only once a command drives it, so the game sees
 // its usual pads until then, and idles for 0.5 s before its first input (the
 // game ignores a button that is already down when a pad appears). Presses also
-// send button events (XamInputGetKeystrokeEx), as a real pad does. Player 1's script mixes with the keyboard and the
-// first pad; players 2-4 are extra controllers. After each inbox batch finishes,
-// input_status.txt next to the exe reads "<batches done> idle".
+// send button events (XamInputGetKeystrokeEx), as a real pad does. Player 1's
+// script mixes with the keyboard and the first pad; players 2-4 are extra
+// controllers. With the inbox on, input_status.txt next to the exe reads
+// "<pid> <batches done> idle|busy"; the pid lets tools/input.ps1 ignore the file
+// a previous run left behind.
 
 #pragma once
 

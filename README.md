@@ -65,6 +65,6 @@ sections, every function the recompiler knows, and the import thunks named. Run
 | `tools/import_audit.py` | Lists the game's imports and whether the ReXGlue runtime implements, stubs or lacks each (`--md` for a table) |
 | `tools/make_symbols.py` | Writes `out/symbols.txt`: recompiled function starts and named import thunks |
 | `tools/input.ps1` | Sends scripted controller input to a game started with `--input_inbox=true` and waits until it has run (see below) |
-| `tools/screen_capture.ps1` | Captures the screen to PNGs every N ms, optionally launching the game first (for the boot movie and other quick screens) |
-| `tools/audio_meter.ps1` | Prints the peak level of what the PC is playing per 200 ms (WASAPI loopback), optionally launching the game first |
+| `tools/screen_capture.ps1` | Captures the game's window (only it, even when covered) to PNGs every N ms, optionally launching the game first (for the boot movie and other quick screens) |
+| `tools/audio_meter.ps1` | Prints the peak level and clipped samples per 200 ms of the game's own audio (`-Game`, process loopback) or of everything the PC plays; `-Wav` saves it |
 | `tools/ghidra/` | `make_project.cmd` and its scripts `SetupXexImage.java`, `ImportSymbols.java` |
