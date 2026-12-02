@@ -8,6 +8,9 @@
 
 #include <rex/filesystem.h>
 #include <rex/rex_app.h>
+#include <rex/ui/window.h>
+
+#include "nbajam_mods.h"
 
 class NbajamApp : public rex::ReXApp {
  public:
@@ -28,8 +31,28 @@ class NbajamApp : public rex::ReXApp {
 
   // Find the game files when --game_data_root is not given: a "game" folder next to the
   // executable (release layout), else "game/extracted" in any parent folder (repo layout).
-  // Saves and the shader cache go to the runtime's default, Documents\nbajam.
+  // Saves and the shader cache go to the runtime's default, Documents\nbajam. A mod
+  // (nbajam_mods.h) is mounted as UPDATE: and keeps its saves in Documents\nbajam\mods\<id>.
   void OnConfigurePaths(rex::PathConfig& paths) override {
+    FindGameData(paths);
+    nbajam::ConfigureModPaths(paths);
+  }
+
+  void OnPostInitLogging() override { nbajam::LogModStatus(); }
+
+  // Name the running mod in the window title.
+  void OnPreLaunchModule() override {
+    const std::string mod = nbajam::ModTitle();
+    if (mod.empty() || !window()) {
+      return;
+    }
+    auto* window = this->window();
+    const std::string title = std::string(GetName()) + " - " + mod;
+    window->app_context().CallInUIThread([window, title] { window->SetTitle(title); });
+  }
+
+ private:
+  static void FindGameData(rex::PathConfig& paths) {
     if (!paths.game_data_root.empty()) {
       return;
     }
@@ -48,7 +71,6 @@ class NbajamApp : public rex::ReXApp {
   }
 
   // Other hooks available for customization:
-  // void OnPostInitLogging() override {}
   // void OnLoadXexImage(std::string& xex_image) override {}
   // void OnPostLoadXexImage() override {}
   // void OnPostSetup() override {}

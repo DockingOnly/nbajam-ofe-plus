@@ -4,6 +4,10 @@
 *.xexp
 basefile.exe
 
+# Mods: the player's own, made from their copies; only the README is ours
+/mods/*
+!/mods/README.md
+
 # Recompiler output (regenerated locally); keep the SDK's CMake glue
 /generated/*
 !/generated/rexglue.cmake

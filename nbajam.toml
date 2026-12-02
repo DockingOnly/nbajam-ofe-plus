@@ -13,3 +13,7 @@ gpu_allow_invalid_fetch_constants = true
 # Keyboard plays as controller 1 alongside the first pad (Return = START, Space = A,
 # Backspace = B, L = X, P = Y, WASD = left stick). Bindings: keybind_* settings.
 mnk_mode = true
+
+# Mod to play: a folder name under mods/ (see mods/README.md). Empty plays the base game.
+# Also --mod=<name>.
+mod = ""

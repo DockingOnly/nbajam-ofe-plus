@@ -20,6 +20,7 @@ set(NBAJAM_SOURCES
     src/main.cpp
     src/kernel_stubs.cpp
     src/nbajam_guest_log.cpp
+    src/nbajam_mods.cpp
 )
 
 if(WIN32)
