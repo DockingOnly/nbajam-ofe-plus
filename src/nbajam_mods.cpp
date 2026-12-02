@@ -2,6 +2,8 @@
 
 #include "nbajam_mods.h"
 
+#include <cctype>
+#include <map>
 #include <optional>
 #include <string_view>
 #include <system_error>
@@ -12,7 +14,12 @@
 
 #include <rex/cvar.h>
 #include <rex/filesystem.h>
+#include <rex/filesystem/devices/host_path_device.h>
+#include <rex/filesystem/devices/host_path_entry.h>
+#include <rex/filesystem/devices/null_device.h>
+#include <rex/filesystem/vfs.h>
 #include <rex/logging.h>
+#include <rex/runtime.h>
 
 REXCVAR_DEFINE_STRING(mod, "", "NBAJam/Mods",
                       "Mod to play: a folder name under mods/ (empty = the base game)");
@@ -21,6 +28,7 @@ namespace nbajam {
 namespace {
 
 std::optional<ModInfo> g_active;
+std::filesystem::path g_game_root;
 std::vector<std::string> g_errors;
 std::vector<std::string> g_notes;
 
@@ -93,7 +101,150 @@ void ReadModToml(ModInfo& mod) {
   }
 }
 
+// The game's drive with the mod laid over it: one tree of the game's folders and files, where a
+// file the mod also has points at the mod's copy. Needed because the game only checks UPDATE:
+// for some folders (bigs, genbigs, config, fe, scrape, data\common); the database, strings and
+// boot screens are read from the game drive alone.
+//
+// It has to be one tree: the game opens folders, then files relative to the folder's entry, so
+// a lookup that only answered whole paths would never be asked. Folders keep the game's host
+// path (the VFS checks a file exists next to its folder when opened by full path), so a file
+// only the mod has is reachable on UPDATE: only, as before.
+class OverlayDirEntry : public rex::filesystem::HostPathEntry {
+ public:
+  OverlayDirEntry(rex::filesystem::Device* device, rex::filesystem::Entry* parent,
+                  std::string_view path, const std::filesystem::path& host_path,
+                  const rex::filesystem::FileInfo* info)
+      : HostPathEntry(device, parent, path, host_path) {
+    attributes_ = rex::filesystem::kFileAttributeDirectory;
+    if (info) {
+      create_timestamp_ = info->create_timestamp;
+      access_timestamp_ = info->access_timestamp;
+      write_timestamp_ = info->write_timestamp;
+    }
+  }
+  void AddChild(rex::filesystem::Entry* entry) { children_.emplace_back(entry); }
+};
+
+class ModOverlayDevice : public rex::filesystem::HostPathDevice {
+ public:
+  ModOverlayDevice(std::string_view mount_path, const std::filesystem::path& game_root,
+                   const std::filesystem::path& mod_root)
+      : HostPathDevice(mount_path, game_root, true), game_root_(game_root), mod_root_(mod_root) {}
+
+  bool Initialize() override {
+    std::error_code ec;
+    if (!std::filesystem::is_directory(game_root_, ec)) {
+      return false;
+    }
+    auto* root = new OverlayDirEntry(this, nullptr, "", game_root_, nullptr);
+    root_.reset(root);
+    Populate(root, game_root_, mod_root_);
+    return true;
+  }
+
+  void Dump(rex::string::StringBuffer* string_buffer) override {
+    auto global_lock = global_critical_region_.Acquire();
+    root_->Dump(string_buffer, 0);
+  }
+
+  rex::filesystem::Entry* ResolvePath(const std::string_view path) override {
+    return root_->ResolvePath(path);
+  }
+
+  size_t replaced() const { return replaced_; }
+
+ private:
+  struct Source {
+    rex::filesystem::FileInfo info;
+    std::filesystem::path game;  // empty when only the mod has it
+    std::filesystem::path mod;   // empty when only the game has it
+  };
+
+  static std::string Lower(const std::filesystem::path& name) {
+    std::string s = rex::path_to_utf8(name);
+    for (auto& c : s) {
+      c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+    }
+    return s;
+  }
+
+  void Populate(OverlayDirEntry* dir, const std::filesystem::path& game_dir,
+                const std::filesystem::path& mod_dir) {
+    std::map<std::string, Source> children;
+    if (!game_dir.empty()) {
+      for (auto& info : rex::filesystem::ListFiles(game_dir)) {
+        auto& src = children[Lower(info.name)];
+        src.info = info;
+        src.game = game_dir / info.name;
+      }
+    }
+    if (!mod_dir.empty()) {
+      for (auto& info : rex::filesystem::ListFiles(mod_dir)) {
+        auto& src = children[Lower(info.name)];
+        if (src.game.empty()) {
+          src.info = info;
+        } else if (info.type == rex::filesystem::FileInfo::Type::kFile) {
+          src.info.total_size = info.total_size;
+          src.info.write_timestamp = info.write_timestamp;
+          ++replaced_;
+        }
+        src.mod = mod_dir / info.name;
+      }
+    }
+    for (auto& [key, src] : children) {
+      if (src.info.type == rex::filesystem::FileInfo::Type::kDirectory) {
+        auto path = rex::string::utf8_join_guest_paths(dir->path(), rex::path_to_utf8(src.info.name));
+        auto* child = new OverlayDirEntry(this, dir, path, src.game.empty() ? src.mod : src.game,
+                                          &src.info);
+        dir->AddChild(child);
+        Populate(child, src.game, src.mod);
+      } else {
+        dir->AddChild(rex::filesystem::HostPathEntry::Create(
+            this, dir, src.mod.empty() ? src.game : src.mod, src.info));
+      }
+    }
+  }
+
+  std::filesystem::path game_root_;
+  std::filesystem::path mod_root_;
+  std::unique_ptr<rex::filesystem::Entry> root_;
+  size_t replaced_ = 0;
+};
+
+constexpr std::string_view kGameDevice = "\\Device\\Harddisk0\\Partition1";
+constexpr std::string_view kNullDevice = "\\Device\\Harddisk0";
+
 }  // namespace
+
+void OverlayModOnGameDrive(rex::Runtime* runtime) {
+  if (!g_active || !runtime || !runtime->file_system() || g_game_root.empty()) {
+    return;
+  }
+  auto* vfs = runtime->file_system();
+  auto device = std::make_unique<ModOverlayDevice>(kGameDevice, std::filesystem::absolute(g_game_root),
+                                                   g_active->root);
+  if (!device->Initialize()) {
+    REXLOG_ERROR("mods: can't lay {} over the game drive; only UPDATE: carries the mod",
+                 g_active->root.string());
+    return;
+  }
+  const size_t replaced = device->replaced();
+  // The VFS takes the first device whose mount path starts the path, so the game drive has to
+  // come before the runtime's catch-all null device on \Device\Harddisk0: re-add that after.
+  vfs->UnregisterDevice(kGameDevice);
+  const bool had_null = vfs->UnregisterDevice(kNullDevice);
+  vfs->RegisterDevice(std::move(device));
+  if (had_null) {
+    auto null_device = std::make_unique<rex::filesystem::NullDevice>(
+        std::string(kNullDevice), std::initializer_list<std::string>{"\\Partition0", "\\Cache0", "\\Cache1"});
+    if (null_device->Initialize()) {
+      vfs->RegisterDevice(std::move(null_device));
+    }
+  }
+  REXLOG_INFO("mods: '{}' laid over the game drive ({} of the game's files replaced)", g_active->id,
+              replaced);
+}
 
 void ConfigureModPaths(rex::PathConfig& paths) {
   const std::string id = ChosenModId(paths.config_path);
@@ -124,6 +275,7 @@ void ConfigureModPaths(rex::PathConfig& paths) {
         "mods: '{}' has no data folder, so it changes nothing; its files belong under data/", id));
   }
   ReadModToml(mod);
+  g_game_root = paths.game_data_root;
 
   paths.update_data_root = mod.root;
   // Saves apart from the base game's; the shader cache (cache_root, already

@@ -19,6 +19,24 @@ which mod is running.
 Each mod keeps its own progress in `Documents\nbajam\mods\<name>`, apart from the base game's
 (`Documents\nbajam`): unlocks from one mod would make no sense in another.
 
+## Importing a PlayStation 3 mod
+
+The published NBA JAM: On Fire Edition mods (johnz1's 1990s, 2020s and Legends editions) are PS3
+packages. To use one:
+
+1. Install both of its `.pkg` files with [RPCS3](https://rpcs3.net) (File > Install Packages,
+   or `rpcs3.exe --installpkg <file>`). They land in `rpcs3/dev_hdd0/game/<title id>`.
+2. Convert it, from the repository folder:
+
+   ```
+   python tools/mod_import.py <rpcs3>/dev_hdd0/game/NPUB19910 --id 1990s
+   ```
+
+   This writes `mods/1990s` with only what the mod changes, converted for this version
+   (textures re-laid for the Xbox 360's GPU), and `mods/1990s/import_report.txt` saying what was
+   left out (the PS3's own audio, shaders and icons).
+3. Play it with `mod = "1990s"`.
+
 ## Making a mod
 
 ```
@@ -40,15 +58,17 @@ author = "you"
 
 What can be replaced:
 
-- **Any file in any folder of `data/common` and `data/xenon`**, by putting a file of the same
-  name at the same place. Tested: a game-mode file (`data/common/gamemode/fgm_std_2v2.xml`)
-  changes the game, and front-end archives (`data/xenon/fe/bounce/parts/logo/*.ast`) are read
-  from the mod.
-- **Not** `data/xenon/audio/aems_streams` (streamed audio): the game never checks that folder.
-- The game looks for replacements when it starts, so restart it after changing a mod.
+- **Any file of the game**, by putting a file of the same name at the same place under `data/`.
+  Tested: game modes, front-end and in-game archives, the rosters database
+  (`data/xenon/database/bounce.db`), the strings (`data/xenon/loc/eng_us.db`) and the boot
+  screens.
+- **New files** (ones the game doesn't have) only in `data/common`, `data/xenon/bigs`,
+  `genbigs`, `config`, `fe` and `scrape`, and the roster-update archives
+  (`rend_roster_update_big.ast`, `db_roster_update_big.ast`) at the top of the mod.
+- The game reads the mod when it starts, so restart it after changing a mod.
 
 Files are replaced whole: an `.ast` archive in a mod must be a complete archive for this build.
-Importing the PlayStation 3 mods and tools for editing archives are the next steps (see
+`tools/bgfa.py` lists, extracts and checks archives; `tools/xenos_tex.py` converts textures (see
 [docs/MODS.md](../docs/MODS.md)).
 
 Mods are never part of this repository: only this README is. Everything else in this folder is

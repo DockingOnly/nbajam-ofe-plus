@@ -5,7 +5,7 @@ apart from the base game's, and make it easy to make new ones. The mods that exi
 johnz1's **1990s**, **2020s** and **Legends** editions, made for the PlayStation 3 version and
 published as PS3 `.pkg` packages.
 
-Status (2026-12-02): **step 1 done** (`src/nbajam_mods.cpp`, [mods/README.md](../mods/README.md)); steps 2-5 planned. Sizes as in the [roadmap](../ROADMAP.md): **S** days,
+Status (2026-12-02): **steps 1 and 2 done** (`src/nbajam_mods.cpp`, `tools/mod_import.py`, [mods/README.md](../mods/README.md)): the three published mods import and play. Steps 3-5 planned. Sizes as in the [roadmap](../ROADMAP.md): **S** days,
 **M** weeks.
 
 ---
@@ -42,14 +42,23 @@ changed from 3 to 2 made Jam Now's pre-game screen read **2 MIN**.
 So a mod is **just a folder of the files it changes**, mounted as `update:`. No copy of the game,
 no hard links, no code for data files, and removing a mod is deleting a folder.
 
-What the game checks on `UPDATE:`: every folder it reads from the base game, except
-`data/xenon/audio/aems_streams` (streamed audio). Measured with a mod holding an empty copy of all
-88 game folders, traced from start-up into a match. It also looks for `fe_big.ast`,
-`db_roster_update_big.ast` and `rend_roster_update_big.ast` at the drive's root (the last two look
-like what EA's roster updates used). Files are opened relative to their folder, so the log names
-folders, not files. Archives are read from the mod too: copies of the title-logo archives in a
-mod were loaded (frame copies under the other frames' names crashed it right there, an identical
-copy did not).
+What the game checks on `UPDATE:`: it opens the `UPDATE:` copy of every folder it reads, but
+only takes files from it in the folders its executable lists: `data\common`, `data\xenon\bigs`,
+`genbigs`, `config`, `fe` and `scrape`, plus `fe_big.ast`, `db_roster_update_big.ast` and
+`rend_roster_update_big.ast` at the drive's root (EA's roster updates). The database
+(`data/xenon/database/bounce.db`, the rosters), the strings (`loc/eng_us.db`) and the boot
+screens are read from the game drive alone: found 2026-12-02 when the imported 1990s mod showed
+its logos with the base game's rosters, and an empty `bounce.db` in the mod changed nothing.
+(The first trace, which logged folder opens on `UPDATE:`, made it look like every folder.)
+
+So the app also **lays the mod over the game drive** (`ModOverlayDevice` in
+`src/nbajam_mods.cpp`, installed from `OnPostSetup`): the game drive becomes one tree of the
+game's folders and files in which a file the mod also has points at the mod's copy. It has to be
+a tree, not a path lookup, because the game opens folders and then files relative to the folder
+entry. Folders keep the game's host path, since the VFS checks a file exists next to its folder
+when opened by full path; a file only the mod has is therefore reachable through `UPDATE:` only.
+The runtime's catch-all null device on `\Device\Harddisk0` is re-registered after the overlay,
+as the VFS takes the first device whose mount path matches.
 
 One catch: path settings in `nbajam.toml` are read *after* the SDK fixes its paths, so only the
 command line can set `update_data_root`. Our app sets it in `OnConfigurePaths`, loading
@@ -96,27 +105,49 @@ game.
 **Done when:** a test mod with an edited mode file and an edited archive plays, its progress is
 kept apart from the base game's, and switching back to the base game shows the base game.
 
-### 2. Importing PS3 mods · M
+### 2. Importing PS3 mods · M · done
 
-- `tools/bgfa.py`: list, extract and rebuild `BGFA1.05` archives (header, entry table, names,
-  compression). Also needed for M7's asset tools, so built as a general tool.
-- `tools/mod_import.py <USRDIR> --id 1990s`:
-  - map `data/ps3/...` to `data/xenon/...`;
-  - copy only files that differ from the base game (by hash), so a mod folder holds what the mod
-    changes and nothing else;
-  - copy databases and XML unchanged;
-  - convert each `.ast` that differs: copy non-texture entries, rewrite texture entries from the
-    PS3 header to a linear `XPR2` header (base mip only at first), rebuild the archive;
-  - leave out PS3-only files (`.gtf` boot textures, PS3 save icons) and report them;
-  - write `mod.toml`.
-- **Input is an already extracted `USRDIR`.** We don't put the PS3 package key in this repo: the
-  player extracts the `.pkg` with a PS3 package tool or RPCS3's installer. (Revisit if that is
-  too much to ask; it is a legal question, not a technical one.)
-- Texture details to settle against real files: which XPR2 formats the game accepts for linear
-  DXT, pitch padding, whether mips can be kept later.
+Tested 2026-12-02 with johnz1's 1990s v1.1, 2020s v6.0 and Legends v2.0.
 
-**Done when:** each of the three published mods imports and its title screen, menus, team select
-and a match look right.
+**Getting the files.** The mods come as retail PS3 `.pkg` files: `Part_1` holds only the license
+(`.edat`), `Part_2` the game (a full `USRDIR` of about 860 MB, not a delta). We still don't carry
+the package key: install both parts with RPCS3 (`rpcs3.exe --installpkg <pkg>` works headless)
+and point the importer at `dev_hdd0/game/<TITLE ID>`.
+
+**`tools/bgfa.py`** reads and writes `BGFA1.05` archives; every archive of the 360 game and of the
+mods rebuilds byte for byte (`bgfa.py check`). The format, little-endian: a 0x40 header (entry
+count, table size, per-field byte widths, offset shift, type count, name length), a list of
+4-byte type tags, fixed-size entries (flags, type, 64-bit id, offset, compressed size,
+uncompressed minus compressed size, name), then zlib blobs, in an order of their own and with
+the gaps EA's tool left. Front-end archives have no names; their ids are an archive hash (it
+differs between consoles) and an index. The mods' tool writes the size fields loosely; zlib
+doesn't mind.
+
+**What differs between the consoles**, entry by entry over the three mods:
+
+- the same on both: models, meshes, skeletons, animation, XML, DDS, the front end's Apt movies
+  and geometry, the databases;
+- in-game textures: GTF (a CellGtf header over linear DXT1/DXT5/A8R8G8B8 with every mip) against
+  `XPR2` (tiled 32x32-block, 16-bit swapped DXT, mips from the fetch constant's mip address,
+  the small ones packed into one tile; a texture whose shorter side is 16 or less is just that
+  tail, with mip address 0). Converted with the SDK's tiling and packing maths
+  (`tools/xenos_tex.py`), an unchanged texture comes out **byte-identical** to the 360 file:
+  checked over every texture of `ge_player`, `ge_hud` and `ge_environment`;
+- front-end textures: DDS on PS3, compressed separately from the 360's and often padded to a
+  power of two. Unchanged ones decode to the same picture within compression noise: no more than
+  0.3% of pixels off by more than 48 and none by more than 64, against at least 0.8% and about
+  255 for edited ones, measured over all of them; padded ones match once cropped;
+- the console's own: shaders, audio banks and streams, `options.viv`, boot and save icons.
+
+**`tools/mod_import.py <RPCS3 game folder> --id 1990s`** writes `mods/<id>/`: changed loose files
+(game modes, credits, intro videos, databases, strings, the converted loading screens), every
+archive the mod changed rebuilt from the 360 one with only the mod's changes in it, the root
+roster-update archive converted, `mod.toml` from `PARAM.SFO`, and `import_report.txt` listing
+what was left out. About two minutes and 360-400 MB per mod.
+
+Checked in game (1990s): title, menus and loading screens are the mod's, team select shows its
+teams, logos, rosters and heads (Olajuwon and Drexler, Jordan and Pippen), and a Rockets-Bulls
+match plays in its arena, uniforms and court.
 
 ### 3. Loose texture replacement · M
 
@@ -156,4 +187,4 @@ base game's resource and log what was missing.
 ## What's needed to start
 
 - Step 1 needs nothing new.
-- Step 2 needs at least one mod's package or extracted `USRDIR` to test against.
+- Step 2 needed the mods' packages (in `game/mod-downloads`, never committed).
