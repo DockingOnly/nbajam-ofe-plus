@@ -21,7 +21,8 @@ if ($File) { $lines += Get-Content -LiteralPath $File }
 if ($Commands) { $lines += $Commands }
 if (-not $lines) { throw 'No commands: pass them as arguments or with -File.' }
 
-# The status line is "<game pid> <batches done> <idle|busy>", or $null if no running game wrote it.
+# The status line is "<game pid> <batches done> <idle|busy> <batches queued>" (the boot script
+# counts too), or $null if no running game wrote it.
 function Read-Status {
   try {
     # Share delete too, so the game can replace the file while it is open here.
@@ -31,7 +32,7 @@ function Read-Status {
     $t = $text.Trim() -split ' '
     $game = Get-Process -Id ([int]$t[0]) -ErrorAction Stop
     if ($game.ProcessName -ne 'nbajam') { return $null }
-    return @{ Pid = [int]$t[0]; Done = [int64]$t[1]; State = $t[2] }
+    return @{ Pid = [int]$t[0]; Done = [int64]$t[1]; State = $t[2]; Queued = [int64]$t[3] }
   } catch { return $null }
 }
 
@@ -43,18 +44,26 @@ while (-not ($s = Read-Status) -or (Test-Path -LiteralPath $inbox)) {
   Start-Sleep -Milliseconds 50
 }
 $game = $s.Pid
-$before = $s.Done
 
 $tmp = "$inbox.tmp"
 Set-Content -LiteralPath $tmp -Value $lines -Encoding ascii
 Move-Item -LiteralPath $tmp -Destination $inbox -Force
 if ($NoWait) { return }
 
-# Batches run in order, so ours is done once the count passes the one before it.
+# The game takes the inbox only when nothing else is queued (a boot script may still be running),
+# and updates its status before it deletes the file. So once the file is gone, the queued count is
+# our batch's number, and batches run in order.
+$target = $null
 while ($true) {
   $s = Read-Status
   if (-not $s -or $s.Pid -ne $game) { throw 'The game stopped before running the commands.' }
-  if ($s.Done -gt $before -and $s.State -eq 'idle') { break }
-  if ((Get-Date) -gt $deadline) { throw "Timed out after $TimeoutSec s (status: $($s.Done) $($s.State))." }
+  if ($null -eq $target -and -not (Test-Path -LiteralPath $inbox)) {
+    # Read again: the status above may be from before the game took the file.
+    $s = Read-Status
+    if (-not $s -or $s.Pid -ne $game) { throw 'The game stopped before running the commands.' }
+    $target = $s.Queued
+  }
+  if ($null -ne $target -and $s.Done -ge $target) { break }
+  if ((Get-Date) -gt $deadline) { throw "Timed out after $TimeoutSec s (status: $($s.Done) of $($s.Queued) batches, $($s.State))." }
   Start-Sleep -Milliseconds 20
 }

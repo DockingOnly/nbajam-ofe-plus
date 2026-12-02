@@ -34,8 +34,9 @@
 // send button events (XamInputGetKeystrokeEx), as a real pad does. Player 1's
 // script mixes with the keyboard and the first pad; players 2-4 are extra
 // controllers. With the inbox on, input_status.txt next to the exe reads
-// "<pid> <batches done> idle|busy"; the pid lets tools/input.ps1 ignore the file
-// a previous run left behind.
+// "<pid> <batches done> idle|busy <batches queued>" (the boot script counts as a
+// batch); the pid lets tools/input.ps1 ignore the file a previous run left
+// behind, and the queued count tells it which batch is its own.
 
 #pragma once
 

@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <cctype>
 #include <chrono>
 #include <cstring>
@@ -370,6 +371,7 @@ class Runner {
   void Queue(std::vector<std::string> lines, std::string source) {
     std::lock_guard lock(queue_mutex_);
     batches_.push_back({std::move(lines), std::move(source)});
+    queued_++;
   }
 
   void Run(bool watch_inbox) {
@@ -436,8 +438,11 @@ class Runner {
         lines.push_back(line);
       }
     }
-    std::filesystem::remove(inbox_, ec);
+    // Status first, then take the file: once the inbox is gone, the status already counts
+    // this batch, so tools/input.ps1 knows which number to wait for.
     Queue(std::move(lines), "inbox");
+    WriteStatus("idle");
+    std::filesystem::remove(inbox_, ec);
   }
 
   void WriteStatus(const char* state) {
@@ -445,7 +450,8 @@ class Runner {
     {
       // The process id tells tools/input.ps1 this game wrote it, not an earlier one.
       std::ofstream out(tmp, std::ios::trunc);
-      out << ProcessId() << ' ' << done_ << ' ' << state << '\n';
+      // "<pid> <batches done> <idle|busy> <batches queued>", the boot script included.
+      out << ProcessId() << ' ' << done_ << ' ' << state << ' ' << queued_.load() << '\n';
     }
     // tools/input.ps1 reads the status file many times a second, and Windows
     // refuses to replace a file that is open, so retry for a while rather than
@@ -719,6 +725,7 @@ class Runner {
   std::deque<Batch> batches_;
   uint32_t player_ = 0;
   uint64_t done_ = 0;
+  std::atomic<uint64_t> queued_ = 0;  // every batch ever queued, boot script and inbox
   bool stop_ = false;
 };
 
