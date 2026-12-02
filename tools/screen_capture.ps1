@@ -3,8 +3,9 @@
 # For things too quick to catch by hand, such as the boot movie:
 #   tools\screen_capture.ps1 -Out shots -Launch -Frames 35 -IntervalMs 100
 #   tools\screen_capture.ps1 -Out shots -Frames 1      # one shot of the running game
+# -FullSize keeps the window's own size (for judging sharpness at higher resolution_scale).
 # Each file is named f<index>_<ms since start>ms.png.
-param([Parameter(Mandatory)][string]$Out, [int]$Frames = 32, [int]$IntervalMs = 200, [switch]$Launch,
+param([Parameter(Mandatory)][string]$Out, [int]$Frames = 32, [int]$IntervalMs = 200, [switch]$Launch, [switch]$FullSize,
       [string]$Exe = (Join-Path $PSScriptRoot '..\out\build\win-amd64-release\nbajam.exe'))
 Add-Type -AssemblyName System.Drawing
 Add-Type -TypeDefinition @'
@@ -43,7 +44,8 @@ for ($i = 0; $i -lt $Frames; $i++) {
   # PW_CLIENTONLY | PW_RENDERFULLCONTENT: the client area, including what the GPU drew.
   [WindowShot]::PrintWindow($hwnd, $hdc, 3) | Out-Null
   $g.ReleaseHdc($hdc)
-  $half = New-Object System.Drawing.Bitmap ([int]($w / 2)), ([int]($h / 2))
+  $div = if ($FullSize) { 1 } else { 2 }
+  $half = New-Object System.Drawing.Bitmap ([int]($w / $div)), ([int]($h / $div))
   $g2 = [System.Drawing.Graphics]::FromImage($half)
   $g2.DrawImage($full, 0, 0, $half.Width, $half.Height)
   $half.Save((Join-Path $Out ('f{0:D2}_{1:D5}ms.png' -f $i, $sw.ElapsedMilliseconds)))
