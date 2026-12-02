@@ -35,7 +35,10 @@ the game window to have focus. The commands (`press a`, `hold rb`, `stick left 1
 
 - At boot: `nbajam.exe --input_script=tests\input\jam_now_setup.txt` runs a file. That one
   goes from launch to the start of a JAM NOW match; `tests\input\to_main_menu.txt` stops at
-  the main menu.
+  the main menu and `tests\input\four_players.txt` sets up a match for four players.
+- Scripts wait for the game's own screens rather than fixed times: `waitscreen mainmenu`, or
+  `until menus/mainmenu press start a` to repeat a command until a screen shows. The log names
+  each screen as it comes up (`screen: GameSetup/SideSelect (10)`).
 - Live: start with `--input_inbox=true`, then send commands as you go:
   `tools\input.ps1 "press a" "wait 2000"` or `tools\input.ps1 -File <script>`.
 
@@ -75,4 +78,5 @@ The plugins this repo uses (clangd and Pyright language servers, Context7) are e
 | `tools/input.ps1` | Sends scripted controller input to a game started with `--input_inbox=true` and waits until it has run (see below) |
 | `tools/screen_capture.ps1` | Captures the game's window (only it, even when covered) to PNGs every N ms, optionally launching the game first (for the boot movie and other quick screens) |
 | `tools/audio_meter.ps1` | Prints the peak level and clipped samples per 200 ms of the game's own audio (`-Game`, process loopback) or of everything the PC plays; `-Wav` saves it |
+| `tools/make_test_mod.py` | Makes a throwaway mod that changes what JAM NOW plays, from your extracted game: settings (`--onfire`: on fire after one basket; `--set GameClock_TimeLimit=1`) or another mode (`--mode fgm_rx_2v2`) |
 | `tools/ghidra/` | `make_project.cmd` and its scripts `SetupXexImage.java`, `ImportSymbols.java` |

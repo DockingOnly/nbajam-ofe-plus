@@ -3,27 +3,23 @@
 #   nbajam.exe --input_script=tests\input\jam_now_setup.txt
 # or send it to a game just started with --input_inbox=true:
 #   tools\input.ps1 -File tests\input\jam_now_setup.txt
+# Then "press a" starts the match.
 
-# Boot: EA SPORTS movie, NBA legal screen, team logos, then the title at about 17 s.
-# START is ignored until "Press START" shows.
 log jam_now_setup: waiting for the title
-wait 22000
-press start     # title -> autosave notice
-wait 3000
-press a         # autosave notice -> main menu
-wait 3000
+waitscreen bootflow/titlescreen
+until menus/mainmenu press start a   # START once "Press START" shows, A closes the autosave notice
 press a         # JAM NOW -> Select Sides
-wait 2500
+waitscreen gamesetup/sideselect
 press a         # player 1 joins Away
-wait 2500
+wait 1500
 press a         # ready -> Choose Teams
-wait 3000
+waitscreen gamesetup/teamselect
 press a         # Mavericks
-wait 2500
+wait 1500
 press a         # Kidd
-wait 2500
+wait 1500
 press a         # Heat
-wait 2500
+wait 1500
 press a         # Wade -> Privileges
-wait 3000
+waitscreen extras/gamesettings
 log jam_now_setup: at Privileges

@@ -22,6 +22,7 @@ set(NBAJAM_SOURCES
     src/nbajam_guest_log.cpp
     src/nbajam_input_script.cpp
     src/nbajam_mods.cpp
+    src/nbajam_screens.cpp
 )
 
 if(WIN32)

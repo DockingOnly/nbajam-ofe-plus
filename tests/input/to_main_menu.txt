@@ -2,12 +2,10 @@
 #   nbajam.exe --input_script=tests\input\to_main_menu.txt --input_inbox=true
 # then go on with tools\input.ps1.
 
-# Boot: EA SPORTS movie, NBA legal screen, team logos, then the title at about 17 s.
-# START is ignored until "Press START" shows.
+# Boot: EA SPORTS movie, NBA legal screen, team logos, then the title. START
+# counts once "Press START" shows, a few seconds after the title screen comes
+# up; it brings up the autosave notice (a popup, not a screen), which A closes.
 log to_main_menu: waiting for the title
-wait 22000
-press start     # title -> autosave notice
-wait 3000
-press a         # autosave notice -> main menu
-wait 3000
+waitscreen bootflow/titlescreen
+until menus/mainmenu press start a
 log to_main_menu: at the main menu

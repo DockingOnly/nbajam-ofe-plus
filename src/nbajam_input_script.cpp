@@ -1,6 +1,7 @@
 // Scripted input: see nbajam_input_script.h.
 
 #include "nbajam_input_script.h"
+#include "nbajam_screens.h"
 
 #include <algorithm>
 #include <array>
@@ -47,6 +48,7 @@ using namespace rex::input;
 using Clock = std::chrono::steady_clock;
 
 constexpr uint32_t kPlayers = rex::input::kMaxGuestUsers;
+constexpr int kScreenSettleMs = 500;  // after waitscreen finds its screen
 constexpr uint64_t kDeviceBase = 0x53435200;  // "SCR\0"
 // The input system keeps the highest packet number when devices share a player,
 // so start well above any real pad's for the game to see our changes.
@@ -392,8 +394,12 @@ class Runner {
         if (watch_inbox) {
           WriteStatus("busy");
         }
-        for (size_t n = 0; n < batch.lines.size(); n++) {
+        stop_ = false;
+        for (size_t n = 0; n < batch.lines.size() && !stop_; n++) {
           Execute(batch.lines[n], batch.source, n + 1);
+          if (stop_) {
+            REXLOG_ERROR("input script: {} line {}: skipping the rest of it", batch.source, n + 1);
+          }
         }
         done_++;
         if (watch_inbox) {
@@ -576,6 +582,47 @@ class Runner {
       std::this_thread::sleep_for(std::chrono::milliseconds(static_cast<int>(value)));
       return true;
     }
+    if (cmd == "until") {
+      if (args.size() < 3) {
+        return false;
+      }
+      std::vector<std::string> rest(args.begin() + 2, args.end());
+      const auto deadline = Clock::now() + std::chrono::seconds(60);
+      std::string last;
+      while (!WaitForScreen(args[1], std::chrono::milliseconds(300), &last)) {
+        if (Clock::now() > deadline) {
+          REXLOG_ERROR("input script: until {}: still on '{}' after 60 s", args[1],
+                       last.empty() ? "no screen" : last);
+          stop_ = true;
+          return true;
+        }
+        if (!Command(rest, raw)) {
+          return false;
+        }
+      }
+      std::this_thread::sleep_for(std::chrono::milliseconds(kScreenSettleMs));
+      return true;
+    }
+    if (cmd == "waitscreen") {
+      if (args.size() < 2 || args.size() > 3) {
+        return false;
+      }
+      double seconds = 60;
+      if (args.size() == 3 && (!ParseNumber(args[2], &seconds) || seconds <= 0)) {
+        return false;
+      }
+      std::string last;
+      const auto timeout = std::chrono::milliseconds(static_cast<int64_t>(seconds * 1000));
+      if (!WaitForScreen(args[1], timeout, &last)) {
+        REXLOG_ERROR("input script: waitscreen {}: still on '{}' after {} s", args[1],
+                     last.empty() ? "no screen" : last, seconds);
+        stop_ = true;
+        return true;
+      }
+      // The screen announces itself as it starts to show; give it a moment to take input.
+      std::this_thread::sleep_for(std::chrono::milliseconds(kScreenSettleMs));
+      return true;
+    }
     if (cmd == "log") {
       const auto at = raw.find(args[0]) + args[0].size();
       REXLOG_INFO("input script: {}", raw.substr(std::min(at + 1, raw.size())));
@@ -655,6 +702,7 @@ class Runner {
   std::deque<Batch> batches_;
   uint32_t player_ = 0;
   uint64_t done_ = 0;
+  bool stop_ = false;
 };
 
 }  // namespace

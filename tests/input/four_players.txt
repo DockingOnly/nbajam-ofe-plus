@@ -1,0 +1,43 @@
+# From launch to the Privileges screen of a JAM NOW match with four scripted
+# players: P1 Kidd and P2 Nowitzki (Mavericks) against P3 Wade and P4 James
+# (Heat). Run at boot with
+#   nbajam.exe --input_script=tests\input\four_players.txt --input_inbox=true
+# then "press a" starts the match. With --log_level=debug the log shows the
+# rumble the game asks of each pad ("input script: player N rumble ...").
+
+log four_players: waiting for the title
+waitscreen bootflow/titlescreen
+until menus/mainmenu press start a   # START once "Press START" shows, A closes the autosave notice
+press a                 # JAM NOW -> Select Sides
+waitscreen gamesetup/sideselect
+player 2
+press a                 # joins Away, next to the empty P1 slot
+player 3
+press a                 # joins Home
+player 4
+press a                 # joins Home
+wait 1000
+player 1
+press a                 # joins Away
+wait 1500
+press a                 # everyone ready -> Choose Teams
+waitscreen gamesetup/teamselect
+press a                 # P1 picks the Mavericks for Away
+wait 1200
+player 3
+press a                 # P3 picks the Heat for Home
+wait 1500
+player 1
+press a                 # each player takes his man
+wait 1200
+player 2
+press a
+wait 1200
+player 3
+press a
+wait 1200
+player 4
+press a
+waitscreen extras/gamesettings
+player 1
+log four_players: at Privileges

@@ -13,6 +13,13 @@
 //   stick left|right X Y   -1..1 each; stays until changed (0 0 centres)
 //   trigger left|right V   0..1; stays until changed
 //   wait ms
+//   waitscreen NAME [s]    wait (at most s seconds, default 60) for a front-end
+//                          screen, e.g. mainmenu or gamesetup/sideselect (see
+//                          the "screen:" log lines), then 0.5 s more for it to
+//                          take input. If it doesn't come, the rest of the
+//                          file or batch is skipped
+//   until NAME <command>   run the command every 0.3 s until screen NAME shows
+//                          (at most 60 s), e.g. until mainmenu press start
 //   repeat N <command>     e.g. repeat 3 press down
 //   log <text>             writes the text to the log
 //   # comment
