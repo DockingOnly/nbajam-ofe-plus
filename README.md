@@ -24,7 +24,7 @@ Ninja and Python 3.
    runs the recompiler (about 30 s, 166 MB of C++ into `generated/default/`) and then compiles it.
 5. Run `out\build\win-amd64-release\nbajam.exe`. It finds `game/extracted` on its own; saves go
    to `Documents\nbajam`, logs to `logs\` next to the exe. `--guest_log=true` adds the game's
-   own messages.
+   own messages. `--video_mode_width=1024 --video_mode_height=768` plays it in 4:3.
 
 ## Scripted input (testing)
 
