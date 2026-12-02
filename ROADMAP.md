@@ -162,7 +162,7 @@ Most of this is NHL's SDK work, applied and then checked against this game.
 - [ ] Remapping per player, Steam Input friendly
 - [ ] Skip intro option, quick boot into the main menu
 - [ ] **Asset tools**: `tools/bgfa.py` to list, extract and rebuild `BGFA1.05` bundles (compression first), `XPR2` texture decode/encode (reuse NHL's `xenos_texture.py` tiling code)
-- [ ] **Mods**: plan in [docs/MODS.md](docs/MODS.md). Step 1 done: `mods/<name>/`, chosen with `mod = "<name>"` or `--mod=<name>`, separate saves ([mods/README.md](mods/README.md)). A mod is a folder of the files it changes, mounted as the game's own `update:` drive (tested: an edited game-mode file took effect); PS3 mods (johnz1's 1990s, 2020s, Legends) imported by converting their textures; separate saves per mod; never shipping EA's files or mods
+- [ ] **Mods**: plan in [docs/MODS.md](docs/MODS.md). Steps 1-2 done: `mods/<name>/`, chosen with `mod = "<name>"` or `--mod=<name>`, separate saves ([mods/README.md](mods/README.md)). A mod is a folder of the files it changes, mounted as the game's own `update:` drive and laid over the game drive; johnz1's PS3 mods (1990s, 2020s, Legends) import with `tools/mod_import.py` and play. Next: loose texture replacement, stand-in art, an in-game mod chooser. Never shipping EA's files or mods
 - [ ] Rosters: the game's 2010-11 rosters are in its attribute DB; a current-roster edition like NHL's is a candidate, with the same rule that only player-made data is shipped
 
 ## M8: Online play · M–L · optional

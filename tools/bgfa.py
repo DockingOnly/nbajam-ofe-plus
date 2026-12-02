@@ -244,10 +244,6 @@ class Archive:
         self.entries.append(e)
         return e
 
-    def sort_entries(self):
-        """Table order as EA's tools write it: by name, unnamed entries by id."""
-        self.entries.sort(key=lambda e: (e.name, e.id) if e.name else ("", e.id))
-
 
 def ext_for(data):
     for magic, ext in ((b"XPR2", ".xpr"), (b"DDS ", ".dds"), (b"RSF\0", ".rsf"), (b"Apt ", ".apt"),
