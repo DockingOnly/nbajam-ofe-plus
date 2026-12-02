@@ -4,8 +4,9 @@
 // (sub_8299EA00) with id -1 when a screen goes and then with the new screen's
 // number and path, "../bounce/screens/Menus/MainMenu". Hooking it gives a log
 // line per screen ("screen: Menus/MainMenu") and lets the input script wait for
-// a screen instead of a fixed time. Matches and the pause menu don't use it:
-// between screens and in a match the current screen is empty.
+// a screen instead of a fixed time. The match itself doesn't use it (its
+// loading screen and the pause menu do): between screens and in play the
+// current screen is empty.
 
 #pragma once
 

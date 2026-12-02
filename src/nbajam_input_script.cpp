@@ -575,6 +575,23 @@ class Runner {
       Change([](Pad&) {});  // connects it
       return true;
     }
+    if (cmd == "unplug") {
+      // As if this player's pad were pulled out; any later command plugs it back in.
+      if (args.size() != 1) {
+        return false;
+      }
+      {
+        std::lock_guard lock(pads_->mutex);
+        Pad& p = pads_->pad[player_];
+        const uint64_t polls = p.polls;
+        const uint32_t packet = p.packet;
+        p = Pad{};
+        p.polls = polls;
+        p.packet = packet;
+      }
+      REXLOG_INFO("input script: player {} unplugged", player_ + 1);
+      return true;
+    }
     if (cmd == "wait") {
       if (args.size() != 2 || !ParseNumber(args[1], &value) || value < 0) {
         return false;
