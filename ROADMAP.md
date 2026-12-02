@@ -152,7 +152,7 @@ Graphics run on ReXGlue's Xenos GPU (from Xenia), so this is about the game's us
 
 Most of this is NHL's SDK work, applied and then checked against this game.
 
-- [ ] Internal resolution 2x and 3x (patches 0004, 0008–0010), with correct text and HUD. **First:** at 2x and 3x the D3D12 device is removed (`0x887A0001 INVALID_CALL`) about a second into a match's loading screen and the game closes; the menus are fine (found in M3, 2026-12-02). The D3D12 debug layer should name the call
+- [ ] Internal resolution 2x and 3x (patches 0004, 0008–0010), with correct text and HUD. **Device removal fixed** (2026-12-02, SDK patch [0020](patches/rexglue/README.md)): at 2x and 3x the D3D12 device was removed (`0x887A0001 INVALID_CALL`) about a second into a match's loading screen. The debug layer (`--d3d12_debug=true`, needs Windows' optional Graphics Tools feature) named the call: loading a resolution-scaled texture's mips copied a 2-row mip into a 1-row one (`CopyTextureRegion` past the subresource's edge), which fails the command list's `Close`. Now a scripted match plays at both (75 s of play, then the pause menu), 60 fps throughout: **2x** 18% GPU busy, 2.9-3.0 ms a frame; **3x** 31%, 5.1 ms (`[perf]`, RTX 4080, `execute_unclipped_draw_vs_on_cpu` at its default). The 1x match was 10%, 1.7 ms. Next: text, HUD and the rest checked by eye at 2x and 3x
 - [ ] Find whether the game reads any resolve back on the CPU (M3: nothing needs it at 1x); if not, `readback_resolve = none` stays and NHL's readback patches don't matter here
 - [ ] Resolves read back only when the game reads them (0011, 0014)
 - [ ] GPU waits sleep instead of spin (0005, 0010, NHL's `gpu_wait.cpp`)

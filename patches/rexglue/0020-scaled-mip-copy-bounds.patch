@@ -1,0 +1,32 @@
+diff --git a/src/graphics/d3d12/texture_cache.cpp b/src/graphics/d3d12/texture_cache.cpp
+--- a/src/graphics/d3d12/texture_cache.cpp
++++ b/src/graphics/d3d12/texture_cache.cpp
+@@ -1920,6 +1920,28 @@ bool D3D12TextureCache::LoadTextureDataFromResidentMemoryImpl(Texture& texture,
+                      host_block_height);
+       source_box.back = source_box.front + std::max(depth >> level, uint32_t(1));
+       source_box_ptr = &source_box;
++    } else if (texture_resolution_scaled && level) {
++      // The loaded mip is the guest mip scaled, (size >> level) * scale, but
++      // the host texture's mips are halved from the scaled base,
++      // (size * scale) >> level. These differ once the guest mip is 1 wide or
++      // high (a 1-row guest mip is loaded as 2 rows at 2x, while the host mip
++      // has 1), and copying past the edge of the subresource makes the
++      // command list invalid and removes the device. Copy what both have
++      // (with non-power-of-two sizes the host mip may be the larger one).
++      const D3D12_SUBRESOURCE_FOOTPRINT& footprint = location_source.PlacedFootprint.Footprint;
++      source_box.left = 0;
++      source_box.top = 0;
++      source_box.front = 0;
++      source_box.right = std::min(
++          UINT(rex::align(std::max((width * texture_resolution_scale_x) >> level, uint32_t(1)),
++                          host_block_width)),
++          footprint.Width);
++      source_box.bottom = std::min(
++          UINT(rex::align(std::max((height * texture_resolution_scale_y) >> level, uint32_t(1)),
++                          host_block_height)),
++          footprint.Height);
++      source_box.back = std::min(UINT(std::max(depth >> level, uint32_t(1))), footprint.Depth);
++      source_box_ptr = &source_box;
+     } else {
+       source_box_ptr = nullptr;
+     }

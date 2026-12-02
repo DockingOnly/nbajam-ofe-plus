@@ -40,3 +40,19 @@ add_custom_command(TARGET nbajam POST_BUILD
         $<TARGET_FILE_DIR:nbajam>/nbajam.toml
     VERBATIM
 )
+
+# The SDK copies its DLLs next to the exe only when nbajam.exe relinks, which an SDK-only
+# change (GPU code especially: rexgpu-xenos.dll is loaded at run time, never linked) doesn't
+# cause. Copy them on every build instead; copy_if_different skips unchanged ones.
+if(WIN32)
+    add_custom_target(nbajam_sdk_dlls ALL
+        COMMAND "$<$<BOOL:$<TARGET_RUNTIME_DLLS:nbajam>>:${CMAKE_COMMAND};-E;copy_if_different;$<TARGET_RUNTIME_DLLS:nbajam>;$<TARGET_FILE_DIR:nbajam>>"
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            $<TARGET_FILE:rex::gpu-xenos>
+            $<TARGET_FILE_DIR:nbajam>
+        COMMAND_EXPAND_LISTS
+        VERBATIM
+    )
+    # After the link, so its own copy and this one don't race.
+    add_dependencies(nbajam_sdk_dlls nbajam)
+endif()
