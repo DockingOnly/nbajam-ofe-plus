@@ -14,7 +14,8 @@ Windows 10/11 x64, Visual Studio 2022 or newer (Build Tools are enough) with its
 Ninja and Python 3.
 
 1. Build and install the ReXGlue SDK v0.10.0 with the patches from 3on3NHL-recomp
-   (`patches/rexglue`), as in that project's `BUILDING.md`.
+   (`patches/rexglue`), as in that project's `BUILDING.md`, plus this project's
+   [patches/rexglue](patches/rexglue/README.md).
 2. Extract your package into `game/extracted/`:
    `python tools/stfs_extract.py <package> -o game/extracted`
 3. Check it is the locked version: `python tools/xex_info.py game/extracted/default.xex`

@@ -1,0 +1,126 @@
+diff --git a/include/rex/ppc/function.h b/include/rex/ppc/function.h
+index 611a52f4..c78763aa 100644
+--- a/include/rex/ppc/function.h
++++ b/include/rex/ppc/function.h
+@@ -101,34 +101,51 @@ struct arg_count_t {
+ //=============================================================================
+ 
+ struct ArgTranslator {
+-  // Get integer argument value from register or stack
++  // Get integer argument value from register or stack.
++  //
++  // Returns the whole 64-bit register (or 8-byte stack slot): 64-bit
++  // parameters such as XUIDs use all of it. Parameters of 32 bits or fewer
++  // read only the low word, as the console does, through LowWord() in the
++  // GetValue overloads below, since the high word of a register holding a
++  // 32-bit value is not guaranteed to be clean.
+   static constexpr uint64_t GetIntegerArgumentValue(const PPCContext& ctx, uint8_t* base,
+                                                     size_t arg) noexcept {
+     if (arg <= 7) {
+       switch (arg) {
+         case 0:
+-          return ctx.r3.u32;
++          return ctx.r3.u64;
+         case 1:
+-          return ctx.r4.u32;
++          return ctx.r4.u64;
+         case 2:
+-          return ctx.r5.u32;
++          return ctx.r5.u64;
+         case 3:
+-          return ctx.r6.u32;
++          return ctx.r6.u64;
+         case 4:
+-          return ctx.r7.u32;
++          return ctx.r7.u64;
+         case 5:
+-          return ctx.r8.u32;
++          return ctx.r8.u64;
+         case 6:
+-          return ctx.r9.u32;
++          return ctx.r9.u64;
+         case 7:
+-          return ctx.r10.u32;
++          return ctx.r10.u64;
+         default:
+           break;
+       }
+     }
+-    // Stack arguments at r1 + 0x54 + ((arg - 8) * 8)
+-    return __builtin_bswap32(
+-        *rex::memory::GuestPtr<uint32_t*>(base, ctx.r1.u32 + 0x54 + ((arg - 8) * 8)));
++    // Stack arguments: 8-byte big-endian slots at r1 + 0x50 + ((arg - 8) * 8)
++    return __builtin_bswap64(
++        *rex::memory::GuestPtr<uint64_t*>(base, ctx.r1.u32 + 0x50 + ((arg - 8) * 8)));
++  }
++
++  // The value a parameter of type T sees: the low word for 32-bit and
++  // smaller types, all 64 bits otherwise.
++  template <typename T>
++  static constexpr uint64_t ArgumentBits(uint64_t value) noexcept {
++    if constexpr (sizeof(T) <= sizeof(uint32_t)) {
++      return static_cast<uint32_t>(value);
++    } else {
++      return value;
++    }
+   }
+ 
+   // Get float/double argument value from FPR
+@@ -201,8 +218,8 @@ struct ArgTranslator {
+       }
+     }
+     // Stack-passed arguments (mirrors GetIntegerArgumentValue layout)
+-    *rex::memory::GuestPtr<uint32_t*>(base, ctx.r1.u32 + 0x54 + ((arg - 8) * 8)) =
+-        __builtin_bswap32(static_cast<uint32_t>(value));
++    *rex::memory::GuestPtr<uint64_t*>(base, ctx.r1.u32 + 0x50 + ((arg - 8) * 8)) =
++        __builtin_bswap64(value);
+   }
+ 
+   // Set float/double argument value
+@@ -257,7 +274,8 @@ struct ArgTranslator {
+   template <BigEndianType T>
+   static constexpr T GetValue(PPCContext& ctx, uint8_t* base, size_t idx) noexcept {
+     T result;
+-    result.value = static_cast<decltype(result.value)>(GetIntegerArgumentValue(ctx, base, idx));
++    result.value = static_cast<decltype(result.value)>(
++        ArgumentBits<decltype(result.value)>(GetIntegerArgumentValue(ctx, base, idx)));
+     return result;
+   }
+ 
+@@ -265,11 +283,10 @@ struct ArgTranslator {
+   template <MappedPtrType T>
+   static T GetValue(PPCContext& ctx, uint8_t* base, size_t idx) noexcept {
+     using inner_t = typename mapped_ptr_inner_type<T>::type;
+-    const auto v = GetIntegerArgumentValue(ctx, base, idx);
+-    if (!v) {
++    const uint32_t guest_addr = static_cast<uint32_t>(GetIntegerArgumentValue(ctx, base, idx));
++    if (!guest_addr) {
+       return T(nullptr);
+     }
+-    uint32_t guest_addr = static_cast<uint32_t>(v);
+     inner_t* host_ptr = rex::memory::GuestPtr<inner_t*>(base, guest_addr);
+     return T(host_ptr, guest_addr);
+   }
+@@ -280,7 +297,7 @@ struct ArgTranslator {
+     if constexpr (is_precise_v<T>) {
+       return static_cast<T>(GetPrecisionArgumentValue(ctx, base, idx));
+     } else {
+-      return static_cast<T>(GetIntegerArgumentValue(ctx, base, idx));
++      return static_cast<T>(ArgumentBits<T>(GetIntegerArgumentValue(ctx, base, idx)));
+     }
+   }
+ 
+@@ -288,11 +305,10 @@ struct ArgTranslator {
+   template <typename T>
+     requires std::is_pointer_v<T>
+   static constexpr T GetValue(PPCContext& ctx, uint8_t* base, size_t idx) noexcept {
+-    const auto v = GetIntegerArgumentValue(ctx, base, idx);
+-    if (!v) {
++    const uint32_t guest_addr = static_cast<uint32_t>(GetIntegerArgumentValue(ctx, base, idx));
++    if (!guest_addr) {
+       return nullptr;
+     }
+-    uint32_t guest_addr = static_cast<uint32_t>(v);
+     return rex::memory::GuestPtr<T>(base, guest_addr);
+   }
+ 

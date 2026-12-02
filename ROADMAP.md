@@ -90,7 +90,7 @@ ReXGlue does the recompiling; our job is to feed it what its analysis misses, in
   - Sizes: M1's sizing stopped at any known start, but the analysis splits functions at branch targets, so 13 entries were cut short (the cause of the 4 "unresolved branch" warnings codegen had printed since M1). Sizes now grow over the function's own branches up to a `.pdata` start or a listed function; `--check` re-sizes the listed ones. Codegen has **no warnings** now; 52,806 functions
 - [x] Game paths: `game/extracted` is found from the exe folder (`OnConfigurePaths`, as NHL); user data and the shader cache go to `Documents\nbajam`. The game first probes `UPDATE:` (title-update overrides) and a `cache:` utility drive; neither exists and both fail cleanly. `D:\databigs\xenon\boot.ast` is a path in the game that the retail package doesn't ship
 - [x] **Game log** (`src/nbajam_guest_log.cpp`, `--guest_log=true`): the same EA logger as NHL, compiled to a bare `blr` at `sub_829B90A0` (1,358 call sites), restored with NHL's `guest_log`. It shows EA's online facades starting and **`AptTrace`**: the Bounce front end runs on EA's **Apt**, so NHL's Apt tools may carry over after all (M3)
-- [ ] Save data (`XContent`) and a signed-in profile: not reached yet, the title screen waits for START. First thing in M3
+- [x] Save data (`XContent`) and a signed-in profile: done in M3 (saves needed SDK patch 0016, see there)
 - [ ] Crash workflow: debug and RelWithDebInfo presets, WinDbg on the recompiled functions, guest addresses in crash logs. The runtime's "call to unregistered function at 0x…" message has been enough so far
 - [ ] The EA SPORTS intro movie: not confirmed. Successful file opens aren't logged, so check by watching, or log opens (M4)
 
@@ -100,9 +100,15 @@ ReXGlue does the recompiling; our job is to feed it what its analysis misses, in
 
 Graphics run on ReXGlue's Xenos GPU (from Xenia), so this is about the game's use of it, not about writing a GPU layer.
 
-- [ ] Boot flow, press start, profile sign-in, main menu, Play Now, team select, settings: each renders and responds
+**Status (2026-12-02):** first pass done by driving the game with the keyboard (`mnk_mode = true`, now on by default): everything tried renders and responds at 1x, and saves now carry over between sessions.
+
+- [x] Boot flow, press start, profile sign-in, main menu, Play Now, team select, settings: each renders and responds. Seen working: legal screens, Press START, the autosave notice (shown at every start, with the autosave icon), main menu with the JAMnet panel ("needs a connection to the EA Servers"), Select Sides (a connected DualSense shows as Player 2), Choose Teams (logos, player photos, ratings), Privileges, Help and Options, Settings (Audio, Gameplay), Road Trip (map, divisions, opponent division, quit prompt), How to Play, the pause menu, JAM Central's challenge list, Exit Game back to Select Sides
+- [x] **Saves carry over** (SDK patch [0016](patches/rexglue/README.md)): every start used to show a new game and write a fresh `PROGRESS <timestamp>` / `REAL_AI <timestamp>` pair. The game finds its saves with `XamContentAggregateCreateEnumerator(xuid, …)`, resolved by ordinal at run time (`sub_8254C488`: ordinals 624 delete, 625 create, 633 aggregate enumerate, all `*Internal`) and called from `sub_8254C8E8`, then reads them through `XMsgInProcessCall` to XAM app 0xFE, message 0x2000E (`sub_8254CBB0`). The SDK read every system-call argument as the low 32 bits of its register, so the XUID `B13EBABEBABEBABE` arrived as `BABEBABE` and no saves were found. The patch reads 64-bit arguments whole and keeps 32-bit ones (pointers included) to the low word. Checked: difficulty changed to Medium survives a restart. Leads from [openjam](https://github.com/gtteancum/openjam), an earlier port of this game on the same SDK (no licence: read for findings only, no code taken)
+- [ ] JAM Central: challenge icons are plain black circles. Probably the empty medal slot with nothing earned yet; confirm once one is earned
+- [ ] End of the 1st quarter: about 5 s of black before the 2nd starts. Halftime shows its stats screen with replays behind it, so check whether quarter breaks should show something
+- [ ] Achievements in the pause menu does nothing: it opens the system UI (`XamShowAchievementsUI`, a stub). M7 replaces it
 - [ ] Bounce front end: find how it draws text (NHL's text, scoreboard and team colours were GPU resolves read back by the CPU, which is what `readback_resolve = "full"` and patches 0008/0011/0014 are for)
-- [ ] In-game: courts, crowd, players (photo heads on 3D bodies), ball trails, the On Fire effects, HUD, replays
+- [ ] In-game: courts, crowd, players (photo heads on 3D bodies), ball trails, the On Fire effects, HUD, replays. Seen right so far (Heat v Mavericks, through halftime into the 3rd): court and reflections, crowd, photo heads, HUD name plates and scoreboard, arena video boards and shot clocks, score banner, mascot and cheerleaders, halftime stats with replays, substitutions. 60 fps, GPU 10% busy at 1x. Not seen yet: On Fire, a full match to the final buzzer
 - [ ] EDRAM and MSAA switches (NHL needed `execute_unclipped_draw_vs_on_cpu` to stop whole-EDRAM copies)
 - [ ] RenderDoc captures and ReXGlue's GPU traces for every wrong-looking screen
 - [ ] Both 16:9 and 4:3 paths look right (the game ships both loading screens)
@@ -113,9 +119,9 @@ Graphics run on ReXGlue's Xenos GPU (from Xenia), so this is about the game's us
 
 - [ ] XAudio2 and XMA through ReXGlue (FFmpeg); NHL used the older XAudio, so check XAudio2's voices, submixes and the `XAPOBA` effects the game links
 - [ ] EA audio: mixer patches, music banks, crowd, and **commentary** (Tim Kitzrow), which is the game's personality and must line up with play
-- [ ] The VP6 intro movie plays (decoded by game code; confirm no host decoder is needed)
+- [ ] The VP6 intro movie plays (decoded by game code; confirm no host decoder is needed). openjam saw heavy green corruption aligned to macroblock rows, inside the game's decoder (`sub_824E6310`, `sub_824E5FD8`); check whether NHL's patch 0002 (`vpkuwus`/`vpkuhus` aliasing, also a VP6 symptom) already covers it here
 - [ ] Up to 4 local controllers (XInput and SDL gamepads), hot-plug, vibration
-- [ ] Keyboard for player 1
+- [x] Keyboard for player 1: `mnk_mode = true` in `nbajam.toml` (Return START, Space A, Backspace B, L X, P Y, WASD stick); it shares controller 1 with the first pad
 
 **Done when:** a full match with 4 controllers has music, commentary and sound effects, and the intro movie plays.
 
@@ -190,6 +196,7 @@ On Fire Edition's online modes (17 `onl_*`/`fgm_online_*` modes: 2v2, 21, Domina
 
 ## Next steps
 
-1. M3: press START, sign in a profile and reach the main menu; watch saves (`XContent`) and the stubbed `XamShow*UI` calls
-2. M3: find where the front end's Apt movies live in the BGFA bundles (the `AptTrace` lines are the lead)
-3. M4: confirm the EA SPORTS movie plays at boot
+1. M3: play a full match to the final buzzer, get a player On Fire, and look at the quarter-break black screen
+2. M3: the remaining menus (Online Arena offline paths, Profile Management, Jam Trax, Credits, Remix modes) and 4:3
+3. M3: scripted input for testing (a hook on the game's `XamInputGetState` caller), so menu runs don't need window focus
+4. M4: confirm the EA SPORTS movie plays at boot, and whether it shows openjam's green corruption

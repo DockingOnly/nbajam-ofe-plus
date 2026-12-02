@@ -9,3 +9,7 @@ async_shader_compilation = false
 
 # Don't log every draw that binds an uninitialized texture.
 gpu_allow_invalid_fetch_constants = true
+
+# Keyboard plays as controller 1 alongside the first pad (Return = START, Space = A,
+# Backspace = B, L = X, P = Y, WASD = left stick). Bindings: keybind_* settings.
+mnk_mode = true
