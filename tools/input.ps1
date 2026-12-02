@@ -24,7 +24,11 @@ if (-not $lines) { throw 'No commands: pass them as arguments or with -File.' }
 # The status line is "<game pid> <batches done> <idle|busy>", or $null if no running game wrote it.
 function Read-Status {
   try {
-    $t = (Get-Content -LiteralPath $status -Raw -ErrorAction Stop).Trim() -split ' '
+    # Share delete too, so the game can replace the file while it is open here.
+    $share = [IO.FileShare]::ReadWrite -bor [IO.FileShare]::Delete
+    $f = [IO.File]::Open($status, [IO.FileMode]::Open, [IO.FileAccess]::Read, $share)
+    try { $text = (New-Object IO.StreamReader($f)).ReadToEnd() } finally { $f.Dispose() }
+    $t = $text.Trim() -split ' '
     $game = Get-Process -Id ([int]$t[0]) -ErrorAction Stop
     if ($game.ProcessName -ne 'nbajam') { return $null }
     return @{ Pid = [int]$t[0]; Done = [int64]$t[1]; State = $t[2] }

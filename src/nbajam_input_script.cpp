@@ -441,8 +441,18 @@ class Runner {
       std::ofstream out(tmp, std::ios::trunc);
       out << ProcessId() << ' ' << done_ << ' ' << state << '\n';
     }
+    // tools/input.ps1 reads the status file many times a second, and Windows
+    // refuses to replace a file that is open, so retry for a while rather than
+    // leave a stale "busy" that the client waits on forever.
     std::error_code ec;
-    std::filesystem::rename(tmp, status_, ec);
+    for (int attempt = 0; attempt < 200; attempt++) {
+      std::filesystem::rename(tmp, status_, ec);
+      if (!ec) {
+        return;
+      }
+      std::this_thread::sleep_for(std::chrono::milliseconds(5));
+    }
+    REXLOG_WARN("input script: couldn't update {}: {}", status_.string(), ec.message());
   }
 
   // Plugs in player `player_`'s pad if it isn't yet and lets the game see it idle

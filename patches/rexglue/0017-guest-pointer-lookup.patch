@@ -1,0 +1,67 @@
+diff --git a/include/rex/system/util/object_table.h b/include/rex/system/util/object_table.h
+index df9bad43..fd343736 100644
+--- a/include/rex/system/util/object_table.h
++++ b/include/rex/system/util/object_table.h
+@@ -75,6 +75,10 @@ class ObjectTable {
+     return results;
+   }
+ 
++  // The object whose guest structure is at guest_ptr (XObject::guest_object()),
++  // or null. A linear scan: for the rare lookup by pointer, not by handle.
++  object_ref<XObject> LookupObjectByGuestPointer(uint32_t guest_ptr);
++
+   std::vector<object_ref<XObject>> GetAllObjects();
+   void PurgeAllObjects();  // Purges the object table of all guest objects
+ 
+diff --git a/src/system/util/object_table.cpp b/src/system/util/object_table.cpp
+index 6fbabd2c..0699539b 100644
+--- a/src/system/util/object_table.cpp
++++ b/src/system/util/object_table.cpp
+@@ -214,6 +214,21 @@ X_STATUS ObjectTable::RemoveHandle(X_HANDLE handle) {
+   return X_STATUS_SUCCESS;
+ }
+ 
++object_ref<XObject> ObjectTable::LookupObjectByGuestPointer(uint32_t guest_ptr) {
++  if (!guest_ptr) {
++    return object_ref<XObject>();
++  }
++  auto lock = global_critical_region_.Acquire();
++  for (uint32_t slot = 0; slot < table_capacity_; slot++) {
++    auto object = table_[slot].object;
++    if (object && object->guest_object() == guest_ptr) {
++      object->Retain();
++      return object_ref<XObject>(object);
++    }
++  }
++  return object_ref<XObject>();
++}
++
+ std::vector<object_ref<XObject>> ObjectTable::GetAllObjects() {
+   auto lock = global_critical_region_.Acquire();
+   std::vector<object_ref<XObject>> results;
+diff --git a/src/system/xobject.cpp b/src/system/xobject.cpp
+index d358f399..d24c7fef 100644
+--- a/src/system/xobject.cpp
++++ b/src/system/xobject.cpp
+@@ -397,6 +397,21 @@ object_ref<XObject> XObject::GetNativeObject(KernelState* kernel_state, void* na
+     // TODO(benvanik): assert nothing has been changed in the struct.
+     return object;
+   } else {
++    // Not stashed, but it may be the guest structure of an object we made
++    // ourselves (CreateNative) that has no dispatch header, such as an
++    // enumerator: its own fields sit where the stash would go, so the stash
++    // never survives. Treating it as a first-use event would build an event
++    // over it, write that event's handle into its fields, and free the event
++    // at once, so the next lookup releases whatever object reuses the handle.
++    // (NBA JAM's save task does ObReferenceObjectByHandle/ObDereferenceObject
++    // on its content enumerator, which closed a file the front end was
++    // reading and brought up the dirty-disc error.)
++    auto owner = kernel_state->object_table()->LookupObjectByGuestPointer(
++        kernel_state->memory()->HostToGuestVirtual(native_ptr));
++    if (owner) {
++      return owner;
++    }
++
+     // First use, create new.
+     // https://www.nirsoft.net/kernel_struct/vista/KOBJECTS.html
+     XObject* object = nullptr;

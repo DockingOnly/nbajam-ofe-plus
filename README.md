@@ -34,7 +34,8 @@ the game window to have focus. The commands (`press a`, `hold rb`, `stick left 1
 [src/nbajam_input_script.h](src/nbajam_input_script.h).
 
 - At boot: `nbajam.exe --input_script=tests\input\jam_now_setup.txt` runs a file. That one
-  goes from launch to the start of a JAM NOW match.
+  goes from launch to the start of a JAM NOW match; `tests\input\to_main_menu.txt` stops at
+  the main menu.
 - Live: start with `--input_inbox=true`, then send commands as you go:
   `tools\input.ps1 "press a" "wait 2000"` or `tools\input.ps1 -File <script>`.
 

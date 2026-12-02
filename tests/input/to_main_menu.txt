@@ -1,0 +1,13 @@
+# From launch to the main menu (JAM NOW highlighted). Run at boot with
+#   nbajam.exe --input_script=tests\input\to_main_menu.txt --input_inbox=true
+# then go on with tools\input.ps1.
+
+# Boot: EA SPORTS movie, NBA legal screen, team logos, then the title at about 17 s.
+# START is ignored until "Press START" shows.
+log to_main_menu: waiting for the title
+wait 22000
+press start     # title -> autosave notice
+wait 3000
+press a         # autosave notice -> main menu
+wait 3000
+log to_main_menu: at the main menu
