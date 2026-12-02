@@ -10,6 +10,7 @@
 #include <rex/rex_app.h>
 #include <rex/ui/window.h>
 
+#include "nbajam_input_script.h"
 #include "nbajam_mods.h"
 
 class NbajamApp : public rex::ReXApp {
@@ -41,7 +42,10 @@ class NbajamApp : public rex::ReXApp {
 
   void OnPostInitLogging() override { nbajam::LogModStatus(); }
 
-  void OnPostSetup() override { nbajam::OverlayModOnGameDrive(runtime()); }
+  void OnPostSetup() override {
+    nbajam::OverlayModOnGameDrive(runtime());
+    nbajam::StartInputScript(runtime());
+  }
 
   // Name the running mod in the window title.
   void OnPreLaunchModule() override {

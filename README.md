@@ -26,6 +26,20 @@ Ninja and Python 3.
    to `Documents\nbajam`, logs to `logs\` next to the exe. `--guest_log=true` adds the game's
    own messages.
 
+## Scripted input (testing)
+
+Up to four controllers can be driven by text commands instead of a person, with no need for
+the game window to have focus. The commands (`press a`, `hold rb`, `stick left 1 0`,
+`trigger right 1`, `wait 500`, `player 2`, `repeat 3 press down`, `log …`) are listed in
+[src/nbajam_input_script.h](src/nbajam_input_script.h).
+
+- At boot: `nbajam.exe --input_script=tests\input\jam_now_setup.txt` runs a file. That one
+  goes from launch to the start of a JAM NOW match.
+- Live: start with `--input_inbox=true`, then send commands as you go:
+  `tools\input.ps1 "press a" "wait 2000"` or `tools\input.ps1 -File <script>`.
+
+A scripted controller only appears once a command uses it, so normal play is unchanged.
+
 ## Reading the game (Ghidra)
 
 ```
@@ -50,6 +64,7 @@ sections, every function the recompiler knows, and the import thunks named. Run
 | `tools/find_missed_funcs.py` | Finds functions the recompiler merged into others (code pointers in data or built in code that land mid-function), as TOML for `nbajam_functions.toml`; `--check` re-sizes the listed ones |
 | `tools/import_audit.py` | Lists the game's imports and whether the ReXGlue runtime implements, stubs or lacks each (`--md` for a table) |
 | `tools/make_symbols.py` | Writes `out/symbols.txt`: recompiled function starts and named import thunks |
+| `tools/input.ps1` | Sends scripted controller input to a game started with `--input_inbox=true` and waits until it has run (see below) |
 | `tools/screen_capture.ps1` | Captures the screen to PNGs every N ms, optionally launching the game first (for the boot movie and other quick screens) |
 | `tools/audio_meter.ps1` | Prints the peak level of what the PC is playing per 200 ms (WASAPI loopback), optionally launching the game first |
 | `tools/ghidra/` | `make_project.cmd` and its scripts `SetupXexImage.java`, `ImportSymbols.java` |
