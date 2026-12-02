@@ -1,0 +1,158 @@
+diff --git a/include/rex/system/xmemory.h b/include/rex/system/xmemory.h
+--- a/include/rex/system/xmemory.h
++++ b/include/rex/system/xmemory.h
+@@ -514,7 +514,7 @@ class Memory {
+ 
+   typedef void (*PhysicalMemoryDataProviderCallback)(void* context_ptr,
+                                                      uint32_t physical_address_start,
+-                                                     uint32_t length);
++                                                     uint32_t length, bool is_write);
+   // Only one data provider is supported; nullptr callback removes it.
+   void SetPhysicalMemoryDataProvider(PhysicalMemoryDataProviderCallback callback,
+                                      void* callback_context);
+diff --git a/src/system/xmemory.cpp b/src/system/xmemory.cpp
+--- a/src/system/xmemory.cpp
++++ b/src/system/xmemory.cpp
+@@ -2418,7 +2418,7 @@ bool PhysicalHeap::TriggerCallbacks(std::unique_lock<std::recursive_mutex> globa
+                  heap_size_ - (provider_start - provider_offset));
+     if (memory_->physical_memory_data_provider_) {
+       memory_->physical_memory_data_provider_(memory_->physical_memory_data_provider_context_,
+-                                              provider_start, provider_length);
++                                              provider_start, provider_length, is_write);
+     }
+     // Pages the provider had nothing for (already provided through another view).
+     DisableDataProviders(provider_start, provider_length);
+diff --git a/include/rex/graphics/d3d12/command_processor.h b/include/rex/graphics/d3d12/command_processor.h
+--- a/include/rex/graphics/d3d12/command_processor.h
++++ b/include/rex/graphics/d3d12/command_processor.h
+@@ -384,10 +384,15 @@ class D3D12CommandProcessor : public CommandProcessor {
+   bool AddLazyReadback(uint32_t guest_address, uint32_t length, uint32_t buffer_offset,
+                        uint64_t submission = 0);
+   // Copies the lazy readbacks on the pages of the range to guest memory - and those sharing pages
+-  // with them, transitively, in order - and lets the guest access those pages again.
+-  void MaterializeLazyReadbacks(uint32_t physical_address, uint32_t length);
++  // with them, transitively, in order - and lets the guest access those pages again. Appends the
++  // ones it copied to provided, if given.
++  struct LazyReadback;
++  void MaterializeLazyReadbacks(uint32_t physical_address, uint32_t length,
++                                std::vector<LazyReadback>* provided = nullptr);
++  // Called when something on the CPU (guest code, or the host on its behalf) touches the pages of
++  // a lazy readback: the only way a resolve result reaches the CPU with readback_resolve = full.
+   static void LazyReadbackDataProviderThunk(void* context, uint32_t physical_address,
+-                                            uint32_t length);
++                                            uint32_t length, bool is_write);
+   bool PollGuestVisibleWrites() override;
+   bool HasQueuedGuestVisibleWrites() const override { return !deferred_guest_writes_.empty(); }
+   uint64_t TakePerfGpuBusyNs() override;
+@@ -441,6 +446,12 @@ class D3D12CommandProcessor : public CommandProcessor {
+   // Only the command processor adds lazy readbacks, so when it reads 0, there are none.
+   std::atomic<uint32_t> lazy_readback_count_{0};
+   bool lazy_readback_provider_set_ = false;
++  // log_resolve_reads: resolves written to guest memory, made lazy or copied at once, and the
++  // lazy ones the CPU touched. Guarded by the global critical region.
++  uint64_t resolve_reads_lazy_ = 0;
++  uint64_t resolve_reads_copied_ = 0;
++  uint64_t resolve_reads_touched_ = 0;
++  uint64_t resolve_reads_touched_bytes_ = 0;
+   uint32_t deferred_readback_count_ = 0;
+   // Ring buffer of the readbacks in flight, in allocation (and completion) order.
+   ID3D12Resource* deferred_readback_buffer_ = nullptr;
+diff --git a/src/graphics/d3d12/command_processor.cpp b/src/graphics/d3d12/command_processor.cpp
+--- a/src/graphics/d3d12/command_processor.cpp
++++ b/src/graphics/d3d12/command_processor.cpp
+@@ -33,6 +33,7 @@
+ #include <rex/ui/d3d12/d3d12_util.h>
+ #include <rex/ui/keybinds.h>
+ #include <rex/ui/renderdoc_api.h>
++#include <rex/system/thread_state.h>
+ 
+ REXCVAR_DEFINE_BOOL(d3d12_bindless, true, "GPU/D3D12", "Use bindless resources where available")
+     .lifecycle(rex::cvar::Lifecycle::kRequiresRestart);
+@@ -54,6 +55,10 @@ REXCVAR_DEFINE_BOOL(readback_resolve_on_demand_in_flight, true, "GPU",
+                     "interrupts after it reach the guest without waiting for the host GPU; the "
+                     "guest waits only if it touches a result the GPU hasn't completed")
+     .lifecycle(rex::cvar::Lifecycle::kHotReload);
++REXCVAR_DEFINE_BOOL(log_resolve_reads, false, "GPU",
++                    "With readback_resolve = full (on demand), log each resolve result something on "
++                    "the CPU touches, with the guest lr of the code that touched it")
++    .lifecycle(rex::cvar::Lifecycle::kHotReload);
+ REXCVAR_DEFINE_BOOL(readback_resolve_deferred, true, "GPU",
+                     "With readback_resolve = full, don't stall after each resolve: write its "
+                     "result to guest memory, and the fences and interrupts after it, when the GPU "
+@@ -3354,6 +3359,10 @@ void D3D12CommandProcessor::ApplyDeferredGuestWrites(bool await_gpu) {
+           !AddLazyReadback(entry.readback_guest_address, entry.readback_length,
+                            entry.readback_buffer_offset)) {
+         // Older lazy readbacks under it must not be copied over it later.
++        if (REXCVAR_GET(log_resolve_reads) && resolve_reads_copied_++ < 20) {
++          REXGPU_INFO("[resolve reads] copied at once (not lazy): 0x{:08X}, {} bytes",
++                      entry.readback_guest_address, entry.readback_length);
++        }
+         MakeGuestMemoryCurrent(entry.readback_guest_address, entry.readback_length);
+         std::memcpy(destination,
+                     static_cast<const uint8_t*>(deferred_readback_mapping_) +
+@@ -3410,6 +3419,12 @@ bool D3D12CommandProcessor::AddLazyReadback(uint32_t guest_address, uint32_t len
+   }
+   lazy_readbacks_.push_back({guest_address, length, buffer_offset, submission});
+   lazy_readback_count_.store(uint32_t(lazy_readbacks_.size()), std::memory_order_relaxed);
++  if (REXCVAR_GET(log_resolve_reads) && (++resolve_reads_lazy_ % 36000) == 0) {
++    REXGPU_INFO("[resolve reads] {} resolves made lazy, {} copied at once, {} touched by the CPU "
++                "({} KB)",
++                resolve_reads_lazy_, resolve_reads_copied_, resolve_reads_touched_,
++                resolve_reads_touched_bytes_ >> 10);
++  }
+   return true;
+ }
+ 
+@@ -3421,13 +3436,37 @@ void D3D12CommandProcessor::MakeGuestMemoryCurrent(uint32_t physical_address, ui
+ 
+ void D3D12CommandProcessor::LazyReadbackDataProviderThunk(void* context,
+                                                           uint32_t physical_address,
+-                                                          uint32_t length) {
+-  static_cast<D3D12CommandProcessor*>(context)->MaterializeLazyReadbacks(physical_address,
+-                                                                         length);
++                                                          uint32_t length, bool is_write) {
++  auto& self = *static_cast<D3D12CommandProcessor*>(context);
++  if (!REXCVAR_GET(log_resolve_reads)) {
++    self.MaterializeLazyReadbacks(physical_address, length);
++    return;
++  }
++  auto global_lock = rex::thread::global_critical_region::AcquireDirect();
++  std::vector<LazyReadback> provided;
++  self.MaterializeLazyReadbacks(physical_address, length, &provided);
++  if (provided.empty()) {
++    return;
++  }
++  uint32_t lr = 0;
++  auto* thread_state = rex::runtime::ThreadState::Get();
++  if (thread_state && thread_state->context()) {
++    lr = static_cast<uint32_t>(thread_state->context()->lr);
++  }
++  for (const LazyReadback& entry : provided) {
++    uint64_t n = ++self.resolve_reads_touched_;
++    self.resolve_reads_touched_bytes_ += entry.length;
++    if (n <= 200 || n % 500 == 0) {
++      REXGPU_INFO("[resolve reads] #{} touched by the CPU ({}): resolve at 0x{:08X}, {} bytes; "
++                  "access 0x{:08X}+{}; guest lr=0x{:08X}; {} made lazy so far",
++                  n, is_write ? "write" : "read", entry.guest_address, entry.length,
++                  physical_address, length, lr, self.resolve_reads_lazy_);
++    }
++  }
+ }
+ 
+-void D3D12CommandProcessor::MaterializeLazyReadbacks(uint32_t physical_address,
+-                                                     uint32_t length) {
++void D3D12CommandProcessor::MaterializeLazyReadbacks(uint32_t physical_address, uint32_t length,
++                                                     std::vector<LazyReadback>* provided) {
+   if (!length) {
+     return;
+   }
+@@ -3504,6 +3543,9 @@ void D3D12CommandProcessor::MaterializeLazyReadbacks(uint32_t physical_address,
+       continue;
+     }
+     const LazyReadback& entry = lazy_readbacks_[i];
++    if (provided) {
++      provided->push_back(entry);
++    }
+     uint8_t* destination = memory_->TranslatePhysical(entry.guest_address);
+     if (destination && deferred_readback_mapping_) {
+       std::memcpy(destination,
