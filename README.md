@@ -50,4 +50,6 @@ sections, every function the recompiler knows, and the import thunks named. Run
 | `tools/find_missed_funcs.py` | Finds functions the recompiler merged into others (code pointers in data or built in code that land mid-function), as TOML for `nbajam_functions.toml`; `--check` re-sizes the listed ones |
 | `tools/import_audit.py` | Lists the game's imports and whether the ReXGlue runtime implements, stubs or lacks each (`--md` for a table) |
 | `tools/make_symbols.py` | Writes `out/symbols.txt`: recompiled function starts and named import thunks |
+| `tools/screen_capture.ps1` | Captures the screen to PNGs every N ms, optionally launching the game first (for the boot movie and other quick screens) |
+| `tools/audio_meter.ps1` | Prints the peak level of what the PC is playing per 200 ms (WASAPI loopback), optionally launching the game first |
 | `tools/ghidra/` | `make_project.cmd` and its scripts `SetupXexImage.java`, `ImportSymbols.java` |

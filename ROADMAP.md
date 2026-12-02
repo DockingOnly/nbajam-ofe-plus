@@ -92,9 +92,9 @@ ReXGlue does the recompiling; our job is to feed it what its analysis misses, in
 - [x] **Game log** (`src/nbajam_guest_log.cpp`, `--guest_log=true`): the same EA logger as NHL, compiled to a bare `blr` at `sub_829B90A0` (1,358 call sites), restored with NHL's `guest_log`. It shows EA's online facades starting and **`AptTrace`**: the Bounce front end runs on EA's **Apt**, so NHL's Apt tools may carry over after all (M3)
 - [x] Save data (`XContent`) and a signed-in profile: done in M3 (saves needed SDK patch 0016, see there)
 - [ ] Crash workflow: debug and RelWithDebInfo presets, WinDbg on the recompiled functions, guest addresses in crash logs. The runtime's "call to unregistered function at 0x…" message has been enough so far
-- [ ] The EA SPORTS intro movie: not confirmed. Successful file opens aren't logged, so check by watching, or log opens (M4)
+- [x] The EA SPORTS intro movie: plays (checked in M4). `--log_noisy=true --log_level=trace` logs every file open
 
-**Done when:** the EA SPORTS logo shows and the boot flow reaches its first Bounce screen. **Title screen reached 2026-12-02**; the movie is left for M4.
+**Done when:** the EA SPORTS logo shows and the boot flow reaches its first Bounce screen. **Title screen reached 2026-12-02**; the movie confirmed in M4.
 
 ## M3: Front end and rendering correct · M–L
 
@@ -117,9 +117,11 @@ Graphics run on ReXGlue's Xenos GPU (from Xenia), so this is about the game's us
 
 ## M4: Audio, video, input · M
 
-- [ ] XAudio2 and XMA through ReXGlue (FFmpeg); NHL used the older XAudio, so check XAudio2's voices, submixes and the `XAPOBA` effects the game links
+**Status (2026-12-02):** the intro movie plays clean with its sound, and the title music plays. Two tools for checking what can't be caught by hand: `tools/screen_capture.ps1` (screen to PNGs every N ms from launch) and `tools/audio_meter.ps1` (WASAPI loopback: peak level of what the PC plays, per 200 ms).
+
+- [ ] XAudio2 and XMA through ReXGlue (FFmpeg); NHL used the older XAudio, so check XAudio2's voices, submixes and the `XAPOBA` effects the game links. So far: the game registers one render client with the runtime at boot (callback `sub_8257FF90`, 8 queued frames), output goes to the default device at 48 kHz stereo, and the title screen music plays from about 6 s after launch, steady at about −15 dBFS
 - [ ] EA audio: mixer patches, music banks, crowd, and **commentary** (Tim Kitzrow), which is the game's personality and must line up with play
-- [ ] The VP6 intro movie plays (decoded by game code; confirm no host decoder is needed). openjam saw heavy green corruption aligned to macroblock rows, inside the game's decoder (`sub_824E6310`, `sub_824E5FD8`); check whether NHL's patch 0002 (`vpkuwus`/`vpkuhus` aliasing, also a VP6 symptom) already covers it here
+- [x] **The VP6 intro movie plays**, clean, with its sound. About 0.5 s after launch the game shows its boot loading screen for a moment, then opens `D:\data\common\fmv\EASbrand_eng_HD_W.vp6` (the HD widescreen one of the four; an EA `MVhd` container: 1280x720, 109 frames at 30 fps = 3.6 s, VP6 video in `MV0K`/`MV0F` chunks, audio in `SCHl`/`SCDl`). It reads it in 64 KB blocks over 3.9 s, i.e. real time, and the whole EA SPORTS logo animation shows at 100 ms captures with no green blocks and sharp edges: the game's own decoder, no host decoder. openjam's macroblock-row corruption doesn't happen here, most likely because our SDK carries NHL's patch 0002 (`vpkuwus`/`vpkuhus` aliasing). The movie's sound plays for 2.6 s from 1.5 s after launch with the same level pattern on every run (decoded, not noise). Not checked by ear yet
 - [ ] Up to 4 local controllers (XInput and SDL gamepads), hot-plug, vibration
 - [x] Keyboard for player 1: `mnk_mode = true` in `nbajam.toml` (Return START, Space A, Backspace B, L X, P Y, WASD stick); it shares controller 1 with the first pad
 
@@ -199,4 +201,5 @@ On Fire Edition's online modes (17 `onl_*`/`fgm_online_*` modes: 2v2, 21, Domina
 1. M3: play a full match to the final buzzer, get a player On Fire, and look at the quarter-break black screen
 2. M3: the remaining menus (Online Arena offline paths, Profile Management, Jam Trax, Credits, Remix modes) and 4:3
 3. M3: scripted input for testing (a hook on the game's `XamInputGetState` caller), so menu runs don't need window focus
-4. M4: confirm the EA SPORTS movie plays at boot, and whether it shows openjam's green corruption
+4. M4: listen to the movie, title music and a match (sound effects, crowd, commentary in time with play), with `tools/audio_meter.ps1` running alongside
+5. M4: 4 controllers: XInput and SDL pads, hot-plug, vibration
