@@ -4,6 +4,9 @@
 
 #pragma once
 
+#include <filesystem>
+
+#include <rex/filesystem.h>
 #include <rex/rex_app.h>
 
 class NbajamApp : public rex::ReXApp {
@@ -16,16 +19,39 @@ class NbajamApp : public rex::ReXApp {
         PPCImageConfig));
   }
 
-  // Override virtual hooks for customization:
+  // Use the Xenos GPU plugin unless --gpu_plugin says otherwise.
+  void OnPreSetup(rex::RuntimeConfig& config) override {
+    if (config.gpu_plugin.empty()) {
+      config.gpu_plugin = "xenos";
+    }
+  }
+
+  // Find the game files when --game_data_root is not given: a "game" folder next to the
+  // executable (release layout), else "game/extracted" in any parent folder (repo layout).
+  // Saves and the shader cache go to the runtime's default, Documents\nbajam.
+  void OnConfigurePaths(rex::PathConfig& paths) override {
+    if (!paths.game_data_root.empty()) {
+      return;
+    }
+    const auto exe_dir = rex::filesystem::GetExecutableFolder();
+    if (std::filesystem::exists(exe_dir / "game" / "default.xex")) {
+      paths.game_data_root = exe_dir / "game";
+      return;
+    }
+    for (auto dir = exe_dir; dir.has_parent_path() && dir != dir.parent_path();
+         dir = dir.parent_path()) {
+      if (std::filesystem::exists(dir / "game" / "extracted" / "default.xex")) {
+        paths.game_data_root = dir / "game" / "extracted";
+        return;
+      }
+    }
+  }
+
+  // Other hooks available for customization:
   // void OnPostInitLogging() override {}
-  // void OnPreSetup(rex::RuntimeConfig& config) override {}
   // void OnLoadXexImage(std::string& xex_image) override {}
   // void OnPostLoadXexImage() override {}
   // void OnPostSetup() override {}
   // void OnCreateDialogs(rex::ui::ImGuiDrawer* drawer) override {}
-  // std::unique_ptr<rex::ui::ImGuiDialog> CreateAchievementsOverlay() override;
-  // std::unique_ptr<rex::ui::AchievementNotificationDialog>
-  // CreateAchievementNotificationDialog() override;
   // void OnShutdown() override {}
-  // void OnConfigurePaths(rex::PathConfig& paths) override {}
 };

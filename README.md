@@ -21,6 +21,9 @@ Ninja and Python 3.
    and compare the hashes with `game.lock.toml`.
 4. Build: `build.cmd` (Release; `build.cmd win-amd64-debug` for a debug build). The first build
    runs the recompiler (about 30 s, 166 MB of C++ into `generated/default/`) and then compiles it.
+5. Run `out\build\win-amd64-release\nbajam.exe`. It finds `game/extracted` on its own; saves go
+   to `Documents\nbajam`, logs to `logs\` next to the exe. `--guest_log=true` adds the game's
+   own messages.
 
 ## Reading the game (Ghidra)
 
@@ -43,6 +46,7 @@ sections, every function the recompiler knows, and the import thunks named. Run
 | `tools/xex_info.py` | Prints an XEX2's headers: addresses, format, XDK libraries, imports |
 | `tools/xex_dump/` | Writes the decrypted, decompressed memory image of an XEX (`out/default.pe`), using ReXGlue's own AES and LZX |
 | `tools/ppc_dis.py` | Disassembles `out/default.pe` at an address, with the `.pdata` function around it (needs `capstone`) |
-| `tools/find_missed_funcs.py` | Finds functions the recompiler merged into others (code pointers in data that land mid-function), as TOML for `nbajam_functions.toml` |
+| `tools/find_missed_funcs.py` | Finds functions the recompiler merged into others (code pointers in data or built in code that land mid-function), as TOML for `nbajam_functions.toml`; `--check` re-sizes the listed ones |
+| `tools/import_audit.py` | Lists the game's imports and whether the ReXGlue runtime implements, stubs or lacks each (`--md` for a table) |
 | `tools/make_symbols.py` | Writes `out/symbols.txt`: recompiled function starts and named import thunks |
 | `tools/ghidra/` | `make_project.cmd` and its scripts `SetupXexImage.java`, `ImportSymbols.java` |

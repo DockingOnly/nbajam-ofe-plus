@@ -1,5 +1,11 @@
 # Settings for nbajam, read from the folder the executable is in.
-# Command-line flags override these.
+# Command-line flags override these, e.g. --log_level=debug
 
 # Full XBLA license instead of the trial (the game has a trial mode).
 license_mask = 1
+
+# Compile shaders before drawing (NHL hung with background compilation).
+async_shader_compilation = false
+
+# Don't log every draw that binds an uninitialized texture.
+gpu_allow_invalid_fetch_constants = true

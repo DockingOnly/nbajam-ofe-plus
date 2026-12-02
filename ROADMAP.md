@@ -36,7 +36,7 @@ Facts from the package as extracted into `game/extracted/` (`tools/stfs_extract.
 |---|---|---|---|
 | M0 | Foundations | S | Toolchain, extraction, version lock, ReXGlue project. **Done.** |
 | M1 | Recompiles and builds | S–M | Analysis passes, the generated C++ compiles and links into `nbajam.exe`. **Done.** |
-| M2 | Boots | M | Reaches the EA SPORTS logo and the boot flow with no missing kernel/XAM export. |
+| M2 | Boots | M | Reaches the EA SPORTS logo and the boot flow with no missing kernel/XAM export. **Done** (title screen). |
 | M3 | Front end and rendering correct | M–L | Every menu renders and navigates, and a match renders correctly at 1x. |
 | M4 | Audio, video, input | M | Music, commentary, sound effects and the intro movie play; 4 controllers work. |
 | M5 | Fully playable offline | L | Every offline mode finishes, saves and unlocks persist, no known crash. |
@@ -78,15 +78,23 @@ ReXGlue does the recompiling; our job is to feed it what its analysis misses, in
 
 **Done when:** analysis has no errors and `nbajam.exe` links. **Reached 2026-12-02.**
 
-## M2: Boots · M
+## M2: Boots · M · done
 
-- [ ] Runtime settings in `nbajam.toml`, starting from NHL's: `license_mask = 1` (full game, not trial), `gpu_allow_invalid_fetch_constants`, `readback_resolve`
-- [ ] List all 627 imports by ordinal and mark which ReXGlue implements, stubs or lacks. The ones NHL didn't need (XDK 20500 XAM, `XPARTY`, `XHV2`) come first. Missing ones go in `src/kernel_stubs.cpp`, as NHL's do
-- [ ] Content and storage: game paths (`game:\data\...`), a signed-in local profile, save data (`XContent`) under `Documents\nbajam`
-- [ ] Game log: hook the game's debug print (if `nbajamzf.exe` kept any) so its own messages show in our log, as NHL's `guest_log` does
-- [ ] Crash workflow: debug and RelWithDebInfo presets, WinDbg on the recompiled functions, guest addresses in crash logs
+**Status (2026-12-02):** the game boots to its title screen ("Press START") and renders it correctly at 3840x2160. Three runs: two crashes on calls into code the analysis had merged into other functions, then the title screen.
 
-**Done when:** the EA SPORTS logo shows and the boot flow reaches its first Bounce screen.
+- [x] Runtime settings in `nbajam.toml`: `license_mask = 1`, `async_shader_compilation = false`, `gpu_allow_invalid_fetch_constants = true`. `readback_resolve` and `execute_unclipped_draw_vs_on_cpu` wait until M3 shows we need them
+- [x] **Imports** (`tools/import_audit.py`; `--md` writes a table): the 627 import records are **307 functions** (two records each) and 13 variables. **260 implemented, 45 stubs, 2 ours, 0 missing.** The stubs are networking (`NetDll_XNet*`, `XnpLogonGetStatus`), system UI (`XamShow*UI`, including `XamShowAchievementsUI`, which NHL replaced), `Io*` device calls, SHA-384/512, `ObReferenceObject`, `RtlUpcaseUnicodeChar`. The XPARTY exports the game looks up by ordinal at run time all resolve. Booting to the title hit only `XeKeysConsolePrivateKeySign`, `IoDismountVolumeByFileHandle` and `XFileFsDeviceInformation`, all harmless
+- [x] **More missed functions** (`nbajam_functions.toml`, now 392 entries), from an improved `tools/find_missed_funcs.py`:
+  - Crash 1, `0x82B083E0`: a C++ static initializer called from the CRT's initializer list. The scan had taken the list for a switch table because several of its pointers land in one merged function. A run of pointers holding a known function start is now a table of functions: **165** more (static initializers, and forwarders to global objects: `lwz this; lwz vtable; bctr`)
+  - Crash 2, `0x8248DBF8`: an allocator callback whose address is built in code (`lis`+`addi`), not stored in data. The scan now also reads `lis`+`addi`/`ori` pairs in `.text` that point into another function: **51** more
+  - Sizes: M1's sizing stopped at any known start, but the analysis splits functions at branch targets, so 13 entries were cut short (the cause of the 4 "unresolved branch" warnings codegen had printed since M1). Sizes now grow over the function's own branches up to a `.pdata` start or a listed function; `--check` re-sizes the listed ones. Codegen has **no warnings** now; 52,806 functions
+- [x] Game paths: `game/extracted` is found from the exe folder (`OnConfigurePaths`, as NHL); user data and the shader cache go to `Documents\nbajam`. The game first probes `UPDATE:` (title-update overrides) and a `cache:` utility drive; neither exists and both fail cleanly. `D:\databigs\xenon\boot.ast` is a path in the game that the retail package doesn't ship
+- [x] **Game log** (`src/nbajam_guest_log.cpp`, `--guest_log=true`): the same EA logger as NHL, compiled to a bare `blr` at `sub_829B90A0` (1,358 call sites), restored with NHL's `guest_log`. It shows EA's online facades starting and **`AptTrace`**: the Bounce front end runs on EA's **Apt**, so NHL's Apt tools may carry over after all (M3)
+- [ ] Save data (`XContent`) and a signed-in profile: not reached yet, the title screen waits for START. First thing in M3
+- [ ] Crash workflow: debug and RelWithDebInfo presets, WinDbg on the recompiled functions, guest addresses in crash logs. The runtime's "call to unregistered function at 0x…" message has been enough so far
+- [ ] The EA SPORTS intro movie: not confirmed. Successful file opens aren't logged, so check by watching, or log opens (M4)
+
+**Done when:** the EA SPORTS logo shows and the boot flow reaches its first Bounce screen. **Title screen reached 2026-12-02**; the movie is left for M4.
 
 ## M3: Front end and rendering correct · M–L
 
@@ -173,15 +181,15 @@ On Fire Edition's online modes (17 `onl_*`/`fgm_online_*` modes: 2v2, 21, Domina
 
 ## Main risks
 
-- **Newer XDK imports.** 2.0.20500 is three years newer than anything NHL needed. Missing or wrongly stubbed XAM/kernel exports are the most likely boot blockers. Mitigation: list all 627 in M2 before chasing crashes.
+- **Newer XDK imports.** 2.0.20500 is three years newer than anything NHL needed. Missing or wrongly stubbed XAM/kernel exports are the most likely boot blockers. Mitigation: list all 627 in M2 before chasing crashes. **M2: none missing; 45 stubs, none blocked the boot.**
 - **XAudio2 + XMA.** NHL used the older audio stack; ReXGlue's XAudio2 path is less proven. Commentary timing is the visible symptom.
-- **Bounce front end.** Our NHL tricks (Apt patching for menus and settings) don't apply. A settings menu inside the game may need code hooks instead of data patches.
+- **Bounce front end.** Our NHL tricks (Apt patching for menus and settings) may not apply (M2: the game logs `AptTrace`, so Apt sits under Bounce; check in M3). A settings menu inside the game may need code hooks instead of data patches.
 - **CPU readbacks of GPU output.** If Bounce or the HUD read rendered images back, upscaling needs the same care as NHL's text did.
 - **Online.** Depends on what server protocol the game expects; may be much larger than NHL if it isn't Blaze.
 - **Versions.** Only the locked package is supported; any other dump must match `game.lock.toml`.
 
 ## Next steps
 
-1. First commit
-2. M2: list the 627 imports against ReXGlue's coverage (implemented, stubbed, missing), XDK 20500's new XAM exports first
-3. M2: first run of `nbajam.exe`, with the runtime's log, to see where the boot stops
+1. M3: press START, sign in a profile and reach the main menu; watch saves (`XContent`) and the stubbed `XamShow*UI` calls
+2. M3: find where the front end's Apt movies live in the BGFA bundles (the `AptTrace` lines are the lead)
+3. M4: confirm the EA SPORTS movie plays at boot

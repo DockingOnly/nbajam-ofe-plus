@@ -36,7 +36,7 @@
 "0x82420360" = { size = 0x1C }  # in sub_82420290; referenced from 82047C28, 82047C60, 82047CB4
 "0x8242B660" = { size = 0x20 }  # in sub_8242B640; referenced from 82049AFC
 "0x8242B680" = { size = 0x8 }  # in sub_8242B640; referenced from 82049B08
-"0x82481FF0" = { size = 0x14 }  # in sub_82481FE0; referenced from 82B42544
+"0x82481FF0" = { size = 0x60 }  # in sub_82481FE0; referenced from 82B42544
 "0x824BA708" = { size = 0x8 }  # in sub_824BA640; referenced from 820980AC
 "0x824C2CC8" = { size = 0xDC }  # in sub_824C2B80; referenced from 820988D0
 "0x82562A98" = { size = 0x8 }  # in sub_82562A90; referenced from 820D09FC
@@ -62,7 +62,7 @@
 "0x8256C6C0" = { size = 0x8 }  # in sub_8256C6B8; referenced from 820D0F94
 "0x8256D398" = { size = 0x8 }  # in sub_8256D390; referenced from 820D1054
 "0x8256D888" = { size = 0x8 }  # in sub_8256D880; referenced from 820D1048
-"0x825701B0" = { size = 0x2C }  # in sub_825700F8; referenced from 820D122C
+"0x825701B0" = { size = 0x34 }  # in sub_825700F8; referenced from 820D122C
 "0x8257F898" = { size = 0x8 }  # in sub_8257F888; referenced from 820D505C, 820D5170
 "0x825AE090" = { size = 0x14 }  # in sub_825ADFC8; referenced from 820F2C58, 820F2C60
 "0x825B2B68" = { size = 0x14 }  # in sub_825B2B30; referenced from 820F31E0
@@ -72,7 +72,7 @@
 "0x825B8AD8" = { size = 0x20 }  # in sub_825B8AB8; referenced from 8210F7E8
 "0x825B8AF8" = { size = 0x18 }  # in sub_825B8AB8; referenced from 8210F8C8
 "0x825B8BF0" = { size = 0x20 }  # in sub_825B8B90; referenced from 8210F84C
-"0x825B8C10" = { size = 0x60 }  # in sub_825B8B90; referenced from 8210F85C
+"0x825B8C10" = { size = 0x20 }  # in sub_825B8B90; referenced from 8210F85C
 "0x825B8F30" = { size = 0x20 }  # in sub_825B8F10; referenced from 8210F938
 "0x825B8F50" = { size = 0x20 }  # in sub_825B8F10; referenced from 8210F980
 "0x825B9058" = { size = 0x20 }  # in sub_825B9038; referenced from 8210F9D4
@@ -83,9 +83,9 @@
 "0x825B9778" = { size = 0x20 }  # in sub_825B9758; referenced from 82112A84
 "0x825B9798" = { size = 0x20 }  # in sub_825B9758; referenced from 82112AA4
 "0x825B99C8" = { size = 0x1C }  # in sub_825B99B0; referenced from 82111300
-"0x825B9A68" = { size = 0x48 }  # in sub_825B9A08; referenced from 82111314
+"0x825B9A68" = { size = 0x50 }  # in sub_825B9A08; referenced from 82111314
 "0x825BE960" = { size = 0x20 }  # in sub_825BE940; referenced from 821130C8
-"0x825BF338" = { size = 0x64 }  # in sub_825BF318; referenced from 82112FE4
+"0x825BF338" = { size = 0x20 }  # in sub_825BF318; referenced from 82112FE4
 "0x825BF3C0" = { size = 0x24 }  # in sub_825BF3A0; referenced from 82112FC0
 "0x825C0918" = { size = 0x40 }  # in sub_825C0900; referenced from 82113220
 "0x825C3F68" = { size = 0x50 }  # in sub_825C3F48; referenced from 82111C40
@@ -97,8 +97,8 @@
 "0x825D5510" = { size = 0x28 }  # in sub_825D5508; referenced from 82113614
 "0x825D55A0" = { size = 0x28 }  # in sub_825D5598; referenced from 82113624
 "0x825D5600" = { size = 0x24 }  # in sub_825D55F8; referenced from 82113638
-"0x825D5AD8" = { size = 0x18 }  # in sub_825D5AB0; referenced from 82111234
-"0x825DAF30" = { size = 0x168 }  # in sub_825DAEE0; referenced from 82112CA8
+"0x825D5AD8" = { size = 0x28 }  # in sub_825D5AB0; referenced from 82111234
+"0x825DAF30" = { size = 0x18 }  # in sub_825DAEE0; referenced from 82112CA8
 "0x825E9198" = { size = 0x8 }  # in sub_825E9078; referenced from 82112714
 "0x825ED590" = { size = 0x8 }  # in sub_825ED588; referenced from 8210F418, 82110E94
 "0x825F2028" = { size = 0x20 }  # in sub_825F2008; referenced from 821110E4
@@ -111,8 +111,8 @@
 "0x825F52F0" = { size = 0x8 }  # in sub_825F52E0; referenced from 82111260, 82111338, 82111950
 "0x825F52F8" = { size = 0x8 }  # in sub_825F52E0; referenced from 82111288, 82111360
 "0x825F5650" = { size = 0x8 }  # in sub_825F5630; referenced from 82111414
-"0x825FD4F0" = { size = 0x18 }  # in sub_825FD4E8; referenced from 821112C8, 821113A0, 821119B8
-"0x825FD518" = { size = 0x18 }  # in sub_825FD508; referenced from 821112D0, 821113A8, 821119C0
+"0x825FD4F0" = { size = 0x28 }  # in sub_825FD4E8; referenced from 821112C8, 821113A0, 821119B8
+"0x825FD518" = { size = 0x28 }  # in sub_825FD508; referenced from 821112D0, 821113A8, 821119C0
 "0x825FD540" = { size = 0x14 }  # in sub_825FD530; referenced from 821119CC
 "0x825FD748" = { size = 0x8 }  # in sub_825FD740; referenced from 8211127C, 82111354, 8211196C
 "0x825FD750" = { size = 0x8 }  # in sub_825FD740; referenced from 82111274, 8211134C, 82111964
@@ -136,7 +136,7 @@
 "0x82682E48" = { size = 0x18 }  # in sub_82682E38; referenced from 8211EDCC
 "0x826830E8" = { size = 0x28 }  # in sub_826830B8; referenced from 8211ED68
 "0x82683968" = { size = 0x18 }  # in sub_82683940; referenced from 8211EEA4
-"0x8268C8D0" = { size = 0x2C }  # in sub_8268C878; referenced from 8211F4F0
+"0x8268C8D0" = { size = 0x34 }  # in sub_8268C878; referenced from 8211F4F0
 "0x826A76D8" = { size = 0xC }  # in sub_826A76A8; referenced from 82123848
 "0x826C4D30" = { size = 0x30 }  # in sub_826C4D00; referenced from 8212A174
 "0x826DB5D8" = { size = 0x30 }  # in sub_826DB5A8; referenced from 8212C7F4
@@ -152,32 +152,32 @@
 "0x827389C8" = { size = 0x18 }  # in sub_827389B0; referenced from 82144CFC
 "0x827389E0" = { size = 0x14 }  # in sub_827389B0; referenced from 82144D48
 "0x8273A770" = { size = 0x2C }  # in sub_8273A758; referenced from 82145954
-"0x8274F7B8" = { size = 0x30 }  # in sub_8274F710; referenced from 8214546C
+"0x8274F7B8" = { size = 0x34 }  # in sub_8274F710; referenced from 8214546C
 "0x82774D28" = { size = 0x4 }  # in sub_82774D20; referenced from 821458C0
 "0x82807350" = { size = 0x34 }  # in sub_82807330; referenced from 8214E2BC, 8214E314
 "0x8281A418" = { size = 0x4 }  # in sub_8281A3A0; referenced from 8214DD08
 "0x8285B9F0" = { size = 0xC }  # in sub_8285B8D0; referenced from 82B57FEC
 "0x82871F38" = { size = 0x14 }  # in sub_82871F20; referenced from 82160ED0
-"0x828768A0" = { size = 0x44 }  # in sub_82876888; referenced from 821612CC
+"0x828768A0" = { size = 0x4C }  # in sub_82876888; referenced from 821612CC
 "0x82879020" = { size = 0x24 }  # in sub_82879010; referenced from 82161608
 "0x8288F4C0" = { size = 0x24 }  # in sub_8288F470; referenced from 8215FB14
 "0x828C4E08" = { size = 0x1C }  # in sub_828C4DF0; referenced from 8216D4CC
-"0x82929D80" = { size = 0x50 }  # in sub_82929D20; referenced from 8216EBD8
+"0x82929D80" = { size = 0x90 }  # in sub_82929D20; referenced from 8216EBD8
 "0x82934AC0" = { size = 0x8 }  # in sub_82934AA8; referenced from 82170430
 "0x829B2408" = { size = 0x8 }  # in sub_829B2400; referenced from 82180D78
 "0x829DD2B0" = { size = 0x5C }  # in sub_829DD290; referenced from 82186414
 "0x829EBEA0" = { size = 0x50 }  # in sub_829EBDE0; referenced from 821869FC
 "0x82A36298" = { size = 0x14 }  # in sub_82A36280; referenced from 8218EF0C, 8218F0E4
 "0x82A3C058" = { size = 0x14 }  # in sub_82A3C038; referenced from 8218F8A4
-"0x82A419F0" = { size = 0x5C }  # in sub_82A41948; referenced from 8218E86C
+"0x82A419F0" = { size = 0x80 }  # in sub_82A41948; referenced from 8218E86C
 "0x82A4F2C8" = { size = 0x8 }  # in sub_82A4F2C0; referenced from 8218F3BC
 "0x82A4F498" = { size = 0x8 }  # in sub_82A4F490; referenced from 8218F35C
 "0x82A79AC8" = { size = 0x8 }  # in sub_82A79AC0; referenced from 82193AE0
-"0x82AADFC0" = { size = 0x20 }  # in sub_82AADF78; referenced from 821A44C8
+"0x82AADFC0" = { size = 0x40 }  # in sub_82AADF78; referenced from 821A44C8
 "0x82AAE000" = { size = 0x18 }  # in sub_82AADFE0; referenced from 821A44B4
 "0x82AC0298" = { size = 0x8 }  # in sub_82AC0290; referenced from 821A8DF0
 "0x82AC02A8" = { size = 0x8 }  # in sub_82AC02A0; referenced from 821A8DEC
-"0x82AC0878" = { size = 0x48 }  # in sub_82AC0860; referenced from 82193808, 821940C8, 821A9288
+"0x82AC0878" = { size = 0x18 }  # in sub_82AC0860; referenced from 82193808, 821940C8, 821A9288
 "0x82AC08C0" = { size = 0x50 }  # in sub_82AC0860; referenced from 821A92D4
 "0x82AC74F0" = { size = 0x8 }  # in sub_82AC74E8; referenced from 821A9250
 "0x82AC8618" = { size = 0x8 }  # in sub_82AC8610; referenced from 821A939C
@@ -185,3 +185,226 @@
 "0x82ACEC00" = { size = 0x8 }  # in sub_82ACEBF8; referenced from 821A9214
 "0x82B088E8" = { size = 0x34 }  # in sub_82B088D0; referenced from 82B219F4
 "0x82B0A0E0" = { size = 0x24 }  # in sub_82B0A0C8; referenced from 82B21C18
+
+# Second scan (M2, after the first run crashed on 0x82B083E0): tables whose pointers all land in one
+# merged function were taken for switch tables. A run holding a known function start is a table of
+# functions: CRT static initializers (0x82B2xxxx list) and forwarders to global objects.
+"0x822B2DB0" = { size = 0x8 }  # in sub_822B2DA8; referenced from 8201C93C
+"0x822B2DB8" = { size = 0x8 }  # in sub_822B2DA8; referenced from 8201C938
+"0x822D5708" = { size = 0x18 }  # in sub_822D56F0; referenced from 8201CE7C
+"0x822D5720" = { size = 0x18 }  # in sub_822D56F0; referenced from 8201CE80
+"0x822D5738" = { size = 0x18 }  # in sub_822D56F0; referenced from 8201CE84
+"0x822D5750" = { size = 0x18 }  # in sub_822D56F0; referenced from 8201CEA8
+"0x822D5768" = { size = 0x18 }  # in sub_822D56F0; referenced from 8201CE8C
+"0x822D5780" = { size = 0x18 }  # in sub_822D56F0; referenced from 8201CE90
+"0x822D5798" = { size = 0x18 }  # in sub_822D56F0; referenced from 8201CE94
+"0x822D57B0" = { size = 0x18 }  # in sub_822D56F0; referenced from 8201CEAC
+"0x822D57C8" = { size = 0x18 }  # in sub_822D56F0; referenced from 8201CEB0
+"0x822D57E0" = { size = 0x18 }  # in sub_822D56F0; referenced from 8201CE98
+"0x822D57F8" = { size = 0x18 }  # in sub_822D56F0; referenced from 8201CE9C
+"0x822D5810" = { size = 0x18 }  # in sub_822D56F0; referenced from 8201CEA0
+"0x822D5828" = { size = 0x18 }  # in sub_822D56F0; referenced from 8201CEA4
+"0x822DBC38" = { size = 0x18 }  # in sub_822DBC20; referenced from 82024B70
+"0x822DBC50" = { size = 0xC }  # in sub_822DBC20; referenced from 82024B74
+"0x8248F180" = { size = 0x30 }  # in sub_8248F150; referenced from 82B42818
+"0x8248F1B0" = { size = 0x30 }  # in sub_8248F150; referenced from 82B4281C
+"0x8256ADF8" = { size = 0x8 }  # in sub_8256ADF0; referenced from 820D0AD8, 820D0BF8, 820D0D98
+"0x8256AE00" = { size = 0x8 }  # in sub_8256ADF0; referenced from 820D0AD4, 820D0BF4, 820D0D94
+"0x825B28D0" = { size = 0x18 }  # in sub_825B28B8; referenced from 820F3154
+"0x825B28E8" = { size = 0x18 }  # in sub_825B28B8; referenced from 820F3158
+"0x825B2900" = { size = 0x18 }  # in sub_825B28B8; referenced from 820F315C
+"0x825B8BB0" = { size = 0x20 }  # in sub_825B8B90; referenced from 8210F830
+"0x825B8BD0" = { size = 0x20 }  # in sub_825B8B90; referenced from 8210F834
+"0x825B8C30" = { size = 0x20 }  # in sub_825B8C10; referenced from 8210F904
+"0x825B8C50" = { size = 0x20 }  # in sub_825B8C10; referenced from 8210F908
+"0x825BF358" = { size = 0x20 }  # in sub_825BF338; referenced from 82112FC8
+"0x825BF378" = { size = 0x24 }  # in sub_825BF338; referenced from 82112FCC
+"0x825DAEF8" = { size = 0x20 }  # in sub_825DAEE0; referenced from 82112CB8
+"0x825DAF18" = { size = 0x18 }  # in sub_825DAEE0; referenced from 82112CB4
+"0x825DAF48" = { size = 0x18 }  # in sub_825DAF30; referenced from 82112CD0
+"0x825DAF60" = { size = 0x18 }  # in sub_825DAF30; referenced from 82112CD4
+"0x825DAF78" = { size = 0x18 }  # in sub_825DAF30; referenced from 82112CF0
+"0x825DAF90" = { size = 0x18 }  # in sub_825DAF30; referenced from 82112CD8
+"0x825DAFA8" = { size = 0x18 }  # in sub_825DAF30; referenced from 82112CDC
+"0x825DAFC0" = { size = 0x18 }  # in sub_825DAF30; referenced from 82112CE0
+"0x825DAFD8" = { size = 0x18 }  # in sub_825DAF30; referenced from 82112CC8
+"0x825DAFF0" = { size = 0x18 }  # in sub_825DAF30; referenced from 82112CCC
+"0x825DB008" = { size = 0x18 }  # in sub_825DAF30; referenced from 82112CF4
+"0x825DB020" = { size = 0x18 }  # in sub_825DAF30; referenced from 82112CFC
+"0x825DB038" = { size = 0x18 }  # in sub_825DAF30; referenced from 82112D00
+"0x825DB050" = { size = 0x18 }  # in sub_825DAF30; referenced from 82112D20
+"0x825DB068" = { size = 0x18 }  # in sub_825DAF30; referenced from 82112D24
+"0x825DB080" = { size = 0x18 }  # in sub_825DAF30; referenced from 82112D28
+"0x82614E38" = { size = 0x20 }  # in sub_82614E30; referenced from 82112A8C
+"0x82614E58" = { size = 0x20 }  # in sub_82614E30; referenced from 82112A90
+"0x82614E78" = { size = 0x20 }  # in sub_82614E30; referenced from 82112A9C
+"0x82614E98" = { size = 0x20 }  # in sub_82614E30; referenced from 82112AA0
+"0x82614EB8" = { size = 0x20 }  # in sub_82614E30; referenced from 82112ACC
+"0x82614ED8" = { size = 0x20 }  # in sub_82614E30; referenced from 82112AD0
+"0x82614EF8" = { size = 0x20 }  # in sub_82614E30; referenced from 82112AD4
+"0x82617CA8" = { size = 0x18 }  # in sub_82617C90; referenced from 82112C84
+"0x82617CC0" = { size = 0x18 }  # in sub_82617C90; referenced from 82112C88
+"0x82617CD8" = { size = 0x18 }  # in sub_82617C90; referenced from 82112C7C
+"0x82617CF0" = { size = 0x18 }  # in sub_82617C90; referenced from 82112C74
+"0x82617D08" = { size = 0x18 }  # in sub_82617C90; referenced from 82112C80
+"0x82617D20" = { size = 0x18 }  # in sub_82617C90; referenced from 82112C8C
+"0x82617D38" = { size = 0x18 }  # in sub_82617C90; referenced from 82112C78
+"0x82617D50" = { size = 0x18 }  # in sub_82617C90; referenced from 82112C90
+"0x82617D68" = { size = 0x18 }  # in sub_82617C90; referenced from 82112C94
+"0x82617D80" = { size = 0x18 }  # in sub_82617C90; referenced from 82112D44
+"0x82617D98" = { size = 0x18 }  # in sub_82617C90; referenced from 82112D48
+"0x82617DB0" = { size = 0x18 }  # in sub_82617C90; referenced from 82112D4C
+"0x82617DC8" = { size = 0x18 }  # in sub_82617C90; referenced from 82112D50
+"0x82682F08" = { size = 0x30 }  # in sub_82682ED8; referenced from 8211ED9C
+"0x82682F38" = { size = 0x30 }  # in sub_82682ED8; referenced from 8211ED98
+"0x82682FD8" = { size = 0x30 }  # in sub_82682FA8; referenced from 8211ED90
+"0x82683008" = { size = 0x30 }  # in sub_82682FA8; referenced from 8211ED8C
+"0x82683038" = { size = 0x30 }  # in sub_82682FA8; referenced from 8211ED88
+"0x82AC0890" = { size = 0x18 }  # in sub_82AC0878; referenced from 82193810, 821940D0, 821A9290
+"0x82AC08A8" = { size = 0x18 }  # in sub_82AC0878; referenced from 82193814, 821940D4, 821A9294
+"0x82B083E0" = { size = 0x18 }  # in sub_82B083C8; referenced from 82B21984
+"0x82B083F8" = { size = 0x18 }  # in sub_82B083C8; referenced from 82B21988
+"0x82B08410" = { size = 0x18 }  # in sub_82B083C8; referenced from 82B2198C
+"0x82B08428" = { size = 0x18 }  # in sub_82B083C8; referenced from 82B21990
+"0x82B086B8" = { size = 0x18 }  # in sub_82B086A0; referenced from 82B219BC
+"0x82B086D0" = { size = 0x18 }  # in sub_82B086A0; referenced from 82B219C0
+"0x82B086E8" = { size = 0x18 }  # in sub_82B086A0; referenced from 82B219C4
+"0x82B08700" = { size = 0x18 }  # in sub_82B086A0; referenced from 82B219C8
+"0x82B08718" = { size = 0x18 }  # in sub_82B086A0; referenced from 82B219CC
+"0x82B08730" = { size = 0x18 }  # in sub_82B086A0; referenced from 82B219D0
+"0x82B08748" = { size = 0x18 }  # in sub_82B086A0; referenced from 82B219D4
+"0x82B098E0" = { size = 0x18 }  # in sub_82B098C8; referenced from 82B21B3C
+"0x82B098F8" = { size = 0x18 }  # in sub_82B098C8; referenced from 82B21B40
+"0x82B09910" = { size = 0x18 }  # in sub_82B098C8; referenced from 82B21B44
+"0x82B09928" = { size = 0x18 }  # in sub_82B098C8; referenced from 82B21B48
+"0x82B09940" = { size = 0x18 }  # in sub_82B098C8; referenced from 82B21B4C
+"0x82B09958" = { size = 0x18 }  # in sub_82B098C8; referenced from 82B21B50
+"0x82B09970" = { size = 0x18 }  # in sub_82B098C8; referenced from 82B21B54
+"0x82B09A40" = { size = 0x18 }  # in sub_82B09A28; referenced from 82B21B64
+"0x82B09A58" = { size = 0x18 }  # in sub_82B09A28; referenced from 82B21B68
+"0x82B09B78" = { size = 0x18 }  # in sub_82B09B60; referenced from 82B21B7C
+"0x82B09B90" = { size = 0x18 }  # in sub_82B09B60; referenced from 82B21B80
+"0x82B09BA8" = { size = 0x18 }  # in sub_82B09B60; referenced from 82B21B84
+"0x82B09BC0" = { size = 0x18 }  # in sub_82B09B60; referenced from 82B21B88
+"0x82B09BD8" = { size = 0x18 }  # in sub_82B09B60; referenced from 82B21B8C
+"0x82B09BF0" = { size = 0x18 }  # in sub_82B09B60; referenced from 82B21B90
+"0x82B09C08" = { size = 0x18 }  # in sub_82B09B60; referenced from 82B21B94
+"0x82B09C20" = { size = 0x18 }  # in sub_82B09B60; referenced from 82B21B98
+"0x82B09C38" = { size = 0x18 }  # in sub_82B09B60; referenced from 82B21B9C
+"0x82B09C50" = { size = 0x18 }  # in sub_82B09B60; referenced from 82B21BA0
+"0x82B09C68" = { size = 0x18 }  # in sub_82B09B60; referenced from 82B21BA4
+"0x82B09C80" = { size = 0x18 }  # in sub_82B09B60; referenced from 82B21BA8
+"0x82B09C98" = { size = 0x18 }  # in sub_82B09B60; referenced from 82B21BAC
+"0x82B09CB0" = { size = 0x18 }  # in sub_82B09B60; referenced from 82B21BB0
+"0x82B09CC8" = { size = 0x18 }  # in sub_82B09B60; referenced from 82B21BB4
+"0x82B09CE0" = { size = 0x18 }  # in sub_82B09B60; referenced from 82B21BB8
+"0x82B09CF8" = { size = 0x18 }  # in sub_82B09B60; referenced from 82B21BBC
+"0x82B09D10" = { size = 0x18 }  # in sub_82B09B60; referenced from 82B21BC0
+"0x82B09D28" = { size = 0x18 }  # in sub_82B09B60; referenced from 82B21BC4
+"0x82B09D40" = { size = 0x18 }  # in sub_82B09B60; referenced from 82B21BC8
+"0x82B09D58" = { size = 0x18 }  # in sub_82B09B60; referenced from 82B21BCC
+"0x82B09D70" = { size = 0x18 }  # in sub_82B09B60; referenced from 82B21BD0
+"0x82B09D88" = { size = 0x18 }  # in sub_82B09B60; referenced from 82B21BD4
+"0x82B09DA0" = { size = 0x18 }  # in sub_82B09B60; referenced from 82B21BD8
+"0x82B09DB8" = { size = 0x18 }  # in sub_82B09B60; referenced from 82B21BDC
+"0x82B09DD0" = { size = 0x18 }  # in sub_82B09B60; referenced from 82B21BE0
+"0x82B0A120" = { size = 0x18 }  # in sub_82B0A108; referenced from 82B21C20
+"0x82B0A138" = { size = 0x18 }  # in sub_82B0A108; referenced from 82B21C24
+"0x82B0A150" = { size = 0x18 }  # in sub_82B0A108; referenced from 82B21C28
+"0x82B0A168" = { size = 0x18 }  # in sub_82B0A108; referenced from 82B21C2C
+"0x82B0A180" = { size = 0x18 }  # in sub_82B0A108; referenced from 82B21C30
+"0x82B0A340" = { size = 0x18 }  # in sub_82B0A328; referenced from 82B21C4C
+"0x82B0A358" = { size = 0x18 }  # in sub_82B0A328; referenced from 82B21C50
+"0x82B0A370" = { size = 0x18 }  # in sub_82B0A328; referenced from 82B21C54
+"0x82B0A388" = { size = 0x18 }  # in sub_82B0A328; referenced from 82B21C58
+"0x82B0A3A0" = { size = 0x18 }  # in sub_82B0A328; referenced from 82B21C5C
+"0x82B0A3B8" = { size = 0x18 }  # in sub_82B0A328; referenced from 82B21C60
+"0x82B0A3D0" = { size = 0x18 }  # in sub_82B0A328; referenced from 82B21C64
+"0x82B0A3E8" = { size = 0x18 }  # in sub_82B0A328; referenced from 82B21C68
+"0x82B0A400" = { size = 0x18 }  # in sub_82B0A328; referenced from 82B21C6C
+"0x82B0A418" = { size = 0x18 }  # in sub_82B0A328; referenced from 82B21C70
+"0x82B0A430" = { size = 0x18 }  # in sub_82B0A328; referenced from 82B21C74
+"0x82B0A448" = { size = 0x18 }  # in sub_82B0A328; referenced from 82B21C78
+"0x82B0A460" = { size = 0x18 }  # in sub_82B0A328; referenced from 82B21C7C
+"0x82B0A478" = { size = 0x18 }  # in sub_82B0A328; referenced from 82B21C80
+"0x82B0A490" = { size = 0x18 }  # in sub_82B0A328; referenced from 82B21C84
+"0x82B0A4A8" = { size = 0x18 }  # in sub_82B0A328; referenced from 82B21C88
+"0x82B0A4C0" = { size = 0x18 }  # in sub_82B0A328; referenced from 82B21C8C
+"0x82B0A4D8" = { size = 0x18 }  # in sub_82B0A328; referenced from 82B21C90
+"0x82B0A4F0" = { size = 0x18 }  # in sub_82B0A328; referenced from 82B21C94
+"0x82B0A508" = { size = 0x18 }  # in sub_82B0A328; referenced from 82B21C98
+"0x82B0A520" = { size = 0x18 }  # in sub_82B0A328; referenced from 82B21C9C
+"0x82B0A538" = { size = 0x18 }  # in sub_82B0A328; referenced from 82B21CA0
+"0x82B0A5B8" = { size = 0x18 }  # in sub_82B0A5A0; referenced from 82B21CAC
+"0x82B0A5D0" = { size = 0x18 }  # in sub_82B0A5A0; referenced from 82B21CB0
+"0x82B0A5E8" = { size = 0x18 }  # in sub_82B0A5A0; referenced from 82B21CB4
+"0x82B0A600" = { size = 0x18 }  # in sub_82B0A5A0; referenced from 82B21CB8
+"0x82B0A618" = { size = 0x18 }  # in sub_82B0A5A0; referenced from 82B21CBC
+"0x82B0A630" = { size = 0x18 }  # in sub_82B0A5A0; referenced from 82B21CC0
+"0x82B0A648" = { size = 0x18 }  # in sub_82B0A5A0; referenced from 82B21CC4
+"0x82B0A660" = { size = 0x18 }  # in sub_82B0A5A0; referenced from 82B21CC8
+"0x82B0A678" = { size = 0x18 }  # in sub_82B0A5A0; referenced from 82B21CCC
+"0x82B0A690" = { size = 0x18 }  # in sub_82B0A5A0; referenced from 82B21CD0
+"0x82B0A6A8" = { size = 0x18 }  # in sub_82B0A5A0; referenced from 82B21CD4
+"0x82B0A6C0" = { size = 0x18 }  # in sub_82B0A5A0; referenced from 82B21CD8
+"0x82B0A6D8" = { size = 0x18 }  # in sub_82B0A5A0; referenced from 82B21CDC
+"0x82B138D0" = { size = 0x18 }  # in sub_82B138B8; referenced from 82B22730
+"0x82B138E8" = { size = 0x18 }  # in sub_82B138B8; referenced from 82B22734
+"0x82B13900" = { size = 0x18 }  # in sub_82B138B8; referenced from 82B22738
+"0x82B13918" = { size = 0x18 }  # in sub_82B138B8; referenced from 82B2273C
+"0x82B13930" = { size = 0x18 }  # in sub_82B138B8; referenced from 82B22740
+"0x82B13948" = { size = 0x18 }  # in sub_82B138B8; referenced from 82B22744
+
+# Third scan (M2, after a crash on 0x8248DBF8): function pointers built in code with lis+addi
+# (allocator callbacks, forwarders) that land in another function after a terminator.
+"0x82200A38" = { size = 0x18 }  # in sub_82200A20; referenced from 82201EC0
+"0x82200A50" = { size = 0x18 }  # in sub_82200A20; referenced from 82201D6C
+"0x823A4378" = { size = 0xC }  # in sub_823A42C0; referenced from 823C74EC
+"0x8240F498" = { size = 0x1C }  # in sub_8240F410; referenced from 82410278
+"0x8248DBF8" = { size = 0x18 }  # in sub_8248DBD0; referenced from 8248DC88
+"0x82492C10" = { size = 0x54 }  # in sub_82492B18; referenced from 829442C8
+"0x824BAD10" = { size = 0x14 }  # in sub_824BAD00; referenced from 824C08EC, 824C0930
+"0x82692D30" = { size = 0x10 }  # in sub_82692D20; referenced from 826A0ED0
+"0x82692D40" = { size = 0x10 }  # in sub_82692D20; referenced from 8269F474, 826CF0FC
+"0x82692D50" = { size = 0x10 }  # in sub_82692D20; referenced from 8269F6E8
+"0x82692D60" = { size = 0x10 }  # in sub_82692D20; referenced from 826A123C
+"0x82692D70" = { size = 0x10 }  # in sub_82692D20; referenced from 826A1380, 826CF164
+"0x82692D80" = { size = 0x10 }  # in sub_82692D20; referenced from 8269FDF4
+"0x82692D90" = { size = 0x10 }  # in sub_82692D20; referenced from 826297A0, 8269FCD4, 826A1D44
+"0x82692DA0" = { size = 0x10 }  # in sub_82692D20; referenced from 826A14B0
+"0x82692DB0" = { size = 0x10 }  # in sub_82692D20; referenced from 826A0814
+"0x82692DC0" = { size = 0x10 }  # in sub_82692D20; referenced from 82629870, 826A15B0, 826CF064
+"0x826B5988" = { size = 0x10 }  # in sub_826B5978; referenced from 8268A748, 82690C94, 8269F334
+"0x826B5998" = { size = 0x10 }  # in sub_826B5978; referenced from 82691000, 8269F57C, 826B7424
+"0x826B59A8" = { size = 0x10 }  # in sub_826B5978; referenced from 82681A28, 8269FB30, 826A0260
+"0x826B59B8" = { size = 0x10 }  # in sub_826B5978; referenced from 8268A634, 8268A684, 82690DA4
+"0x826B59C8" = { size = 0x10 }  # in sub_826B5978; referenced from 8269F620, 826B7B34, 826CEE58
+"0x826B59D8" = { size = 0x10 }  # in sub_826B5978; referenced from 82681934, 82681A90, 82681AB8
+"0x826B59E8" = { size = 0x10 }  # in sub_826B5978; referenced from 82690E90, 8269F508, 826A1BE0
+"0x826B59F8" = { size = 0x10 }  # in sub_826B5978; referenced from 8269FA08, 826B7630, 826CE8B8
+"0x826B5A08" = { size = 0x10 }  # in sub_826B5978; referenced from 8268AA7C, 82690BFC, 8269110C
+"0x826B5A18" = { size = 0x10 }  # in sub_826B5978; referenced from 82690F6C, 826A1050, 826B74F4
+"0x826B5A28" = { size = 0x10 }  # in sub_826B5978; referenced from 8269F940, 826B7C10, 826CF78C
+"0x826E6758" = { size = 0x10 }  # in sub_826E6748; referenced from 826E8C5C, 826E8E6C, 826E9058
+"0x826E6768" = { size = 0x10 }  # in sub_826E6748; referenced from 826E97B4
+"0x826E6778" = { size = 0x10 }  # in sub_826E6748; referenced from 826E9CCC, 826E9EB4
+"0x826E6788" = { size = 0x10 }  # in sub_826E6748; referenced from 826A0BF4, 826CE868, 826CEF60
+"0x826E6798" = { size = 0x10 }  # in sub_826E6748; referenced from 826EAF10
+"0x826E67A8" = { size = 0x10 }  # in sub_826E6748; referenced from 826E8AA4
+"0x826E67B8" = { size = 0x10 }  # in sub_826E6748; referenced from 826E9110
+"0x826E67C8" = { size = 0x10 }  # in sub_826E6748; referenced from 826E91DC
+"0x826E67D8" = { size = 0x10 }  # in sub_826E6748; referenced from 826EC334
+"0x826E67E8" = { size = 0x10 }  # in sub_826E6748; referenced from 826E9460
+"0x826E67F8" = { size = 0x10 }  # in sub_826E6748; referenced from 8269F868, 826A15E0, 826CEED8
+"0x826E6808" = { size = 0x10 }  # in sub_826E6748; referenced from 8269F7A0, 826ECF08, 826ED6B8
+"0x826E6818" = { size = 0x10 }  # in sub_826E6748; referenced from 826E9304, 826EDDD0
+"0x826E6828" = { size = 0x10 }  # in sub_826E6748; referenced from 826E9544
+"0x826E6838" = { size = 0x10 }  # in sub_826E6748; referenced from 826EAFE4
+"0x826E6848" = { size = 0x10 }  # in sub_826E6748; referenced from 826E899C
+"0x826E6858" = { size = 0x10 }  # in sub_826E6748; referenced from 826E98C8, 826EBE7C
+"0x826E6868" = { size = 0x10 }  # in sub_826E6748; referenced from 826E96C4
+"0x826E6878" = { size = 0x10 }  # in sub_826E6748; referenced from 826E9A44
+"0x826EE420" = { size = 0x18 }  # in sub_826EE408; referenced from 826F0DC4
+"0x829FCA58" = { size = 0x10 }  # in sub_829FCA38; referenced from 82A0752C
+"0x82AC1EF0" = { size = 0xB0 }  # in sub_82AC1EE0; referenced from 82ACCD64
+"0x82B13960" = { size = 0x14 }  # in sub_82B13948; referenced from 82AF6F68
