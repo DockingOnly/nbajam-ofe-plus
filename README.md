@@ -30,7 +30,8 @@ Ninja and Python 3.
 
 Up to four controllers can be driven by text commands instead of a person, with no need for
 the game window to have focus. The commands (`press a`, `hold rb`, `stick left 1 0`,
-`trigger right 1`, `wait 500`, `player 2`, `repeat 3 press down`, `log …`) are listed in
+`trigger right 1`, `wait 500`, `waitscreen mainmenu`, `player 2`, `unplug`,
+`repeat 3 press down`, `log …`) are listed in
 [src/nbajam_input_script.h](src/nbajam_input_script.h).
 
 - At boot: `nbajam.exe --input_script=tests\input\jam_now_setup.txt` runs a file. That one

@@ -5,8 +5,8 @@
 // 0x82B5FD48 (sub_8299DEF0) and passes both to the front end's listener. The
 // holder's second word points to the string object, whose word at +8 points to
 // the characters' header: length in the low 16 bits, characters 8 bytes on.
-// The hook runs the original, then reads the number back (argument 0) and the
-// path from the holder.
+// The hook fetches argument 0 (the number) first, runs the original, then
+// reads the path from the holder.
 
 #include "nbajam_screens.h"
 
