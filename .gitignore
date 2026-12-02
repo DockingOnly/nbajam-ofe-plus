@@ -1,0 +1,47 @@
+# Game files: bring your own copy, never commit
+/game/
+*.xex
+*.xexp
+basefile.exe
+
+# Recompiler output (regenerated locally); keep the SDK's CMake glue
+/generated/*
+!/generated/rexglue.cmake
+
+# Build output
+/build/
+/out/
+bin/
+obj/
+
+# Disassembler databases (Ghidra / IDA)
+*.gpr
+*.rep/
+*.lock~
+*.i64
+*.idb
+*.id0
+*.id1
+*.id2
+*.nam
+*.til
+
+# Logs and captures
+*.log
+*.dmp
+*.rdc
+
+# Editors / OS
+.vs/
+.vscode/
+*.user
+Thumbs.db
+desktop.ini
+
+# Python bytecode
+__pycache__/
+*.pyc
+
+# Locally built tools
+/tools/xex_dump/*.exe
+/tools/xex_dump/*.dll

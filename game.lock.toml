@@ -1,0 +1,22 @@
+# The one version of the game this project recompiles. Every address in
+# nbajam_functions.toml, hooks and patches is tied to this exact default.xex.
+# A different package (another region, a re-release) needs its own lock.
+
+[package]
+title_id = "584111EC"
+display_name = "NBA JAM: On Fire Edition"
+content_type = "000D0000"        # Xbox Live Arcade title
+media_id = "224E5B81"
+version = 2                      # XBLA packages ship updates as a whole new package
+file_name = "B3B890C25C6BBFA71CF19CEC1A037410A2265FEC58"
+size = 892833792
+sha256 = "ca886b2dfc8e862f9353f4da447bc96d9b248be2769c82dcab1c05e5a16cc931"
+
+[xex]
+path = "default.xex"
+original_pe_name = "nbajamzf.exe"
+build_time = "2011-08-16T19:35:22Z"
+xdk = "2.0.20500.0"
+size = 4718592
+sha1 = "18563a633f2705245fecdd01fd1235716be3ebdc"
+sha256 = "2f7de14989b9e7811163317203771f15b00b286a23bb3c8cb9090f9e406b5f1a"

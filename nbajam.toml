@@ -1,0 +1,5 @@
+# Settings for nbajam, read from the folder the executable is in.
+# Command-line flags override these.
+
+# Full XBLA license instead of the trial (the game has a trial mode).
+license_mask = 1

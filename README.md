@@ -1,0 +1,48 @@
+# NBA JAM: On Fire Edition Recomp
+
+A native Windows port of the 2011 Xbox Live Arcade game **NBA JAM: On Fire Edition**, made by
+statically recompiling its Xbox 360 executable to C++ with the
+[ReXGlue SDK](https://github.com/rexglue/rexglue-sdk). Early work: see [ROADMAP.md](ROADMAP.md).
+
+> **No game files are included.** You need your own copy of the XBLA package (title ID
+> `584111EC`, the version in [game.lock.toml](game.lock.toml)). This project is not affiliated
+> with Electronic Arts, the NBA or Microsoft.
+
+## Getting started
+
+Windows 10/11 x64, Visual Studio 2022 or newer (Build Tools are enough) with its Clang, CMake,
+Ninja and Python 3.
+
+1. Build and install the ReXGlue SDK v0.10.0 with the patches from 3on3NHL-recomp
+   (`patches/rexglue`), as in that project's `BUILDING.md`.
+2. Extract your package into `game/extracted/`:
+   `python tools/stfs_extract.py <package> -o game/extracted`
+3. Check it is the locked version: `python tools/xex_info.py game/extracted/default.xex`
+   and compare the hashes with `game.lock.toml`.
+4. Build: `build.cmd` (Release; `build.cmd win-amd64-debug` for a debug build). The first build
+   runs the recompiler (about 30 s, 166 MB of C++ into `generated/default/`) and then compiles it.
+
+## Reading the game (Ghidra)
+
+```
+tools\xex_dump\build.cmd
+tools\xex_dump\xex_dump.exe game\extracted\default.xex out\default.pe
+python tools\make_symbols.py
+tools\ghidra\make_project.cmd
+```
+
+This makes `out\ghidra\nbajam.gpr` (Ghidra 12.1.4, stock): the decrypted image split into its
+sections, every function the recompiler knows, and the import thunks named. Run
+`make_symbols.py` after a codegen so the list matches.
+
+## Tools
+
+| Tool | What it does |
+|---|---|
+| `tools/stfs_extract.py` | Lists or extracts an Xbox 360 STFS package (LIVE / PIRS / CON) |
+| `tools/xex_info.py` | Prints an XEX2's headers: addresses, format, XDK libraries, imports |
+| `tools/xex_dump/` | Writes the decrypted, decompressed memory image of an XEX (`out/default.pe`), using ReXGlue's own AES and LZX |
+| `tools/ppc_dis.py` | Disassembles `out/default.pe` at an address, with the `.pdata` function around it (needs `capstone`) |
+| `tools/find_missed_funcs.py` | Finds functions the recompiler merged into others (code pointers in data that land mid-function), as TOML for `nbajam_functions.toml` |
+| `tools/make_symbols.py` | Writes `out/symbols.txt`: recompiled function starts and named import thunks |
+| `tools/ghidra/` | `make_project.cmd` and its scripts `SetupXexImage.java`, `ImportSymbols.java` |

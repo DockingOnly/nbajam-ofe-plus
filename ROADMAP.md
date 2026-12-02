@@ -1,0 +1,187 @@
+# NBA JAM: On Fire Edition Recomp: Roadmap
+
+Goal: a native Windows x64 build of NBA JAM: On Fire Edition (Xbox Live Arcade, 2011), made by static recompilation of the Xbox 360 executable, that plays the whole offline game at a locked 60 fps, renders sharper than the original, and has the PC features of our other ports: in-game video settings, achievements, controller-aware prompts, and a launcher that builds the game from the player's own copy.
+
+Sizes are relative effort: **S** is days, **M** is weeks, **L** is one to two months, **XL** is several months. No dates.
+
+**How this differs from switch-recomp.** On the Switch we had to write the lifter, the OS and the graphics layer ourselves (M1–M4 there are XL). Here the [ReXGlue SDK](https://github.com/rexglue/rexglue-sdk) already gives us the PowerPC → C++ recompiler, the Xbox 360 kernel and XAM, and the Xenos GPU (Xenia-derived, D3D12/Vulkan), and the [3on3NHL-recomp](../3on3NHL-recomp) port already proved that pipeline on another EA XBLA game, with 14 SDK patches, online play and a launcher we can reuse. So the early milestones are S–M, and the real work is the game itself: its front end, its assets and what players want on PC.
+
+---
+
+## What the game is made of
+
+Facts from the package as extracted into `game/extracted/` (`tools/stfs_extract.py`, `tools/xex_info.py`), and the first ReXGlue run.
+
+| Piece | Size | What it means for us |
+|---|---|---|
+| `default.xex` | 4.7 MB file, 12.3 MB image (`0xC50000`) at `0x82000000`, entry `0x82246498` | The game. AES-encrypted, LZX-compressed (ReXGlue handles both). Linked 2011-08-16 as `nbajamzf.exe`. A third smaller than NHL's 18.4 MB image. |
+| XDK and libraries | XDK **2.0.20500** | Much newer than NHL's 2.0.7776. Links `XAUDIO2` + `XAPOBA` + `XMCORE` (XMA), `D3D9` + `D3DX9` + `XGRAPHC`, `XNET`, `XONLINE`, `XPARTY`, `XHV2`, `XCAM`, `XMP`. |
+| Imports | 627 (`xboxkrnl.exe` 391, `xam.xex` 236) | NHL had 573 (355 + 218). The difference (newer XAM, party, XHV2) is where ReXGlue may lack or stub exports. |
+| `data/xenon/bigs`, `genbigs` | 212 `.ast` files, 429 MB | EA **`BGFA1.05`** bundles: players 178 MB, arenas 129 MB, front end 38 MB, HUD 18 MB, jersey font, attribute DB. Names are in the clear, entry data is compressed. **Not** NHL's BIG/RefPack, so NHL's `ea_big.py` does not carry over. |
+| `data/xenon/fe/bounce` | ~150 files | The front end, built on EA's "Bounce" framework (screens for boot flow, play now, Road Trip, Jam Party, online, trial, extras), also in BGFA bundles. **Not** EA Apt like NHL, so NHL's ActionScript patcher (`ui_mod.py`) does not carry over. |
+| `data/common/gamemode` | 174 XML mode files | Plain-text rules for every mode: Classic Campaign, Remix Tour (15, with boss battles), Road Trip challenges (121: 30 teams × bronze/silver/gold/platinum), 21, Domination, Smash, Elimination, tutorials, 17 online modes. Easy to read and to mod. |
+| Audio | 69 mixer patches (`PTCH`), 29 `.mus` music banks, commentary sample banks, `aemsdata.ast` | EA's audio engine runs as recompiled game code on top of XAudio2 and XMA. |
+| `data/common/fmv` | 4 `.vp6` videos, 8.9 MB | Only the EA SPORTS logo (HD, widescreen, PAL variants). VP6 is decoded in software by game code, so likely no host decoder needed (to confirm). |
+| `data/xenon/boot` | `XPR2` textures | Loading screens at 1280x720 and 960x720. The game supports 16:9 and 4:3. |
+| `ArcadeInfo.xml` | 12 achievements, 1 leaderboard | Same 12-achievement / 200G shape as NHL, so NHL's achievement system fits. |
+| Trial mode | `screens/trial`, `fgm_std_2v2_trial.xml` | Needs the full-license mask at boot, as NHL does (`license_mask = 1`). |
+
+**First ReXGlue run (2026-12-02):** `rexglue codegen` gets through Register, Scan, Discover, GapFill and Merge in 25 s and stops in Validate on **only 2 errors**, both a `b` into code that no function covers (`0x822AE5C8` from `0x822B2D74`, `0x825EE020` from `0x825EE0EC`). NHL needed about 60 hand-listed functions; we start far closer.
+
+---
+
+## Milestone overview
+
+| # | Milestone | Size | Done when |
+|---|---|---|---|
+| M0 | Foundations | S | Toolchain, extraction, version lock, ReXGlue project. **Done.** |
+| M1 | Recompiles and builds | S–M | Analysis passes, the generated C++ compiles and links into `nbajam.exe`. **Done.** |
+| M2 | Boots | M | Reaches the EA SPORTS logo and the boot flow with no missing kernel/XAM export. |
+| M3 | Front end and rendering correct | M–L | Every menu renders and navigates, and a match renders correctly at 1x. |
+| M4 | Audio, video, input | M | Music, commentary, sound effects and the intro movie play; 4 controllers work. |
+| M5 | Fully playable offline | L | Every offline mode finishes, saves and unlocks persist, no known crash. |
+| M6 | Sharp and smooth | M–L | 2x–4x internal resolution, locked 60 fps, no shader stutter, light on CPU. |
+| M7 | PC features | L | Settings in game, achievements, prompts, remapping, mods (list below). |
+| M8 | Online play | M–L | Optional: online 2v2 and party modes through our own server. |
+| M9 | Release | M | A launcher builds the game from the player's own package in a few clicks. |
+
+M1 → M2 → M3 are in order. After the main menu renders, M4–M7 can run in parallel; M8 needs M5.
+
+---
+
+## M0: Foundations · S · done
+
+- [x] Project folder `E:\Dev\nbajam-recomp`, `.gitignore` that keeps game files, generated code and logs out
+- [x] `tools/stfs_extract.py`: list or extract any STFS package (LIVE/PIRS/CON), ported from NHL's launcher (`StfsPackage.cs`). 536 files, 886 MB extracted into `game/extracted/`
+- [x] `tools/xex_info.py`: XEX2 headers (format, addresses, execution info, XDK static libraries, import libraries)
+- [x] **Version lock** in `game.lock.toml`: title `584111EC`, media `224E5B81`, package version 2, SHA-256 of the package and of `default.xex`
+- [x] ReXGlue project created with `rexglue init` (v0.10.0, the same patched SDK as NHL at `E:\Dev\rexglue-sdk`): `nbajam_manifest.toml`, `CMakeLists.txt`, `CMakePresets.json`, `src/main.cpp`, `src/nbajam_app.h`
+- [x] First `rexglue codegen` run: 2 analysis errors (above)
+- [x] `git init` (nothing committed yet)
+- [x] **Ghidra project** `out/ghidra/nbajam.gpr` (done in M1, see there), for reading the game while we debug
+- [ ] Note which of NHL's 14 ReXGlue patches are generic (all of them look it: resolves, waits, present queue, MSAA, overlay scale) and keep building one patched SDK for both ports
+
+## M1: Recompiles and builds · S–M · done
+
+ReXGlue does the recompiling; our job is to feed it what its analysis misses, in `nbajam_functions.toml`, as NHL does.
+
+**Status (2026-12-02):** analysis passes; 52,346 functions recompile into 319 files (166 MB of C++) in about 30 s.
+
+- [x] **The decrypted image** for analysis: `tools/xex_dump` (C++, built by `tools/xex_dump/build.cmd`) writes `out/default.pe`, the XEX's 12.9 MB memory image, using the ReXGlue runtime's own AES and LZX code so it decodes exactly as the recompiler does. 11 sections: `.rdata`, `.pdata` (34,629 entries), `.text` (9.6 MB at `0x82200000`), `.data`, `.tls`, `.XBMOVIE`, `.XEXID`, `.edata` (title images, not exports: no symbols), `.idata`, `.XBLD`, `.reloc`. No `.embsec_` sections, so NHL's overrun VMX routine has no counterpart here.
+- [x] `tools/ppc_dis.py`: Capstone disassembly of the image with `.pdata` ownership (`--func` for a whole function). VMX128 shows as `.long`.
+- [x] **Fixed the two unresolved branches** (`nbajam_functions.toml`): both are leaf functions with no `.pdata` entry, reached only by a tail branch from a this-adjusting thunk (`addi r3,r3,-N; b target`): a 0x30-byte array iterator at `0x822AE5C8` and a 0x14-byte tail call at `0x825EE020`. The same pattern NHL hit.
+- [x] **Functions analysis merged without erroring** (they don't fail codegen, they crash at run time when called through a pointer): `tools/find_missed_funcs.py` lists code pointers in `.rdata`/`.data` that land inside a recompiled function, right after a `blr`/`b`/`bctr`, outside jump tables, with no branch in the function crossing them. 173 on the first pass, 1 more on the second (a thunk the jump-table filter hid), 0 after: **175 functions** listed, mostly 8-byte thunks and small leaf getters in vtables, the largest 0x168 bytes. Each is sized to the next known start and ends on a terminator.
+- [x] **Ghidra** (12.1.4, from gc-tools; stock, no XEX loader needed): `tools/ghidra/make_project.cmd` loads `out/default.pe` raw at `0x82000000` as `PowerPC:BE:64:A2ALT-32addr`. Its pre-scripts split the image into the PE's sections with their permissions (`SetupXexImage.java`), then create every function the recompiler knows and name the import thunks (`ImportSymbols.java`, from `out/symbols.txt`). Ghidra's PE loader rejects the Xbox 360 machine type (`0x1F2`), hence the raw load. `tools/make_symbols.py` writes `out/symbols.txt` from the generated code: 52,479 function starts plus 301 import thunks named from their call sites (`__imp__XamGetExecutionId` and so on). Extra names go in `tools/names.txt`. VMX128 isn't decoded (stock Ghidra lacks it); those words stay undefined.
+- [x] **`nbajam.exe` builds and links** (2026-12-02, Visual Studio 18 Build Tools, Clang 22.1.3, `build.cmd`): Release at `-O2` as NHL does, 164 steps in **132 s** at 10 jobs (16 threads, 32 GB, with Ghidra analysing alongside). `nbajam.exe` is 53 MB, next to `rexruntime.dll` and `rexgpu-xenos.dll`. The only link errors were two Xbox Live Vision camera exports the SDK doesn't build, `XUsbcamGetState` and `XUsbcamSetConfig`, the same two NHL stubs; `src/kernel_stubs.cpp` reports no camera. Every other one of the 627 imports resolves to something in the runtime, but resolving doesn't mean implemented: M2 checks which are stubs.
+- [x] Recorded: 52,346 functions, 319 generated files (166 MB of C++), codegen about 30 s, build 132 s
+- [ ] `-O3` vs `-O2`: compare once the game renders (NHL's scoreboard broke at `-O3`)
+
+**Done when:** analysis has no errors and `nbajam.exe` links. **Reached 2026-12-02.**
+
+## M2: Boots · M
+
+- [ ] Runtime settings in `nbajam.toml`, starting from NHL's: `license_mask = 1` (full game, not trial), `gpu_allow_invalid_fetch_constants`, `readback_resolve`
+- [ ] List all 627 imports by ordinal and mark which ReXGlue implements, stubs or lacks. The ones NHL didn't need (XDK 20500 XAM, `XPARTY`, `XHV2`) come first. Missing ones go in `src/kernel_stubs.cpp`, as NHL's do
+- [ ] Content and storage: game paths (`game:\data\...`), a signed-in local profile, save data (`XContent`) under `Documents\nbajam`
+- [ ] Game log: hook the game's debug print (if `nbajamzf.exe` kept any) so its own messages show in our log, as NHL's `guest_log` does
+- [ ] Crash workflow: debug and RelWithDebInfo presets, WinDbg on the recompiled functions, guest addresses in crash logs
+
+**Done when:** the EA SPORTS logo shows and the boot flow reaches its first Bounce screen.
+
+## M3: Front end and rendering correct · M–L
+
+Graphics run on ReXGlue's Xenos GPU (from Xenia), so this is about the game's use of it, not about writing a GPU layer.
+
+- [ ] Boot flow, press start, profile sign-in, main menu, Play Now, team select, settings: each renders and responds
+- [ ] Bounce front end: find how it draws text (NHL's text, scoreboard and team colours were GPU resolves read back by the CPU, which is what `readback_resolve = "full"` and patches 0008/0011/0014 are for)
+- [ ] In-game: courts, crowd, players (photo heads on 3D bodies), ball trails, the On Fire effects, HUD, replays
+- [ ] EDRAM and MSAA switches (NHL needed `execute_unclipped_draw_vs_on_cpu` to stop whole-EDRAM copies)
+- [ ] RenderDoc captures and ReXGlue's GPU traces for every wrong-looking screen
+- [ ] Both 16:9 and 4:3 paths look right (the game ships both loading screens)
+
+**Done when:** every menu renders and a full 2v2 match renders correctly at 1x.
+
+## M4: Audio, video, input · M
+
+- [ ] XAudio2 and XMA through ReXGlue (FFmpeg); NHL used the older XAudio, so check XAudio2's voices, submixes and the `XAPOBA` effects the game links
+- [ ] EA audio: mixer patches, music banks, crowd, and **commentary** (Tim Kitzrow), which is the game's personality and must line up with play
+- [ ] The VP6 intro movie plays (decoded by game code; confirm no host decoder is needed)
+- [ ] Up to 4 local controllers (XInput and SDL gamepads), hot-plug, vibration
+- [ ] Keyboard for player 1
+
+**Done when:** a full match with 4 controllers has music, commentary and sound effects, and the intro movie plays.
+
+## M5: Fully playable offline · L
+
+- [ ] Play Now (2v2, 1v1, with CPU or local players)
+- [ ] Classic Campaign, through every team
+- [ ] Remix Tour, all 15 events, including the boss battles
+- [ ] Road Trip challenges: all 121 (30 teams × 4 tiers)
+- [ ] Remix modes: 21, Domination, Smash (backboard), Elimination, 2v2 Remix
+- [ ] Tutorials (moving, shooting, dunking, blocking, stealing, shoving)
+- [ ] Jam Party screens, extras, credits
+- [ ] Saves: progress, unlocks, Jam profile; survive restart
+- [ ] Unlockables and secret players work (codes at the match-up screen, earned unlocks)
+- [ ] Soak test: hours of attract mode and CPU vs CPU without a crash or leak
+
+**Done when:** every offline mode plays through to its end and nothing known crashes.
+
+## M6: Sharp and smooth · M–L
+
+Most of this is NHL's SDK work, applied and then checked against this game.
+
+- [ ] Internal resolution 2x and 3x (patches 0004, 0008–0010), with correct text and HUD
+- [ ] Resolves read back only when the game reads them (0011, 0014)
+- [ ] GPU waits sleep instead of spin (0005, 0010, NHL's `gpu_wait.cpp`)
+- [ ] Present queue (0007), stencil fix (0009), texture-watch race (0006), MSAA choice (0015)
+- [ ] Shader cache: measure first-run hitches, warm the cache where it helps
+- [ ] Frame pacing at 60 Hz on 120/144 Hz displays; a frame-time overlay (NHL's F3)
+- [ ] Above 60 fps: only if the game's logic step allows it; otherwise interpolation is a later, separate project
+
+**Done when:** a match holds 60 fps at 3x on a mid-range GPU with no hitches after the first run.
+
+## M7: PC features · L
+
+- [ ] **Video settings in the game's own menu** (resolution, AA, fullscreen, vsync, upscaling, presets), saved to `nbajam.toml`. NHL patched its Apt screens; here we need a way into Bounce screens or a code hook into the options menu. Fallback: an ImGui overlay
+- [ ] **Achievements**: the 12 from the game's own data, toasts, an F7 list, saved between sessions (from NHL's `achievements.cpp`)
+- [ ] **Controller-aware prompts**: PlayStation art when a PlayStation pad is connected (NHL's `button_prompts.py` approach, on this game's textures)
+- [ ] Remapping per player, Steam Input friendly
+- [ ] Skip intro option, quick boot into the main menu
+- [ ] **Asset tools**: `tools/bgfa.py` to list, extract and rebuild `BGFA1.05` bundles (compression first), `XPR2` texture decode/encode (reuse NHL's `xenos_texture.py` tiling code)
+- [ ] **Mods**: an overlay folder for replaced bundles and textures, readable game-mode XML, applied to the player's copy only, never shipping EA's files
+- [ ] Rosters: the game's 2010-11 rosters are in its attribute DB; a current-roster edition like NHL's is a candidate, with the same rule that only player-made data is shipped
+
+## M8: Online play · M–L · optional
+
+On Fire Edition's online modes (17 `onl_*`/`fgm_online_*` modes: 2v2, 21, Domination, Elimination, Smash, Remix) used Xbox LIVE and EA servers that are gone.
+
+- [ ] Signed-in profile and XNet emulation (NHL's `net.cpp`)
+- [ ] Find what EA service the game talks to (Blaze, as NHL, or something else) and what it needs to start a match
+- [ ] Matchmaking and relay through our own server (NHL's server, tunnel and lockstep relay), over Tailscale
+- [ ] Party features (`XPARTY`) and voice (`XHV2`) stubbed cleanly, or bridged later
+
+**Done when:** a 2v2 online match between two PCs plays to the end.
+
+## M9: Release · M
+
+- [ ] Launcher: fork NHL's WPF launcher. Verify title `584111EC` and the XEX hash from `game.lock.toml`, unpack, install build tools, run `rexglue codegen` and build, keep it updated
+- [ ] Build kit and `tools/make_release.ps1`: ship sources plus the patched SDK, never game code or data; the script refuses to package `.xex`, `.ast` or generated code
+- [ ] README with the same clear notice as NHL: no game files included, not affiliated with EA, the NBA or Microsoft
+- [ ] Player README, licences, third-party notices
+
+---
+
+## Main risks
+
+- **Newer XDK imports.** 2.0.20500 is three years newer than anything NHL needed. Missing or wrongly stubbed XAM/kernel exports are the most likely boot blockers. Mitigation: list all 627 in M2 before chasing crashes.
+- **XAudio2 + XMA.** NHL used the older audio stack; ReXGlue's XAudio2 path is less proven. Commentary timing is the visible symptom.
+- **Bounce front end.** Our NHL tricks (Apt patching for menus and settings) don't apply. A settings menu inside the game may need code hooks instead of data patches.
+- **CPU readbacks of GPU output.** If Bounce or the HUD read rendered images back, upscaling needs the same care as NHL's text did.
+- **Online.** Depends on what server protocol the game expects; may be much larger than NHL if it isn't Blaze.
+- **Versions.** Only the locked package is supported; any other dump must match `game.lock.toml`.
+
+## Next steps
+
+1. First commit
+2. M2: list the 627 imports against ReXGlue's coverage (implemented, stubbed, missing), XDK 20500's new XAM exports first
+3. M2: first run of `nbajam.exe`, with the runtime's log, to see where the boot stops
