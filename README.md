@@ -54,6 +54,13 @@ This makes `out\ghidra\nbajam.gpr` (Ghidra 12.1.4, stock): the decrypted image s
 sections, every function the recompiler knows, and the import thunks named. Run
 `make_symbols.py` after a codegen so the list matches.
 
+Claude Code can read that project too, through a
+[pyghidra-mcp](https://github.com/clearbluejar/pyghidra-mcp) server on `127.0.0.1:8733` (the
+`ghidra` MCP server, set up on the maintainer's machine, not in this repo). It holds the project
+open, so stop it before you open `nbajam.gpr` in Ghidra or run `make_project.cmd` again.
+The plugins this repo uses (clangd and Pyright language servers, Context7) are enabled in
+`.claude/settings.json`.
+
 ## Tools
 
 | Tool | What it does |
