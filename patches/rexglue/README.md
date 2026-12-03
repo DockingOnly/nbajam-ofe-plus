@@ -17,6 +17,11 @@ cmake --build out/build/win-amd64 --target install
 
 Rebuild the game afterwards: the patches change SDK headers the generated code includes.
 
+All 14 of NHL's patches are generic: none names NHL or its addresses, they fix the runtime
+(input locking, codegen, resolves and readbacks, `WAIT_REG_MEM` waits, presenting, stencil,
+texture watches, MSAA, overlays, the `[perf]` log). Ours are generic too. So one patched SDK at
+`E:\Dev\rexglue-sdk` builds both ports, and a patch made for either goes into it for both.
+
 | Patch | Symptom without it | Cause |
 |---|---|---|
 | `0016-full-64-bit-arguments.patch` | Progress never carries over: every launch shows the first-run autosave notice and writes a new `PROGRESS <timestamp>` / `REAL_AI <timestamp>` pair beside the old saves. | System calls read each integer argument as the low 32 bits of its register, 64-bit ones included. The game lists its saves with `XamContentAggregateCreateEnumerator(xuid, ...)`, so the player id `B13EBABEBABEBABE` arrived as `BABEBABE` and the runtime looked for saves of a player that doesn't exist. Arguments are now read whole (8-byte stack slots too); parameters of 32 bits or fewer, pointers included, still see only the low word, as on the console. Affects every import that takes a 64-bit value in a register, mostly XUIDs. |

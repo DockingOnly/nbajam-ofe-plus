@@ -10,8 +10,12 @@ set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)  # compile_commands.json for clangd
 
-# Release at -O2, as in 3on3NHL-recomp (its scoreboard broke at -O3). Revisit once the game runs.
-string(REPLACE "-O3" "-O2" CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE}")
+# Release at -O2, as in 3on3NHL-recomp (its scoreboard broke at -O3). NBAJAM_O3 builds at -O3
+# instead, for comparing the two (configure it in its own build folder).
+option(NBAJAM_O3 "Build Release at -O3 instead of -O2" OFF)
+if(NOT NBAJAM_O3)
+    string(REPLACE "-O3" "-O2" CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE}")
+endif()
 
 include(generated/rexglue.cmake)
 

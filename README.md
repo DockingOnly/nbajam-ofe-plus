@@ -22,6 +22,9 @@ Ninja and Python 3.
    and compare the hashes with `game.lock.toml`.
 4. Build: `build.cmd` (Release; `build.cmd win-amd64-debug` for a debug build). The first build
    runs the recompiler (about 30 s, 166 MB of C++ into `generated/default/`) and then compiles it.
+   For crashes, `build.cmd win-amd64-relwithdebinfo` is the same `-O2` code with a PDB: in
+   WinDbg the recompiled functions have their names (`bp nbajam!sub_829B90A0`) and
+   `dx ((PPCContext*)@rcx)->lr` gives the guest return address.
 5. Run `out\build\win-amd64-release\nbajam.exe`. It finds `game/extracted` on its own; saves go
    to `Documents\nbajam`, logs to `logs\` next to the exe. `--guest_log=true` adds the game's
    own messages. `--video_mode_width=1024 --video_mode_height=768` plays it in 4:3.
@@ -78,6 +81,7 @@ The plugins this repo uses (clangd and Pyright language servers, Context7) are e
 | `tools/make_symbols.py` | Writes `out/symbols.txt`: recompiled function starts and named import thunks |
 | `tools/input.ps1` | Sends scripted controller input to a game started with `--input_inbox=true` and waits until it has run (see below) |
 | `tools/screen_capture.ps1` | Captures the game's window (only it, even when covered) to PNGs every N ms, optionally launching the game first (for the boot movie and other quick screens); half size unless `-FullSize` |
+| `tools/bench.ps1` | Plays a scripted 75-second JAM NOW match (`tests/input/bench_match.txt`) with any flags and prints its `[perf]` lines and CPU load, for comparing settings or builds; `-Shots` also captures the window |
 | `tools/audio_meter.ps1` | Prints the peak level and clipped samples per 200 ms of the game's own audio (`-Game`, process loopback) or of everything the PC plays; `-Wav` saves it |
 | `tools/make_test_mod.py` | Makes a throwaway mod that changes what JAM NOW plays, from your extracted game: settings (`--onfire`: on fire after one basket; `--set GameClock_TimeLimit=2`) or another mode (`--mode fgm_rx_2v2`); `--roadtrip` changes every Road Trip challenge instead |
 | `tools/ghidra/` | `make_project.cmd` and its scripts `SetupXexImage.java`, `ImportSymbols.java` |

@@ -1,0 +1,29 @@
+# A JAM NOW match for measuring: jam_now_setup.txt, then the match starts, 75 s of play
+# between the "bench: play" and "bench: done" log lines (tools\bench.ps1 reads those), and
+# the pause menu. Player 1 doesn't move; the other three are CPU.
+
+log jam_now_setup: waiting for the title
+waitscreen bootflow/titlescreen
+until menus/mainmenu press start a   # START once "Press START" shows, A closes the autosave notice
+press a         # JAM NOW -> Select Sides
+waitscreen gamesetup/sideselect
+press a         # player 1 joins Away
+wait 1500
+press a         # ready -> Choose Teams
+waitscreen gamesetup/teamselect
+press a         # Mavericks
+wait 1500
+press a         # Kidd
+wait 1500
+press a         # Heat
+wait 1500
+press a         # Wade -> Privileges
+waitscreen extras/gamesettings
+log jam_now_setup: at Privileges
+press a         # start the match
+wait 12000      # loading screen and tip-off
+log bench: play
+wait 75000
+log bench: done
+press start
+wait 3000
