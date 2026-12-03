@@ -1,17 +1,21 @@
-"""Makes a throwaway test mod that changes the mode JAM NOW plays.
+"""Makes a throwaway test mod that changes the mode JAM NOW plays, or Road Trip's challenges.
 
 JAM NOW starts its match from data/common/gamemode/fgm_std_2v2.xml. This writes
 mods/<id>/ with a copy of that file (or of another mode's file, --mode) with
 some of its settings changed, taken from your own extracted game, so the
-repository carries none of the game's files. Play it with --mod=<id>; it keeps
-its own saves in Documents\\nbajam\\mods\\<id>, and deleting the folder removes it.
+repository carries none of the game's files. With --roadtrip it changes every
+Road Trip challenge (rc_*.xml) instead. Play it with --mod=<id>; it keeps its
+own saves in Documents\\nbajam\\mods\\<id>, and deleting the folder removes it.
 
   python tools/make_test_mod.py onfire --onfire
       a player goes On Fire after one basket and stays on fire
   python tools/make_test_mod.py remix --mode fgm_rx_2v2
       JAM NOW plays Remix 2v2 (power-ups)
-  python tools/make_test_mod.py short --set GameClock_TimeLimit=1
-      1-minute quarters
+  python tools/make_test_mod.py short --set GameClock_TimeLimit=2 --set GameClock_PeriodLimit=2
+      two 2-minute halves (JAM NOW's period length allows 2, 3 or 5 minutes;
+      1 leaves the clock at 0:00 and the quarter never ends)
+  python tools/make_test_mod.py rt --roadtrip --set GameClock_TimeLimit=1 --set GameClock_PeriodLimit=1
+      every Road Trip challenge is one 1-minute period (their range is 0-10)
 
 Settings are the <Settings> entries' type names; their default is what the game
 uses. Some modes don't fit JAM NOW's screens (1-player teams, Domination's
@@ -38,6 +42,8 @@ def main():
     ap.add_argument("id", help="mod folder name under mods/ (test_ is added if missing)")
     ap.add_argument("--mode", default="fgm_std_2v2",
                     help="game mode file to start from (default fgm_std_2v2)")
+    ap.add_argument("--roadtrip", action="store_true",
+                    help="change every Road Trip challenge (rc_*.xml) instead of JAM NOW's mode")
     ap.add_argument("--set", action="append", default=[], metavar="TYPE=VALUE",
                     help="change a setting's default; repeatable")
     for name in PRESETS:
@@ -48,10 +54,14 @@ def main():
     args = ap.parse_args()
 
     mod_id = args.id if args.id.startswith("test_") else f"test_{args.id}"
-    source = Path(args.game) / GAMEMODE / f"{args.mode.removesuffix('.xml')}.xml"
-    if not source.is_file():
-        sys.exit(f"no such mode: {source}")
-    text = source.read_text(encoding="utf-8-sig")
+    if args.roadtrip:
+        sources = sorted((Path(args.game) / GAMEMODE).glob("rc_*.xml"))
+        if not sources:
+            sys.exit(f"no Road Trip challenges in {Path(args.game) / GAMEMODE}")
+    else:
+        sources = [Path(args.game) / GAMEMODE / f"{args.mode.removesuffix('.xml')}.xml"]
+        if not sources[0].is_file():
+            sys.exit(f"no such mode: {sources[0]}")
 
     changes = {}
     for name, values in PRESETS.items():
@@ -63,6 +73,23 @@ def main():
             sys.exit(f"--set wants TYPE=VALUE, not {item}")
         changes[key] = value
 
+    out = ROOT / "mods" / mod_id
+    (out / GAMEMODE).mkdir(parents=True, exist_ok=True)
+    for source in sources:
+        target = source.name if args.roadtrip else TARGET
+        (out / GAMEMODE / target).write_text(apply(source, changes), encoding="utf-8")
+    summary = ", ".join(f"{k}={v}" for k, v in changes.items()) or "no setting changed"
+    what = f"{len(sources)} Road Trip challenges" if args.roadtrip else args.mode
+    (out / "mod.toml").write_text(
+        f'name = "Test: {what}, {summary}"\nversion = "test"\nauthor = "make_test_mod.py"\n',
+        encoding="utf-8")
+    plays = what if args.roadtrip else f"JAM NOW plays {what}"
+    print(f"mods/{mod_id}: {plays} ({summary}). Play with --mod={mod_id}")
+
+
+def apply(source, changes):
+    """The mode file's text with the settings changed."""
+    text = source.read_text(encoding="utf-8-sig")
     for key, value in changes.items():
         # <Integer type="KEY" ... default="N" ... manifestDefault="N" ... modified="..." />:
         # set both values and mark it modified, as the game's own variants do.
@@ -75,15 +102,7 @@ def main():
         new = re.sub(r'( manifestDefault=")[^"]*(")', lambda m: m.group(1) + value + m.group(2), new)
         new = re.sub(r'( modified=")[^"]*(")', lambda m: m.group(1) + "true" + m.group(2), new)
         text = text.replace(found[0], new)
-
-    out = ROOT / "mods" / mod_id
-    (out / GAMEMODE).mkdir(parents=True, exist_ok=True)
-    (out / GAMEMODE / TARGET).write_text(text, encoding="utf-8")
-    summary = ", ".join(f"{k}={v}" for k, v in changes.items()) or "no setting changed"
-    (out / "mod.toml").write_text(
-        f'name = "Test: {args.mode}, {summary}"\nversion = "test"\nauthor = "make_test_mod.py"\n',
-        encoding="utf-8")
-    print(f"mods/{mod_id}: JAM NOW plays {args.mode} ({summary}). Play with --mod={mod_id}")
+    return text
 
 
 if __name__ == "__main__":

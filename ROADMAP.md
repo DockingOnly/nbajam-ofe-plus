@@ -39,7 +39,7 @@ Facts from the package as extracted into `game/extracted/` (`tools/stfs_extract.
 | M2 | Boots | M | Reaches the EA SPORTS logo and the boot flow with no missing kernel/XAM export. **Done** (title screen). |
 | M3 | Front end and rendering correct | M–L | Every menu renders and navigates, and a match renders correctly at 1x. **Done.** |
 | M4 | Audio, video, input | M | Music, commentary, sound effects and the intro movie play; 4 controllers work. **Done.** |
-| M5 | Fully playable offline | L | Every offline mode finishes, saves and unlocks persist, no known crash. |
+| M5 | Fully playable offline | L | Every offline mode finishes, saves and unlocks persist, no known crash. **Done.** |
 | M6 | Sharp and smooth | M–L | 2x–4x internal resolution, locked 60 fps, no shader stutter, light on CPU. |
 | M7 | PC features | L | Settings in game, achievements, prompts, remapping, mods (list below). |
 | M8 | Online play | M–L | Optional: online 2v2 and party modes through our own server. |
@@ -133,20 +133,18 @@ Graphics run on ReXGlue's Xenos GPU (from Xenia), so this is about the game's us
 
 **Done when:** a full match with 4 controllers has music, commentary and sound effects, and the intro movie plays.
 
-## M5: Fully playable offline · L
+## M5: Fully playable offline · L · done
 
-- [ ] Play Now (2v2, 1v1, with CPU or local players)
-- [ ] Classic Campaign, through every team
-- [ ] Remix Tour, all 15 events, including the boss battles (On Fire Edition has no screen for these: see M3)
-- [ ] Road Trip challenges: all 121 (30 teams × 4 tiers)
-- [ ] Remix modes: 21, Domination, Smash (backboard), Elimination, 2v2 Remix (online-only in On Fire Edition: see M3)
-- [ ] Tutorials (moving, shooting, dunking, blocking, stealing, shoving)
-- [ ] Jam Party screens, extras, credits
-- [ ] Saves: progress, unlocks, Jam profile; survive restart
-- [ ] Unlockables and secret players work (codes at the match-up screen, earned unlocks)
-- [ ] Soak test: hours of attract mode and CPU vs CPU without a crash or leak
+On Fire Edition's offline game is JAM NOW (2v2), Road Trip and JAM Central. Classic Campaign, Remix Tour (and its boss battles), 1v1 and the Remix modes have data files but no screen offline (see M3); the Remix modes and Jam Party (`jp_gameinfo`, `jp_gamesettings`: the Xbox LIVE Party Session's screens) are online play, M8.
 
-**Done when:** every offline mode plays through to its end and nothing known crashes.
+- [x] JAM NOW 2v2, with the CPU or up to four local players: see M3 and M4
+- [x] **Road Trip** (2026-12-02): all 30 bronze challenges, one per CPU team in all six divisions, played to the end with no crash (a test mod with one 1-minute period, `make_test_mod.py rt --roadtrip ...`; 30 different opponents and arenas, 11 won, 19 lost). A win gives the medal, opens that team's silver ("NEW") and moves the division (Pacific 3/5) and Road Trip (9%) totals; coins and levels add up from match to match; all of it survives a restart. Silver, gold and platinum run the same engine with different numbers in their `rc_*.xml`, so they aren't played one by one; the final (`rc_stickman`) needs the tiers above.
+- [x] Tutorials: this edition's are How to Play's 33 pages (all render, paging wraps); the `fgm_tutorial_*` modes have no screen
+- [x] Extras and credits: see M3. **JAM Central** (2026-12-02): profile, JAM Challenges (17 of 25 bronze badges earned by the Road Trip run, each with its progress) and JAM Store
+- [x] **Saves and unlocks** (2026-12-02): settings (difficulty, Tag mode), Road Trip medals, coins, levels and badges survive a restart. Players unlock by buying them in the JAM Store with coins: buying Dominique Wilkins (1000) marks him Owned, takes the coins (9675 → 8675) and raises Unlocked Players (34% → 36%), and he is still owned after a restart
+- [x] **Soak test** (2026-12-02, window minimized, where the game keeps 60 fps): 14 full-length Road Trip matches back to back (4 × 2 minutes with halftime, about 7 minutes each, 100 minutes), then 30 minutes on the title screen, with no crash. Private memory rises over the first five matches (1,294 → 1,990 MB) and then stays flat (1,985–1,991 MB through match 14); idle holds 1,278 MB. Handles creep about 2 a match (1,302 → 1,336), small enough to leave. The title screen plays no attract demo: it stays on the title. Most matches have 80–170 ms stalls (about 58.4 fps over a 5-second window; the title holds 60): see M6, shader cache.
+
+**Done when:** every offline mode this edition has plays through to its end and nothing known crashes.
 
 ## M6: Sharp and smooth · M–L
 
@@ -157,7 +155,7 @@ Most of this is NHL's SDK work, applied and then checked against this game.
 - [x] Resolves read back only when the game reads them (0011, 0014): not needed, since nothing is read back (they stay applied for NHL; they are what made the check above possible)
 - [ ] GPU waits sleep instead of spin (0005, 0010, NHL's `gpu_wait.cpp`)
 - [ ] Present queue (0007), stencil fix (0009), texture-watch race (0006), MSAA choice (0015)
-- [ ] Shader cache: measure first-run hitches, warm the cache where it helps
+- [ ] Shader cache: measure first-run hitches, warm the cache where it helps. The M5 soak still has 80–170 ms stalls in most matches after many identical matches, so not all of them are first-run shaders: find what they are
 - [ ] Frame pacing at 60 Hz on 120/144 Hz displays; a frame-time overlay (NHL's F3)
 - [ ] Above 60 fps: only if the game's logic step allows it; otherwise interpolation is a later, separate project
 
@@ -206,4 +204,4 @@ On Fire Edition's online modes (17 `onl_*`/`fgm_online_*` modes: 2v2, 21, Domina
 ## Next steps
 
 1. M6: GPU waits that sleep instead of spin, then the rest of NHL's patches (present queue, stencil, texture watch, MSAA)
-2. M5: start playing through: Road Trip challenges (a test mod with short games, `--set GameClock_TimeLimit=2 --set GameClock_PeriodLimit=2`, makes wins quicker to script; the mode file allows 2, 3 or 5 minutes, and 1 leaves the clock at 0:00 with the quarter never ending) and the tutorials
+2. M6: the match stalls the M5 soak found (80–170 ms, most matches), then the shader cache

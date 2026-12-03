@@ -79,5 +79,5 @@ The plugins this repo uses (clangd and Pyright language servers, Context7) are e
 | `tools/input.ps1` | Sends scripted controller input to a game started with `--input_inbox=true` and waits until it has run (see below) |
 | `tools/screen_capture.ps1` | Captures the game's window (only it, even when covered) to PNGs every N ms, optionally launching the game first (for the boot movie and other quick screens); half size unless `-FullSize` |
 | `tools/audio_meter.ps1` | Prints the peak level and clipped samples per 200 ms of the game's own audio (`-Game`, process loopback) or of everything the PC plays; `-Wav` saves it |
-| `tools/make_test_mod.py` | Makes a throwaway mod that changes what JAM NOW plays, from your extracted game: settings (`--onfire`: on fire after one basket; `--set GameClock_TimeLimit=1`) or another mode (`--mode fgm_rx_2v2`) |
+| `tools/make_test_mod.py` | Makes a throwaway mod that changes what JAM NOW plays, from your extracted game: settings (`--onfire`: on fire after one basket; `--set GameClock_TimeLimit=2`) or another mode (`--mode fgm_rx_2v2`); `--roadtrip` changes every Road Trip challenge instead |
 | `tools/ghidra/` | `make_project.cmd` and its scripts `SetupXexImage.java`, `ImportSymbols.java` |
