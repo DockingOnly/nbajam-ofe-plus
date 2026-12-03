@@ -10,6 +10,7 @@
 #include <rex/rex_app.h>
 #include <rex/ui/window.h>
 
+#include "nbajam_frame_rate.h"
 #include "nbajam_input_script.h"
 #include "nbajam_mods.h"
 
@@ -43,6 +44,7 @@ class NbajamApp : public rex::ReXApp {
   void OnPostInitLogging() override { nbajam::LogModStatus(); }
 
   void OnPostSetup() override {
+    SetGuestFrameStats(nbajam::GuestFrameStats);  // the F3 overlay's frame rate
     nbajam::OverlayModOnGameDrive(runtime());
     nbajam::StartInputScript(runtime());
   }

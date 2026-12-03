@@ -30,6 +30,7 @@ Ninja and Python 3.
    own messages. `--video_mode_width=1024 --video_mode_height=768` plays it in 4:3.
    `--gpu_hitch_log_ms=40` logs every frame over 40 ms and what it did
    (`tests\input\two_short_matches.txt` plays two short matches for it).
+   F3 shows the game's frame rate; `--frame_pacing_log=true` logs how evenly frames come.
 
 ## Scripted input (testing)
 
