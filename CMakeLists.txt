@@ -24,6 +24,7 @@ set(NBAJAM_SOURCES
     src/main.cpp
     src/kernel_stubs.cpp
     src/nbajam_achievements.cpp
+    src/nbajam_frame_clock.cpp
     src/nbajam_frame_rate.cpp
     src/nbajam_guest_log.cpp
     src/nbajam_input_script.cpp
@@ -38,6 +39,9 @@ else()
 endif()
 
 rexglue_setup_target(nbajam GPU_PLUGINS xenos)
+if(WIN32)
+    target_link_libraries(nbajam PRIVATE dxgi)  # the frame clock watches the display's refresh
+endif()
 
 # Default settings, read by the runtime from the executable's folder.
 add_custom_command(TARGET nbajam POST_BUILD

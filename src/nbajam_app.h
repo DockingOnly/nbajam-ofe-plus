@@ -18,6 +18,7 @@
 #include <rex/ui/window.h>
 
 #include "nbajam_achievements.h"
+#include "nbajam_frame_clock.h"
 #include "nbajam_frame_rate.h"
 #include "nbajam_input_script.h"
 #include "nbajam_mods.h"
@@ -32,11 +33,13 @@ class NbajamApp : public rex::ReXApp {
         PPCImageConfig));
   }
 
-  // Use the Xenos GPU plugin unless --gpu_plugin says otherwise.
+  // Use the Xenos GPU plugin unless --gpu_plugin says otherwise. The frame rate settings
+  // (nbajam_frame_clock.h) adjust SDK settings read when the presenter and guest are set up.
   void OnPreSetup(rex::RuntimeConfig& config) override {
     if (config.gpu_plugin.empty()) {
       config.gpu_plugin = "xenos";
     }
+    nbajam::ConfigureFrameClock();
   }
 
   // Find the game files when --game_data_root is not given: a "game" folder next to the
@@ -53,6 +56,7 @@ class NbajamApp : public rex::ReXApp {
 
   void OnPostSetup() override {
     SetGuestFrameStats(nbajam::GuestFrameStats);  // the F3 overlay's frame rate
+    nbajam::StartFrameClock();
     // The game's Achievements items open the achievements list and the controller closes it,
     // through its hotkey (bind_achievements, F7 by default), which toggles it.
     nbajam::SetAchievementsShower([this](bool show) {
