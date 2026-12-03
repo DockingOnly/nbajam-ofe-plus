@@ -1,0 +1,76 @@
+diff --git a/include/rex/ui/d3d12/d3d12_presenter.h b/include/rex/ui/d3d12/d3d12_presenter.h
+--- a/include/rex/ui/d3d12/d3d12_presenter.h
++++ b/include/rex/ui/d3d12/d3d12_presenter.h
+@@ -253,6 +253,10 @@
+     uint32_t swap_chain_height = 0;
+     bool swap_chain_allows_tearing = false;
+     Microsoft::WRL::ComPtr<IDXGISwapChain3> swap_chain;
++    // Signaled when the swap chain can take another present without blocking (one frame of
++    // latency). Painting waits on it, so Present doesn't block inside the kernel, where it
++    // holds up the submissions of every other queue on the device, emulation included.
++    HANDLE swap_chain_waitable = nullptr;
+     std::array<Microsoft::WRL::ComPtr<ID3D12Resource>, kSwapChainBufferCount> swap_chain_buffers;
+   };
+ 
+diff --git a/src/ui/d3d12/d3d12_presenter.cpp b/src/ui/d3d12/d3d12_presenter.cpp
+--- a/src/ui/d3d12/d3d12_presenter.cpp
++++ b/src/ui/d3d12/d3d12_presenter.cpp
+@@ -366,7 +366,8 @@
+     }
+     bool swap_chain_resized = SUCCEEDED(paint_context_.swap_chain->ResizeBuffers(
+         0, UINT(new_swap_chain_width), UINT(new_swap_chain_height), DXGI_FORMAT_UNKNOWN,
+-        paint_context_.swap_chain_allows_tearing ? DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING : 0));
++        (paint_context_.swap_chain_allows_tearing ? DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING : 0) |
++            DXGI_SWAP_CHAIN_FLAG_FRAME_LATENCY_WAITABLE_OBJECT));
+     if (swap_chain_resized) {
+       for (uint32_t i = 0; i < PaintContext::kSwapChainBufferCount; ++i) {
+         if (FAILED(paint_context_.swap_chain->GetBuffer(
+@@ -410,7 +411,13 @@
+             : DXGI_SCALING_STRETCH;
+     swap_chain_desc.SwapEffect = DXGI_SWAP_EFFECT_FLIP_DISCARD;
+     swap_chain_desc.AlphaMode = DXGI_ALPHA_MODE_IGNORE;
+-    swap_chain_desc.Flags = 0;
++    // A present blocks when the swap chain's queue of presents is full; on a fixed refresh
++    // display, where presents complete only on the vertical blank, that is a whole refresh,
++    // spent inside the kernel holding up the submissions of every other queue on the device
++    // (with the UI repainting every refresh, the emulation's GPU submissions waited up to a
++    // refresh each and the game fell to 20 fps at 60 Hz). The waitable object lets painting
++    // wait for room first, outside the kernel.
++    swap_chain_desc.Flags = DXGI_SWAP_CHAIN_FLAG_FRAME_LATENCY_WAITABLE_OBJECT;
+     if (REXCVAR_GET(d3d12_allow_variable_refresh_rate_and_tearing) && dxgi_supports_tearing_) {
+       // Allow tearing in borderless fullscreen to support variable refresh
+       // rate.
+@@ -453,6 +460,9 @@
+     paint_context_.swap_chain_height = new_swap_chain_height;
+     paint_context_.swap_chain_allows_tearing =
+         (swap_chain_desc.Flags & DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING) != 0;
++    if (SUCCEEDED(paint_context_.swap_chain->SetMaximumFrameLatency(1))) {
++      paint_context_.swap_chain_waitable = paint_context_.swap_chain->GetFrameLatencyWaitableObject();
++    }
+     for (uint32_t i = 0; i < PaintContext::kSwapChainBufferCount; ++i) {
+       if (FAILED(paint_context_.swap_chain->GetBuffer(
+               i, IID_PPV_ARGS(&paint_context_.swap_chain_buffers[i])))) {
+@@ -560,6 +570,10 @@
+   for (Microsoft::WRL::ComPtr<ID3D12Resource>& swap_chain_buffer_ref : swap_chain_buffers) {
+     swap_chain_buffer_ref.Reset();
+   }
++  if (swap_chain_waitable) {
++    CloseHandle(swap_chain_waitable);
++    swap_chain_waitable = nullptr;
++  }
+   swap_chain.Reset();
+   swap_chain_allows_tearing = false;
+   swap_chain_height = 0;
+@@ -567,6 +581,12 @@
+ }
+ 
+ Presenter::PaintResult D3D12Presenter::PaintAndPresentImpl(bool execute_ui_drawers) {
++  // Wait until the swap chain has room for this present (see swap_chain_waitable). Bounded,
++  // so a present that never completes (a hidden window) can't stall painting for good.
++  if (paint_context_.swap_chain_waitable) {
++    WaitForSingleObjectEx(paint_context_.swap_chain_waitable, 100, TRUE);
++  }
++
+   // Begin the command list with the command allocator not currently potentially
+   // used on the GPU.
+   UINT64 current_paint_submission = paint_context_.paint_submission_tracker.GetCurrentSubmission();
