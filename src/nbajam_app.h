@@ -7,6 +7,10 @@
 #include <filesystem>
 
 #include <rex/filesystem.h>
+#include <rex/input/input_system.h>
+#include <rex/runtime.h>
+#include <rex/ui/imgui_dialog.h>
+#include <rex/ui/imgui_drawer.h>
 #include <rex/cvar.h>
 #include <rex/rex_app.h>
 #include <rex/ui/keybinds.h>
@@ -49,16 +53,28 @@ class NbajamApp : public rex::ReXApp {
 
   void OnPostSetup() override {
     SetGuestFrameStats(nbajam::GuestFrameStats);  // the F3 overlay's frame rate
-    // The game's Achievements items open the achievements list, the same as its hotkey
-    // (bind_achievements, F7 by default).
-    nbajam::SetAchievementsOpener([this] {
-      app_context().CallInUIThreadDeferred([] {
+    // The game's Achievements items open the achievements list and the controller closes it,
+    // through its hotkey (bind_achievements, F7 by default), which toggles it.
+    nbajam::SetAchievementsShower([this](bool show) {
+      app_context().CallInUIThreadDeferred([show] {
+        if (nbajam::AchievementsListOpen() == show) {
+          return;
+        }
         rex::ui::KeyEvent press(
             nullptr, rex::ui::ParseVirtualKey(rex::cvar::GetFlagByName("bind_achievements")), 0,
             false, false, false, false, false);
         rex::ui::ProcessKeyEvent(press);
       });
     });
+    // The runtime stops reading the controller while the mouse is over one of its windows.
+    // Keep it read while the achievements list is open, so B closes the list wherever the
+    // mouse is (the game sees an idle controller then anyway).
+    if (auto* input = static_cast<rex::input::InputSystem*>(runtime()->input_system());
+        input && imgui_drawer()) {
+      input->SetActiveCallback([this] {
+        return nbajam::AchievementsListOpen() || !imgui_drawer()->GetIO().WantCaptureMouse;
+      });
+    }
     nbajam::OverlayModOnGameDrive(runtime());
     nbajam::StartInputScript(runtime());
   }
@@ -73,6 +89,16 @@ class NbajamApp : public rex::ReXApp {
     auto* window = this->window();
     const std::string title = std::string(GetName()) + " - " + mod;
     window->app_context().CallInUIThread([window, title] { window->SetTitle(title); });
+  }
+
+ protected:
+  // The achievements list (F7), with the controller handling in nbajam_achievements.cpp.
+  std::unique_ptr<rex::ui::ImGuiDialog> CreateAchievementsOverlay() override {
+    if (!runtime() || !runtime()->kernel_state() || !imgui_drawer() || !immediate_drawer()) {
+      return nullptr;
+    }
+    return nbajam::MakeAchievementsList(imgui_drawer(), immediate_drawer(), runtime(),
+                                        &achievements());
   }
 
  private:
