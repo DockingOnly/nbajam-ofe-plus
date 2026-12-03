@@ -9,6 +9,7 @@
 // reads the path from the holder.
 
 #include "nbajam_screens.h"
+#include "nbajam_video_settings.h"
 
 #include <algorithm>
 #include <cctype>
@@ -116,6 +117,7 @@ extern "C" REX_FUNC(sub_8299EA00) {
   std::string screen = id < 0 ? std::string() : nbajam::ReadPath(base);
   if (!screen.empty()) {
     REXLOG_INFO("screen: {} ({})", screen, id);
+    nbajam::NoteScreenForVideoSettings(screen);
   }
   {
     std::lock_guard lock(nbajam::g_mutex);

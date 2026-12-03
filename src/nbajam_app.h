@@ -23,6 +23,7 @@
 #include "nbajam_input_script.h"
 #include "nbajam_mods.h"
 #include "nbajam_prompts.h"
+#include "nbajam_video_settings.h"
 
 class NbajamApp : public rex::ReXApp {
  public:
@@ -40,6 +41,7 @@ class NbajamApp : public rex::ReXApp {
     if (config.gpu_plugin.empty()) {
       config.gpu_plugin = "xenos";
     }
+    nbajam::StartVideoSettings();  // may put back the frame rate settings, so first
     nbajam::ConfigureFrameClock();
   }
 
@@ -51,12 +53,17 @@ class NbajamApp : public rex::ReXApp {
   void OnConfigurePaths(rex::PathConfig& paths) override {
     FindGameData(paths);
     nbajam::ConfigureModPaths(paths);
+    nbajam::SetVideoConfigPath(paths.config_path);
   }
 
   void OnPostInitLogging() override { nbajam::LogModStatus(); }
 
   void OnPostSetup() override {
     SetGuestFrameStats(nbajam::GuestFrameStats);  // the F3 overlay's frame rate
+    // The video settings' fullscreen switch changes the window.
+    nbajam::SetVideoUiThreadCaller([this](std::function<void()> work) {
+      app_context().CallInUIThreadDeferred(std::move(work));
+    });
     nbajam::StartFrameClock();
     // The game's Achievements items open the achievements list and the controller closes it,
     // through its hotkey (bind_achievements, F7 by default), which toggles it.

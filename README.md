@@ -28,6 +28,12 @@ Ninja and Python 3.
 5. Run `out\build\win-amd64-release\nbajam.exe`. It finds `game/extracted` on its own; saves go
    to `Documents\nbajam`, logs to `logs\` next to the exe. `--guest_log=true` adds the game's
    own messages. `--video_mode_width=1024 --video_mode_height=768` plays it in 4:3.
+   **Video settings** are in the game: Help and Options > Settings > VIDEO (quality preset,
+   fullscreen, vsync, letterbox, texture filtering, and on restart resolution, anti-aliasing and
+   frame rate). Changes go into `nbajam.toml` next to the exe; a start that doesn't reach the
+   main menu after a restart setting changed puts the old values back, and holding Shift (or
+   LB + RB) while the game starts puts all of them back to their defaults. In the repo layout a
+   rebuild copies the repo's `nbajam.toml` over the exe's, which undoes changes made in the menu.
    `--skip_intro=true` (or `skip_intro = true` in `nbajam.toml`) skips the EA movie and the
    legal and logo screens: the title is up in about 3 s.
    `--button_prompts=playstation` (or `xbox`; `auto`, the default, picks PlayStation when a

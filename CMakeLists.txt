@@ -32,6 +32,7 @@ set(NBAJAM_SOURCES
     src/nbajam_input_script.cpp
     src/nbajam_mods.cpp
     src/nbajam_screens.cpp
+    src/nbajam_video_settings.cpp
 )
 
 if(WIN32)
