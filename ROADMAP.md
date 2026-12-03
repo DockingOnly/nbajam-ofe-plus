@@ -213,5 +213,6 @@ On Fire Edition's online modes (17 `onl_*`/`fgm_online_*` modes: 2v2, 21, Domina
 
 ## Next steps
 
-1. M7: the next PC feature (video settings in the game's menu, controller-aware prompts; the menu can offer the frame rate and display sync)
-2. Find why the post-match screens go black above 60 fps (M6; only exactly 60 steps a second keeps the arena behind them) before calling high frame rates more than experimental. `tools/bench.ps1` measures a scripted match; `--gpu_hitch_log_ms=40` says what any long frame did, `--frame_pacing_log=true` how evenly frames come
+1. M7: the remaining PC features: video settings in the game's menu (it can offer the frame rate and display sync), controller-aware prompts, remapping, skip intro, asset tools, the next mod steps, rosters
+2. M9: the launcher and release kit (M8, online play, is optional)
+3. Last, once the rest is done: find why the post-match screens go black above 60 fps (M6) before calling high frame rates more than experimental. Where it stands: the logic loop's step causes it (logic at 120 with rendering at 60 is black), it latches near the final buzzer (putting the loops back to 60 three seconds in doesn't recover it), and the arena is still drawn. A next try: switch the loops to 60 just before the buzzer to see whether that avoids the latch, then narrow down the moment it latches and what changes then. `tools/bench.ps1` measures a scripted match; `--gpu_hitch_log_ms=40` says what any long frame did, `--frame_pacing_log=true` how evenly frames come
