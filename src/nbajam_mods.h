@@ -33,8 +33,10 @@ struct ModInfo {
 void ConfigureModPaths(rex::PathConfig& paths);
 
 // From OnPostSetup, once the runtime has mounted the game: lays the mod over the game drive
-// too, for the folders the game never looks for on UPDATE: (database, loc, boot).
-void OverlayModOnGameDrive(rex::Runtime* runtime);
+// too, for the folders the game never looks for on UPDATE: (database, loc, boot), then
+// `generated` (replacements for game files made at startup, laid out like the game; empty for
+// none) over the game drive, and over the mod's own copies of them on UPDATE:.
+void OverlayGameDrive(rex::Runtime* runtime, const std::filesystem::path& generated);
 
 // From OnPostInitLogging: logs which mod is running, or why none is.
 void LogModStatus();

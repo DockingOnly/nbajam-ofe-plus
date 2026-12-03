@@ -22,6 +22,7 @@
 #include "nbajam_frame_rate.h"
 #include "nbajam_input_script.h"
 #include "nbajam_mods.h"
+#include "nbajam_prompts.h"
 
 class NbajamApp : public rex::ReXApp {
  public:
@@ -79,7 +80,7 @@ class NbajamApp : public rex::ReXApp {
         return nbajam::AchievementsListOpen() || !imgui_drawer()->GetIO().WantCaptureMouse;
       });
     }
-    nbajam::OverlayModOnGameDrive(runtime());
+    nbajam::OverlayGameDrive(runtime(), nbajam::BuildButtonPrompts(runtime()));
     nbajam::StartInputScript(runtime());
   }
 

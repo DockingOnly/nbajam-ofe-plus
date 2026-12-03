@@ -28,6 +28,11 @@ Ninja and Python 3.
 5. Run `out\build\win-amd64-release\nbajam.exe`. It finds `game/extracted` on its own; saves go
    to `Documents\nbajam`, logs to `logs\` next to the exe. `--guest_log=true` adds the game's
    own messages. `--video_mode_width=1024 --video_mode_height=768` plays it in 4:3.
+   `--skip_intro=true` (or `skip_intro = true` in `nbajam.toml`) skips the EA movie and the
+   legal and logo screens: the title is up in about 3 s.
+   `--button_prompts=playstation` (or `xbox`; `auto`, the default, picks PlayStation when a
+   PlayStation controller is connected as the game starts) shows PlayStation buttons in the
+   menus, help bars and tutorials.
    `--gpu_hitch_log_ms=40` logs every frame over 40 ms and what it did
    (`tests\input\two_short_matches.txt` plays two short matches for it).
    F3 shows the game's frame rate; `--frame_pacing_log=true` logs how evenly frames come.
@@ -82,7 +87,7 @@ The plugins this repo uses (clangd and Pyright language servers, Context7) are e
 | `tools/stfs_extract.py` | Lists or extracts an Xbox 360 STFS package (LIVE / PIRS / CON) |
 | `tools/xex_info.py` | Prints an XEX2's headers: addresses, format, XDK libraries, imports |
 | `tools/xex_dump/` | Writes the decrypted, decompressed memory image of an XEX (`out/default.pe`), using ReXGlue's own AES and LZX |
-| `tools/ppc_dis.py` | Disassembles `out/default.pe` at an address, with the `.pdata` function around it (needs `capstone`) |
+| `tools/ppc_dis.py` | Disassembles `out/default.pe` at an address, with the `.pdata` function around it; `--xref` lists code that builds an address (needs `capstone`) |
 | `tools/find_missed_funcs.py` | Finds functions the recompiler merged into others (code pointers in data or built in code that land mid-function), as TOML for `nbajam_functions.toml`; `--check` re-sizes the listed ones |
 | `tools/import_audit.py` | Lists the game's imports and whether the ReXGlue runtime implements, stubs or lacks each (`--md` for a table) |
 | `tools/make_symbols.py` | Writes `out/symbols.txt`: recompiled function starts and named import thunks |
@@ -91,4 +96,5 @@ The plugins this repo uses (clangd and Pyright language servers, Context7) are e
 | `tools/bench.ps1` | Plays a scripted 75-second JAM NOW match (`tests/input/bench_match.txt`) with any flags and prints its `[perf]` lines and CPU load, for comparing settings or builds; `-Shots` also captures the window |
 | `tools/audio_meter.ps1` | Prints the peak level and clipped samples per 200 ms of the game's own audio (`-Game`, process loopback) or of everything the PC plays; `-Wav` saves it |
 | `tools/make_test_mod.py` | Makes a throwaway mod that changes what JAM NOW plays, from your extracted game: settings (`--onfire`: on fire after one basket; `--set GameClock_TimeLimit=2`) or another mode (`--mode fgm_rx_2v2`); `--roadtrip` changes every Road Trip challenge instead |
+| `tools/button_prompts.py` | Lists the front-end movies the game patches for PlayStation prompts and what changes in each; `mod OUT_DIR` writes them as a mod folder for testing |
 | `tools/ghidra/` | `make_project.cmd` and its scripts `SetupXexImage.java`, `ImportSymbols.java` |

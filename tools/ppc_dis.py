@@ -6,6 +6,8 @@ show as `.long`: Capstone doesn't know them.
     python tools/ppc_dis.py 0x822AE5C8           # 32 instructions from there, with owner
     python tools/ppc_dis.py 0x822AE5C8 -n 64 -b 16
     python tools/ppc_dis.py --func 0x822AE5C8    # the whole .pdata function holding it
+    python tools/ppc_dis.py --xref 0x82020D08    # code that builds this address (lis + addi,
+                                                 # ori, or a load/store offset)
 """
 import argparse
 import bisect
@@ -59,15 +61,52 @@ class Image:
         return prev, nxt
 
 
+def xrefs(img, target, window=64):
+    """Instructions that complete `target` from a preceding lis of the same register."""
+    text = next(sec for sec in img.sections if sec[0] == ".text")
+    start, end = text[1], text[1] + text[2]
+    d, out = img.d, []
+    for a in range(start, end, 4):
+        w = struct.unpack_from(">I", d, a - BASE)[0]
+        if w >> 26 != 15 or (w >> 16) & 31:
+            continue  # not lis
+        reg, hi = (w >> 21) & 31, (w & 0xFFFF) << 16
+        for b in range(a + 4, min(a + 4 * window, end), 4):
+            v = struct.unpack_from(">I", d, b - BASE)[0]
+            op, rd, ra, imm = v >> 26, (v >> 21) & 31, (v >> 16) & 31, v & 0xFFFF
+            simm = imm - 0x10000 if imm & 0x8000 else imm
+            if op == 24 and rd == reg:  # ori rA, rS, uimm
+                got = hi | imm
+            elif op in (58, 62) and ra == reg:  # ld/std (DS form)
+                got = (hi + (simm & ~3)) & 0xFFFFFFFF
+            elif (op == 14 or 32 <= op <= 55) and ra == reg:
+                got = (hi + simm) & 0xFFFFFFFF
+            else:
+                if rd == reg and op not in (36, 37, 38, 39, 44, 45, 47, 52, 53, 54, 55, 62):
+                    break  # register overwritten
+                continue
+            if got == target:
+                out.append(b)
+            if op == 14 and rd == reg or 32 <= op <= 35 and rd == reg or op == 24 and ra == reg:
+                break
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("addr", type=lambda s: int(s, 0))
+    ap.add_argument("--xref", action="store_true", help="list code that builds addr")
     ap.add_argument("-n", type=int, default=32, help="instructions to show")
     ap.add_argument("-b", type=int, default=0, help="instructions to show before addr")
     ap.add_argument("--func", action="store_true", help="show the whole .pdata function")
     ap.add_argument("--image", default="out/default.pe")
     a = ap.parse_args()
     img = Image(a.image)
+    if a.xref:
+        for x in xrefs(img, a.addr):
+            own = img.owner(x)
+            print(f"{x:08X}  in {own[0]:08X}  {img.text(x)}" if own else f"{x:08X}  {img.text(x)}")
+        return
     own = img.owner(a.addr)
     prev, nxt = img.neighbours(a.addr)
     fmt = lambda r: f"{r[0]:08X}-{r[1]:08X}" if r else "none"

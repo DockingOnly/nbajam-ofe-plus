@@ -28,7 +28,6 @@ namespace nbajam {
 namespace {
 
 std::optional<ModInfo> g_active;
-std::filesystem::path g_game_root;
 std::vector<std::string> g_errors;
 std::vector<std::string> g_notes;
 
@@ -126,20 +125,31 @@ class OverlayDirEntry : public rex::filesystem::HostPathEntry {
   void AddChild(rex::filesystem::Entry* entry) { children_.emplace_back(entry); }
 };
 
-class ModOverlayDevice : public rex::filesystem::HostPathDevice {
+// A drive made of folders laid over each other (the game's or the mod's first, then what goes
+// over it): one tree where each file comes from the last layer that has it. With replace_only,
+// later layers only replace the first layer's files and add no names of their own.
+//
+// The VFS checks that a file it opens is still on disk as its folder's host path plus its name,
+// and a folder's host path is that of the first layer that has it. So a later layer can't add
+// files in a folder the first layer has, only replace them; the game drive's later layers only
+// replace game files, and UPDATE: (the mod, whose folders lack most of the game's) is
+// replace_only.
+class LayeredDevice : public rex::filesystem::HostPathDevice {
  public:
-  ModOverlayDevice(std::string_view mount_path, const std::filesystem::path& game_root,
-                   const std::filesystem::path& mod_root)
-      : HostPathDevice(mount_path, game_root, true), game_root_(game_root), mod_root_(mod_root) {}
+  LayeredDevice(std::string_view mount_path, std::vector<std::filesystem::path> roots,
+                bool replace_only = false)
+      : HostPathDevice(mount_path, roots.front(), true),
+        roots_(std::move(roots)),
+        replace_only_(replace_only) {}
 
   bool Initialize() override {
     std::error_code ec;
-    if (!std::filesystem::is_directory(game_root_, ec)) {
+    if (!std::filesystem::is_directory(roots_.front(), ec)) {
       return false;
     }
-    auto* root = new OverlayDirEntry(this, nullptr, "", game_root_, nullptr);
+    auto* root = new OverlayDirEntry(this, nullptr, "", roots_.front(), nullptr);
     root_.reset(root);
-    Populate(root, game_root_, mod_root_);
+    Populate(root, roots_);
     return true;
   }
 
@@ -152,13 +162,13 @@ class ModOverlayDevice : public rex::filesystem::HostPathDevice {
     return root_->ResolvePath(path);
   }
 
+  // Files of the first layer that a later one replaces.
   size_t replaced() const { return replaced_; }
 
  private:
   struct Source {
     rex::filesystem::FileInfo info;
-    std::filesystem::path game;  // empty when only the mod has it
-    std::filesystem::path mod;   // empty when only the game has it
+    std::vector<std::filesystem::path> paths;  // per layer; empty where it lacks this name
   };
 
   static std::string Lower(const std::filesystem::path& name) {
@@ -169,72 +179,75 @@ class ModOverlayDevice : public rex::filesystem::HostPathDevice {
     return s;
   }
 
-  void Populate(OverlayDirEntry* dir, const std::filesystem::path& game_dir,
-                const std::filesystem::path& mod_dir) {
+  // dirs: this folder in each layer, empty where a layer doesn't have it.
+  void Populate(OverlayDirEntry* dir, const std::vector<std::filesystem::path>& dirs) {
     std::map<std::string, Source> children;
-    if (!game_dir.empty()) {
-      for (auto& info : rex::filesystem::ListFiles(game_dir)) {
-        auto& src = children[Lower(info.name)];
-        src.info = info;
-        src.game = game_dir / info.name;
+    for (size_t layer = 0; layer < dirs.size(); ++layer) {
+      if (dirs[layer].empty()) {
+        continue;
       }
-    }
-    if (!mod_dir.empty()) {
-      for (auto& info : rex::filesystem::ListFiles(mod_dir)) {
+      for (auto& info : rex::filesystem::ListFiles(dirs[layer])) {
+        if (replace_only_ && layer > 0 && !children.contains(Lower(info.name))) {
+          continue;
+        }
         auto& src = children[Lower(info.name)];
-        if (src.game.empty()) {
+        if (src.paths.empty()) {
+          src.paths.resize(dirs.size());
           src.info = info;
         } else if (info.type == rex::filesystem::FileInfo::Type::kFile) {
           src.info.total_size = info.total_size;
           src.info.write_timestamp = info.write_timestamp;
-          ++replaced_;
+          if (!src.paths[0].empty() && layer > 0) {
+            ++replaced_;
+          }
         }
-        src.mod = mod_dir / info.name;
+        src.paths[layer] = dirs[layer] / info.name;
       }
     }
     for (auto& [key, src] : children) {
       if (src.info.type == rex::filesystem::FileInfo::Type::kDirectory) {
+        // Folders keep the first layer's host path that has them.
+        std::filesystem::path host;
+        for (const auto& path : src.paths) {
+          if (!path.empty()) {
+            host = path;
+            break;
+          }
+        }
         auto path = rex::string::utf8_join_guest_paths(dir->path(), rex::path_to_utf8(src.info.name));
-        auto* child = new OverlayDirEntry(this, dir, path, src.game.empty() ? src.mod : src.game,
-                                          &src.info);
+        auto* child = new OverlayDirEntry(this, dir, path, host, &src.info);
         dir->AddChild(child);
-        Populate(child, src.game, src.mod);
+        Populate(child, src.paths);
       } else {
-        dir->AddChild(rex::filesystem::HostPathEntry::Create(
-            this, dir, src.mod.empty() ? src.game : src.mod, src.info));
+        std::filesystem::path host;
+        for (const auto& path : src.paths) {
+          if (!path.empty()) {
+            host = path;
+          }
+        }
+        dir->AddChild(rex::filesystem::HostPathEntry::Create(this, dir, host, src.info));
       }
     }
   }
 
-  std::filesystem::path game_root_;
-  std::filesystem::path mod_root_;
+  std::vector<std::filesystem::path> roots_;
+  bool replace_only_;
   std::unique_ptr<rex::filesystem::Entry> root_;
   size_t replaced_ = 0;
 };
 
 constexpr std::string_view kGameDevice = "\\Device\\Harddisk0\\Partition1";
 constexpr std::string_view kNullDevice = "\\Device\\Harddisk0";
+constexpr std::string_view kUpdateDevice = "\\Device\\Harddisk0\\PartitionUpdate";
 
-}  // namespace
-
-void OverlayModOnGameDrive(rex::Runtime* runtime) {
-  if (!g_active || !runtime || !runtime->file_system() || g_game_root.empty()) {
-    return;
-  }
-  auto* vfs = runtime->file_system();
-  auto device = std::make_unique<ModOverlayDevice>(kGameDevice, std::filesystem::absolute(g_game_root),
-                                                   g_active->root);
-  if (!device->Initialize()) {
-    REXLOG_ERROR("mods: can't lay {} over the game drive; only UPDATE: carries the mod",
-                 g_active->root.string());
-    return;
-  }
-  const size_t replaced = device->replaced();
-  // The VFS takes the first device whose mount path starts the path, so the game drive has to
-  // come before the runtime's catch-all null device on \Device\Harddisk0: re-add that after.
-  vfs->UnregisterDevice(kGameDevice);
+// Puts device in place of whatever is mounted at its path. The VFS takes the first device whose
+// mount path starts the path, so a drive on \Device\Harddisk0 has to come before the
+// runtime's catch-all null device there: that is re-added after.
+bool ReplaceDevice(rex::filesystem::VirtualFileSystem* vfs, std::string_view mount,
+                   std::unique_ptr<rex::filesystem::Device> device) {
+  vfs->UnregisterDevice(mount);
   const bool had_null = vfs->UnregisterDevice(kNullDevice);
-  vfs->RegisterDevice(std::move(device));
+  const bool ok = vfs->RegisterDevice(std::move(device));
   if (had_null) {
     auto null_device = std::make_unique<rex::filesystem::NullDevice>(
         std::string(kNullDevice), std::initializer_list<std::string>{"\\Partition0", "\\Cache0", "\\Cache1"});
@@ -242,8 +255,45 @@ void OverlayModOnGameDrive(rex::Runtime* runtime) {
       vfs->RegisterDevice(std::move(null_device));
     }
   }
-  REXLOG_INFO("mods: '{}' laid over the game drive ({} of the game's files replaced)", g_active->id,
-              replaced);
+  return ok;
+}
+
+}  // namespace
+
+void OverlayGameDrive(rex::Runtime* runtime, const std::filesystem::path& generated) {
+  if ((!g_active && generated.empty()) || !runtime || !runtime->file_system()) {
+    return;
+  }
+  auto* vfs = runtime->file_system();
+  const auto game_root = std::filesystem::absolute(runtime->game_data_root());
+  std::vector<std::filesystem::path> layers{game_root};
+  if (g_active) {
+    layers.push_back(g_active->root);
+  }
+  if (!generated.empty()) {
+    layers.push_back(generated);
+  }
+  auto device = std::make_unique<LayeredDevice>(kGameDevice, layers);
+  if (!device->Initialize()) {
+    REXLOG_ERROR("mods: can't lay {} over the game drive", layers.back().string());
+    return;
+  }
+  const size_t replaced = device->replaced();
+  ReplaceDevice(vfs, kGameDevice, std::move(device));
+  if (g_active) {
+    REXLOG_INFO("mods: '{}' laid over the game drive ({} of the game's files replaced)",
+                g_active->id, replaced);
+  }
+  // With a mod, the game looks for front-end files on UPDATE: first, so generated files replace
+  // the mod's own copies there too. Ones the mod lacks stay off UPDATE: and come from the game
+  // drive.
+  if (g_active && !generated.empty()) {
+    auto update = std::make_unique<LayeredDevice>(
+        kUpdateDevice, std::vector<std::filesystem::path>{g_active->root, generated}, true);
+    if (!update->Initialize() || !ReplaceDevice(vfs, kUpdateDevice, std::move(update))) {
+      REXLOG_ERROR("mods: can't lay {} over UPDATE:", generated.string());
+    }
+  }
 }
 
 void ConfigureModPaths(rex::PathConfig& paths) {
@@ -275,7 +325,6 @@ void ConfigureModPaths(rex::PathConfig& paths) {
         "mods: '{}' has no data folder, so it changes nothing; its files belong under data/", id));
   }
   ReadModToml(mod);
-  g_game_root = paths.game_data_root;
 
   paths.update_data_root = mod.root;
   // Saves apart from the base game's; the shader cache (cache_root, already

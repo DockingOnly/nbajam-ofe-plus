@@ -3,9 +3,10 @@
 # For things too quick to catch by hand, such as the boot movie:
 #   tools\screen_capture.ps1 -Out shots -Launch -Frames 35 -IntervalMs 100
 #   tools\screen_capture.ps1 -Out shots -Frames 1      # one shot of the running game
+#   tools\screen_capture.ps1 -Out shots -Launch -GameArgs '--skip_intro=true'
 # -FullSize keeps the window's own size (for judging sharpness at higher resolution_scale).
 # Each file is named f<index>_<ms since start>ms.png.
-param([Parameter(Mandatory)][string]$Out, [int]$Frames = 32, [int]$IntervalMs = 200, [switch]$Launch, [switch]$FullSize,
+param([Parameter(Mandatory)][string]$Out, [int]$Frames = 32, [int]$IntervalMs = 200, [switch]$Launch, [switch]$FullSize, [string]$GameArgs = '',
       [string]$Exe = (Join-Path $PSScriptRoot '..\out\build\win-amd64-release\nbajam.exe'))
 Add-Type -AssemblyName System.Drawing
 Add-Type -TypeDefinition @'
@@ -22,7 +23,9 @@ public static class WindowShot {
 New-Item -ItemType Directory -Force $Out | Out-Null
 if ($Launch) {
   $exePath = (Resolve-Path $Exe).Path
-  $proc = Start-Process -FilePath $exePath -WorkingDirectory (Split-Path $exePath) -PassThru
+  $startArgs = @{ FilePath = $exePath; WorkingDirectory = (Split-Path $exePath); PassThru = $true }
+  if ($GameArgs) { $startArgs.ArgumentList = $GameArgs }
+  $proc = Start-Process @startArgs
 } else {
   $proc = Get-Process nbajam -ErrorAction SilentlyContinue | Select-Object -First 1
   if (-not $proc) { throw "nbajam.exe isn't running (add -Launch to start it)" }

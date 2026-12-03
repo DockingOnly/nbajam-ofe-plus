@@ -24,6 +24,8 @@ set(NBAJAM_SOURCES
     src/main.cpp
     src/kernel_stubs.cpp
     src/nbajam_achievements.cpp
+    src/nbajam_boot.cpp
+    src/nbajam_prompts.cpp
     src/nbajam_frame_clock.cpp
     src/nbajam_frame_rate.cpp
     src/nbajam_guest_log.cpp
