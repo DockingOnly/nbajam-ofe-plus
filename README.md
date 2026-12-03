@@ -28,6 +28,8 @@ Ninja and Python 3.
 5. Run `out\build\win-amd64-release\nbajam.exe`. It finds `game/extracted` on its own; saves go
    to `Documents\nbajam`, logs to `logs\` next to the exe. `--guest_log=true` adds the game's
    own messages. `--video_mode_width=1024 --video_mode_height=768` plays it in 4:3.
+   `--gpu_hitch_log_ms=40` logs every frame over 40 ms and what it did
+   (`tests\input\two_short_matches.txt` plays two short matches for it).
 
 ## Scripted input (testing)
 

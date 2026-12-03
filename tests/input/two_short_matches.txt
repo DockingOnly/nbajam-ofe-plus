@@ -1,0 +1,60 @@
+# Two JAM NOW matches back to back, through their end screens, for finding stalls:
+#   python tools\make_test_mod.py short --set GameClock_TimeLimit=2 --set GameClock_PeriodLimit=2
+#   nbajam.exe --mod=test_short --gpu_hitch_log_ms=40 --input_script=tests\input\two_short_matches.txt
+# Each match is two 2-minute halves; player 1 doesn't move. "stalls:" log lines mark the steps.
+
+log stalls: waiting for the title
+waitscreen bootflow/titlescreen
+until menus/mainmenu press start a   # START once "Press START" shows, A closes the autosave notice
+press a         # JAM NOW -> Select Sides
+waitscreen gamesetup/sideselect
+press a         # player 1 joins Away
+wait 1500
+press a         # ready -> Choose Teams
+waitscreen gamesetup/teamselect
+press a         # Mavericks
+wait 1500
+press a         # Kidd
+wait 1500
+press a         # Heat
+wait 1500
+press a         # Wade -> Privileges
+waitscreen extras/gamesettings
+log stalls: match 1
+press a         # start the match
+waitscreen ingame/matchrewards 400
+log stalls: match 1 over
+wait 3000
+press a         # Match Rewards -> Game Stats
+waitscreen ingame/gamestats
+wait 3000
+press a         # -> end of game menu
+waitscreen menus/endofgamemenu
+wait 2000
+log stalls: back to Select Sides
+press a         # first entry: back to Select Sides
+waitscreen gamesetup/sideselect
+press a
+wait 1500
+press a
+waitscreen gamesetup/teamselect
+press a
+wait 1500
+press a
+wait 1500
+press a
+wait 1500
+press a
+waitscreen extras/gamesettings
+log stalls: match 2
+press a
+waitscreen ingame/matchrewards 400
+log stalls: match 2 over
+wait 3000
+press a
+waitscreen ingame/gamestats
+wait 3000
+press a
+waitscreen menus/endofgamemenu
+wait 2000
+log stalls: done
