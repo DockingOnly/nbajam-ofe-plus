@@ -1,0 +1,136 @@
+# Five JAM NOW matches of one 2-minute period, back to back, for the "Jam Sesh" achievement
+# (participate in 5 JAM NOW games):
+#   python tools\make_test_mod.py tiny --set GameClock_TimeLimit=2 --set GameClock_PeriodLimit=1
+#   nbajam.exe --mod=test_tiny --input_script=tests\input\jam_sesh.txt
+# (A period must be one of the mode's own lengths, 2, 3 or 5 minutes: with 1 the clock stops at 0:00 and play goes on.)
+# Player 1 doesn't move. "jam_sesh:" log lines mark the matches.
+
+log jam_sesh: waiting for the title
+waitscreen bootflow/titlescreen
+until menus/mainmenu press start a   # START once "Press START" shows, A closes the autosave notice
+press a         # JAM NOW -> Select Sides
+waitscreen gamesetup/sideselect
+press a         # player 1 joins Away
+wait 1500
+press a         # ready -> Choose Teams
+waitscreen gamesetup/teamselect
+press a
+wait 1500
+press a
+wait 1500
+press a
+wait 1500
+press a         # -> Privileges
+waitscreen extras/gamesettings
+log jam_sesh: match 1
+press a         # start the match
+waitscreen ingame/matchrewards 300
+log jam_sesh: match 1 over
+wait 3000
+press a         # Match Rewards -> Game Stats
+waitscreen ingame/gamestats
+wait 3000
+press a         # -> end of game menu
+waitscreen menus/endofgamemenu
+wait 2000
+press a         # back to Select Sides
+waitscreen gamesetup/sideselect
+press a         # player 1 joins Away
+wait 1500
+press a         # ready -> Choose Teams
+waitscreen gamesetup/teamselect
+press a
+wait 1500
+press a
+wait 1500
+press a
+wait 1500
+press a         # -> Privileges
+waitscreen extras/gamesettings
+log jam_sesh: match 2
+press a         # start the match
+waitscreen ingame/matchrewards 300
+log jam_sesh: match 2 over
+wait 3000
+press a         # Match Rewards -> Game Stats
+waitscreen ingame/gamestats
+wait 3000
+press a         # -> end of game menu
+waitscreen menus/endofgamemenu
+wait 2000
+press a         # back to Select Sides
+waitscreen gamesetup/sideselect
+press a         # player 1 joins Away
+wait 1500
+press a         # ready -> Choose Teams
+waitscreen gamesetup/teamselect
+press a
+wait 1500
+press a
+wait 1500
+press a
+wait 1500
+press a         # -> Privileges
+waitscreen extras/gamesettings
+log jam_sesh: match 3
+press a         # start the match
+waitscreen ingame/matchrewards 300
+log jam_sesh: match 3 over
+wait 3000
+press a         # Match Rewards -> Game Stats
+waitscreen ingame/gamestats
+wait 3000
+press a         # -> end of game menu
+waitscreen menus/endofgamemenu
+wait 2000
+press a         # back to Select Sides
+waitscreen gamesetup/sideselect
+press a         # player 1 joins Away
+wait 1500
+press a         # ready -> Choose Teams
+waitscreen gamesetup/teamselect
+press a
+wait 1500
+press a
+wait 1500
+press a
+wait 1500
+press a         # -> Privileges
+waitscreen extras/gamesettings
+log jam_sesh: match 4
+press a         # start the match
+waitscreen ingame/matchrewards 300
+log jam_sesh: match 4 over
+wait 3000
+press a         # Match Rewards -> Game Stats
+waitscreen ingame/gamestats
+wait 3000
+press a         # -> end of game menu
+waitscreen menus/endofgamemenu
+wait 2000
+press a         # back to Select Sides
+waitscreen gamesetup/sideselect
+press a         # player 1 joins Away
+wait 1500
+press a         # ready -> Choose Teams
+waitscreen gamesetup/teamselect
+press a
+wait 1500
+press a
+wait 1500
+press a
+wait 1500
+press a         # -> Privileges
+waitscreen extras/gamesettings
+log jam_sesh: match 5
+press a         # start the match
+waitscreen ingame/matchrewards 300
+log jam_sesh: match 5 over
+wait 3000
+press a         # Match Rewards -> Game Stats
+waitscreen ingame/gamestats
+wait 3000
+press a         # -> end of game menu
+waitscreen menus/endofgamemenu
+wait 2000
+log jam_sesh: done

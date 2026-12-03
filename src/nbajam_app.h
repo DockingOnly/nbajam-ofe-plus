@@ -7,9 +7,13 @@
 #include <filesystem>
 
 #include <rex/filesystem.h>
+#include <rex/cvar.h>
 #include <rex/rex_app.h>
+#include <rex/ui/keybinds.h>
+#include <rex/ui/ui_event.h>
 #include <rex/ui/window.h>
 
+#include "nbajam_achievements.h"
 #include "nbajam_frame_rate.h"
 #include "nbajam_input_script.h"
 #include "nbajam_mods.h"
@@ -45,12 +49,23 @@ class NbajamApp : public rex::ReXApp {
 
   void OnPostSetup() override {
     SetGuestFrameStats(nbajam::GuestFrameStats);  // the F3 overlay's frame rate
+    // The game's Achievements items open the achievements list, the same as its hotkey
+    // (bind_achievements, F7 by default).
+    nbajam::SetAchievementsOpener([this] {
+      app_context().CallInUIThreadDeferred([] {
+        rex::ui::KeyEvent press(
+            nullptr, rex::ui::ParseVirtualKey(rex::cvar::GetFlagByName("bind_achievements")), 0,
+            false, false, false, false, false);
+        rex::ui::ProcessKeyEvent(press);
+      });
+    });
     nbajam::OverlayModOnGameDrive(runtime());
     nbajam::StartInputScript(runtime());
   }
 
-  // Name the running mod in the window title.
+  // Log the achievements (loaded with the module), and name the running mod in the window title.
   void OnPreLaunchModule() override {
+    nbajam::StartAchievements();
     const std::string mod = nbajam::ModTitle();
     if (mod.empty() || !window()) {
       return;

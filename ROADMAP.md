@@ -168,7 +168,8 @@ Most of this is NHL's SDK work, applied and then checked against this game.
 ## M7: PC features · L
 
 - [ ] **Video settings in the game's own menu** (resolution, AA, fullscreen, vsync, upscaling, presets), saved to `nbajam.toml`. NHL patched its Apt screens; here we need a way into Bounce screens or a code hook into the options menu. Fallback: an ImGui overlay
-- [ ] **Achievements**: the 12 from the game's own data, toasts, an F7 list, saved between sessions (from NHL's `achievements.cpp`)
+- [x] **Achievements** (2026-12-03, `src/nbajam_achievements.cpp`): the runtime already reads the 12 (200G) from the title's own data with their names, descriptions and icons, unlocks what the game writes (`XUserWriteAchievements`, from the game's `sub_822C59D0`), saves to `Documents\nbajam\achievements\584111EC.toml` (a mod keeps its own, under `Documents\nbajam\mods\<id>`), shows a toast and lists them on F7. Ours: the log lists them at boot and names every achievement the game writes and every unlock, and **the main menu's Achievements icon and the pause menu's Achievements item open the F7 list** (`XamShowAchievementsUI`, a stub in the SDK). Checked in play: **Thanks for the Love** (the credits run 4 min 45 s, unlocked at their end), **Jam Sesh** (5 JAM NOW matches, `tests/input/jam_sesh.txt`, unlocked as the 5th ended; toast captured), and from M5's Road Trip saves **Bronzed Out** and **If You Wanna Be a Baller**; an unlock is still listed after a restart. The rest need long play (levels 25, 60 Road Trip wins, Diamond and Platinum challenges, all of Road Trip, Razzle Dazzle shots) or Online Arena medals (Arena Noob, Arena Vet: online only, so out of reach offline)
+- [ ] Close the achievements list with the controller: while it is open the pad still drives the game (B left the pause menu and play went on behind the list), and only F7 closes it. The system UI it stands in for would pause the game (`XN_SYS_UI`) and close on B
 - [ ] **Controller-aware prompts**: PlayStation art when a PlayStation pad is connected (NHL's `button_prompts.py` approach, on this game's textures)
 - [ ] Remapping per player, Steam Input friendly
 - [ ] Skip intro option, quick boot into the main menu
@@ -207,5 +208,5 @@ On Fire Edition's online modes (17 `onl_*`/`fgm_online_*` modes: 2v2, 21, Domina
 
 ## Next steps
 
-1. M7: achievements (the 12 from the game's data, toasts, the F7 list)
+1. M7: close the achievements list with the controller, then the next PC feature (video settings in the game's menu, controller-aware prompts)
 2. M6 (optional): guest vblank locked to the host display, needs a 60 or 120 Hz display to check. `tools/bench.ps1` measures a scripted match; `--gpu_hitch_log_ms=40` says what any long frame did, `--frame_pacing_log=true` how evenly frames come
