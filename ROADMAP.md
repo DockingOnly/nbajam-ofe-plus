@@ -146,6 +146,8 @@ On Fire Edition's offline game is JAM NOW (2v2), Road Trip and JAM Central. Clas
 
 **Done when:** every offline mode this edition has plays through to its end and nothing known crashes.
 
+Not checked, none blocking: silver, gold, platinum and the final (`rc_stickman`, after the tiers above) played through; whether the match-up screen takes button codes (the JAM Store is how this edition unlocks players); the `highscores`, `highlights` and trial sell screens, never reached; `fgm_std_beastieboys` and `fgm_std_2v2_unlimited`, with no menu entry found; whether the handle creep levels off over a longer run.
+
 ## M6: Sharp and smooth · M–L
 
 Most of this is NHL's SDK work, applied and then checked against this game.
