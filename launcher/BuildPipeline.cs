@@ -51,7 +51,7 @@ public sealed partial class BuildPipeline(GameSource source, ToolchainStatus too
         _log = new StreamWriter(AppPaths.BuildLog, append: false, Encoding.UTF8) { AutoFlush = true };
         try
         {
-            Log($"NBA JAM Launcher {typeof(BuildPipeline).Assembly.GetName().Version} - build kit {kit.Version}");
+            Log($"NBA Jam OFE+ Launcher {typeof(BuildPipeline).Assembly.GetName().Version} - build kit {kit.Version}");
             Log($"Started {DateTime.Now:yyyy-MM-dd HH:mm:ss}; game copy: {source.Kind} {source.Path}");
             Log($"default.xex SHA-256 {source.XexSha256}{(source.IsKnownVersion ? "" : " (not the expected version)")}");
             if (GameIsRunning())

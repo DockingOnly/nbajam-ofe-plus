@@ -1,0 +1,142 @@
+# Developing NBA Jam OFE+
+
+How to build the game from source, work on the launcher, script the game for tests, read the
+game's code in Ghidra, and what each tool in `tools/` does. Players don't need any of this: the
+launcher does the build (see the [README](../README.md)).
+
+## Building from source
+
+Windows 10/11 x64, Visual Studio 2022 or newer (Build Tools are enough) with its Clang, CMake,
+Ninja and Python 3.
+
+1. Build and install the [ReXGlue SDK](https://github.com/rexglue/rexglue-sdk) v0.10.0 with the
+   patches from [3on3NHL-recomp](https://github.com/Wndwsqrrl/3on3NHL-recomp) (`patches/rexglue`),
+   as in that project's `BUILDING.md`, plus this project's
+   [patches/rexglue](../patches/rexglue/README.md).
+2. Extract your package into `game/extracted/`:
+   `python tools/stfs_extract.py <package> -o game/extracted`
+3. Check it is the locked version: `python tools/xex_info.py game/extracted/default.xex`
+   and compare the hashes with `game.lock.toml`.
+4. Build: `build.cmd` (Release; `build.cmd win-amd64-debug` for a debug build). The first build
+   runs the recompiler (about 30 s, 166 MB of C++ into `generated/default/`) and then compiles it.
+   For crashes, `build.cmd win-amd64-relwithdebinfo` is the same `-O2` code with a PDB: in
+   WinDbg the recompiled functions have their names (`bp nbajam!sub_829B90A0`) and
+   `dx ((PPCContext*)@rcx)->lr` gives the guest return address.
+5. Run `out\build\win-amd64-release\nbajam.exe`. It finds `game/extracted` on its own; saves go
+   to `Documents\nbajam`, logs to `logs\` next to the exe. `--guest_log=true` adds the game's
+   own messages. `--video_mode_width=1024 --video_mode_height=768` plays it in 4:3.
+   **Video settings** are in the game: Help and Options > Settings > VIDEO (quality preset,
+   fullscreen, vsync, letterbox, texture filtering, and on restart resolution, anti-aliasing and
+   frame rate). Changes go into `nbajam.toml` next to the exe; a start that doesn't reach the
+   main menu after a restart setting changed puts the old values back, and holding Shift (or
+   LB + RB) while the game starts puts all of them back to their defaults. In the repo layout a
+   rebuild copies the repo's `nbajam.toml` over the exe's, which undoes changes made in the menu.
+   **Mods** are chosen in the same screen's MODS tab (shown when `mods/` holds any), on restart;
+   see [mods/README.md](../mods/README.md).
+   `remap_pad1` .. `remap_pad4` in `nbajam.toml` remap a controller's buttons
+   (`remap_pad1 = "a=b, b=a"`); it works on the game's XInput reads, so Steam Input still works
+   on top.
+   `--skip_intro=true` (or `skip_intro = true` in `nbajam.toml`) skips the EA movie and the
+   legal and logo screens: the title is up in about 3 s.
+   `--button_prompts=playstation` (or `xbox`; `auto`, the default, picks PlayStation when a
+   PlayStation controller is connected as the game starts) shows PlayStation buttons in the
+   menus, help bars and tutorials.
+   `--gpu_hitch_log_ms=40` logs every frame over 40 ms and what it did
+   (`tests\input\two_short_matches.txt` plays two short matches for it).
+   F3 shows the game's frame rate; `--frame_pacing_log=true` logs how evenly frames come.
+   `--frame_rate=120` (or any rate from 20 to 240, 0 for the display's) runs the game above 60 fps
+   at its normal speed (experimental: above 60 the arena behind the post-match screens goes
+   black); `--display_frame_sync=true` starts frames on the
+   display's refresh when the frame rate divides it, for even frames on a fixed refresh display.
+
+## The launcher
+
+[launcher/](../launcher) is a WPF app (.NET 8) that grew out of 3on3NHL-recomp's launcher and now has
+a look of its own: an arena at night, the ball on fire. It verifies the copy (title `584111EC`
+and the `default.xex` hash), unpacks it, finds or installs the build tools, runs ReXGlue's
+codegen and the compile from the release's `buildkit/`, installs `nbajam.exe` next to itself,
+and offers Play, a mod picker, video reset, rebuild and a problem report.
+`--prepare --game=<path>` and `--play` run it without a window (for RecompLauncher,
+[recomplauncher.json](../recomplauncher.json)).
+
+- Build it: `dotnet build launcher -c Release` (needs the .NET 8 SDK or newer).
+- Its look: `launcher/App.xaml` (palette, fonts, buttons) and `launcher/MainWindow.xaml`.
+  `NBAJAM_LAUNCHER_SHOT=shot.png` saves the window as a picture and closes it;
+  `NBAJAM_LAUNCHER_SCREEN=mods`, `=build` or `=install` shows that screen or dialog first. The icon is drawn by
+  `python tools/make_icon.py`.
+- A release: `pwsh tools/make_release.ps1 -Zip` writes `out/release` and a zip: the launcher,
+  the build kit (this repository's sources and the patched SDK), the mod tools, the player's
+  README and the licences. It refuses to package game files (`.xex`, `.ast`, `.viv`, ...),
+  a built `nbajam.exe` or recompiled code, and refuses uncommitted changes (`-AllowDirty` to
+  test). It also checks the launcher's title ID and `default.xex` hash against
+  [game.lock.toml](../game.lock.toml), and stamps the GitHub repository (`-GitHubRepo owner/name`, or the
+  `origin` remote's) into the launcher's update check and `recomplauncher.json`. Release notes go
+  in [docs/releases/](releases). Third-party notices: [THIRD_PARTY.md](../THIRD_PARTY.md).
+- Test a release: `pwsh tools/launcher_smoke.ps1 -Release <copy of out\release> -Game <package>`
+  drives the window through UI Automation (no mouse taken over): Build game, the Mods dialog,
+  TIP OFF, and checks that `nbajam.exe` starts and keeps running.
+  `NBAJAM_LAUNCHER_PRETEND_NO_TOOLS=1` makes the launcher act as if the Build Tools were missing,
+  for the setup card, the install dialog and `--prepare`'s refusal.
+
+## Scripted input (testing)
+
+Up to four controllers can be driven by text commands instead of a person, with no need for
+the game window to have focus. The commands (`press a`, `hold rb`, `stick left 1 0`,
+`trigger right 1`, `wait 500`, `waitscreen mainmenu`, `player 2`, `unplug`,
+`repeat 3 press down`, `log …`) are listed in
+[src/nbajam_input_script.h](../src/nbajam_input_script.h).
+
+- At boot: `nbajam.exe --input_script=tests\input\jam_now_setup.txt` runs a file. That one
+  goes from launch to the start of a JAM NOW match; `tests\input\to_main_menu.txt` stops at
+  the main menu and `tests\input\four_players.txt` sets up a match for four players.
+- Scripts wait for the game's own screens rather than fixed times: `waitscreen mainmenu`, or
+  `until menus/mainmenu press start a` to repeat a command until a screen shows. The log names
+  each screen as it comes up (`screen: GameSetup/SideSelect (10)`).
+- Live: start with `--input_inbox=true`, then send commands as you go:
+  `tools\input.ps1 "press a" "wait 2000"` or `tools\input.ps1 -File <script>`.
+
+A scripted controller only appears once a command uses it, so normal play is unchanged.
+
+## Reading the game (Ghidra)
+
+```
+tools\xex_dump\build.cmd
+tools\xex_dump\xex_dump.exe game\extracted\default.xex out\default.pe
+python tools\make_symbols.py
+tools\ghidra\make_project.cmd
+```
+
+This makes `out\ghidra\nbajam.gpr` (Ghidra 12.1.4, stock): the decrypted image split into its
+sections, every function the recompiler knows, and the import thunks named. Run
+`make_symbols.py` after a codegen so the list matches.
+
+Claude Code can read that project too, through a
+[pyghidra-mcp](https://github.com/clearbluejar/pyghidra-mcp) server on `127.0.0.1:8733` (the
+`ghidra` MCP server, set up on the maintainer's machine, not in this repo). It holds the project
+open, so stop it before you open `nbajam.gpr` in Ghidra or run `make_project.cmd` again.
+The plugins this repo uses (clangd and Pyright language servers, Context7) are enabled in
+`.claude/settings.json`.
+
+## Tools
+
+| Tool | What it does |
+|---|---|
+| `tools/stfs_extract.py` | Lists or extracts an Xbox 360 STFS package (LIVE / PIRS / CON) |
+| `tools/xex_info.py` | Prints an XEX2's headers: addresses, format, XDK libraries, imports |
+| `tools/xex_dump/` | Writes the decrypted, decompressed memory image of an XEX (`out/default.pe`), using ReXGlue's own AES and LZX |
+| `tools/ppc_dis.py` | Disassembles `out/default.pe` at an address, with the `.pdata` function around it; `--xref` lists code that builds an address (needs `capstone`) |
+| `tools/find_missed_funcs.py` | Finds functions the recompiler merged into others (code pointers in data or built in code that land mid-function), as TOML for `nbajam_functions.toml`; `--check` re-sizes the listed ones |
+| `tools/import_audit.py` | Lists the game's imports and whether the ReXGlue runtime implements, stubs or lacks each (`--md` for a table) |
+| `tools/make_symbols.py` | Writes `out/symbols.txt`: recompiled function starts and named import thunks |
+| `tools/input.ps1` | Sends scripted controller input to a game started with `--input_inbox=true` and waits until it has run (see below) |
+| `tools/screen_capture.ps1` | Captures the game's window (only it, even when covered) to PNGs every N ms, optionally launching the game first (for the boot movie and other quick screens); half size unless `-FullSize` |
+| `tools/bench.ps1` | Plays a scripted 75-second JAM NOW match (`tests/input/bench_match.txt`) with any flags and prints its `[perf]` lines and CPU load, for comparing settings or builds; `-Shots` also captures the window |
+| `tools/audio_meter.ps1` | Prints the peak level and clipped samples per 200 ms of the game's own audio (`-Game`, process loopback) or of everything the PC plays; `-Wav` saves it |
+| `tools/bgfa.py` | Lists, extracts, checks and rebuilds the game's `.ast` archives (`rebuild ARCHIVE DIR -o OUT` puts changed entries back, compressed as before) |
+| `tools/xenos_tex.py` | Xbox 360 textures (XPR2): `export` to PNG, `import` a PNG back laid out like the original (DXT1/3/5 or ARGB8, mips made), `info`; also converts PS3 textures for `mod_import.py`. How to change a texture: [mods/README.md](../mods/README.md) |
+| `tools/mod_import.py` | Converts a PS3 mod (installed with RPCS3) into a mod folder for this version |
+| `tools/make_test_mod.py` | Makes a throwaway mod that changes what JAM NOW plays, from your extracted game: settings (`--onfire`: on fire after one basket; `--set GameClock_TimeLimit=2`) or another mode (`--mode fgm_rx_2v2`); `--roadtrip` changes every Road Trip challenge instead |
+| `tools/button_prompts.py` | Lists the front-end movies the game patches for PlayStation prompts and what changes in each; `mod OUT_DIR` writes them as a mod folder for testing |
+| `tools/make_release.ps1` | Assembles a release (launcher, build kit, mod tools, README, licences) and refuses game files or recompiled code in it |
+| `tools/make_icon.py` | Draws `launcher/launcher.ico` (needs Pillow) |
+| `tools/ghidra/` | `make_project.cmd` and its scripts `SetupXexImage.java`, `ImportSymbols.java` |

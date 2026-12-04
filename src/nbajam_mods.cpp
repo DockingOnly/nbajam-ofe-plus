@@ -390,7 +390,7 @@ std::string ModCredit(const ModInfo& mod) {
 
 std::string WindowTitle() {
   if (!g_active) {
-    return "NBA JAM: On Fire Edition";
+    return "NBA Jam OFE+";
   }
   std::string title = g_active->name;
   if (!g_active->version.empty()) {

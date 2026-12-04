@@ -6,7 +6,7 @@
 ; The game reads this file again whenever it changes.
 
 2026-12-03: Launcher
-- NBA JAM Launcher builds the game from your own copy in a few clicks: drop your package, Build game, Tip Off.
+- The NBA Jam OFE+ launcher builds the game from your own copy in a few clicks: drop your package, Build game, Tip Off.
 - Pick a mod from the launcher as well as from Settings > MODS.
 
 2026-12-03: PC features

@@ -6,7 +6,7 @@
     The release contains no game code or data, and no compiled game either: the launcher
     builds nbajam.exe on the player's PC from their own copy of the game. What ships:
 
-      NBA JAM Launcher.exe      the launcher (self-contained .NET 8)
+      NBA Jam OFE+ Launcher.exe the launcher (self-contained .NET 8)
       buildkit\kit.json         kit version and commit; the launcher offers a rebuild when it changes
       buildkit\source\          this repository's sources (CMakeLists.txt, src\, *.toml, patch notes)
       buildkit\sdk\             the installed, patched ReXGlue SDK, Release files only
@@ -164,7 +164,7 @@ $recomp = Get-Content (Join-Path $repo 'recomplauncher.json') -Raw | ConvertFrom
 $recomp.repo = $GitHubRepo
 $recomp | ConvertTo-Json -Depth 20 | Set-Content -Encoding utf8 (Join-Path $OutDir 'recomplauncher.json')
 Copy-Item -Recurse (Join-Path $repo 'dist\licenses') (Join-Path $OutDir 'licenses')
-Copy-Item (Join-Path $repo 'LICENSE') (Join-Path $OutDir 'licenses\nbajam-recomp.txt')
+Copy-Item (Join-Path $repo 'LICENSE') (Join-Path $OutDir 'licenses\nbajam-ofe-plus.txt')
 Copy-Tracked $modTools $OutDir | Out-Null
 New-Item -ItemType Directory -Force (Join-Path $OutDir 'mods') | Out-Null
 Set-Content (Join-Path $OutDir 'mods\README.txt') @'
@@ -189,7 +189,7 @@ $size = (Get-ChildItem -Recurse -File $OutDir | Measure-Object Length -Sum).Sum 
 Write-Host ("Release {0} ({1}) assembled in {2} ({3:N0} MB)" -f $Version, $commit, $OutDir, $size)
 
 if ($Zip) {
-    $zipPath = Join-Path (Split-Path $OutDir) "nbajam-$Version-win-x64.zip"
+    $zipPath = Join-Path (Split-Path $OutDir) "nbajam-ofe-plus-$Version-win-x64.zip"
     if (Test-Path $zipPath) { Remove-Item $zipPath }
     Compress-Archive -Path (Join-Path $OutDir '*') -DestinationPath $zipPath -CompressionLevel Optimal
     Write-Host ("Zipped to {0} ({1:N0} MB)" -f $zipPath, ((Get-Item $zipPath).Length / 1MB))

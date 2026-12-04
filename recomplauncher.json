@@ -1,12 +1,12 @@
 {
   "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
   "format": 1,
-  "name": "NBA JAM: On Fire Edition",
+  "name": "NBA Jam OFE+",
   "repo": "",
   "inputs": [
     {
       "id": "game",
-      "label": "Your copy of NBA JAM: On Fire Edition (Xbox Live Arcade, title ID 584111EC): the package file inside 584111EC\u0000D0000, or an unpacked copy with default.xex.",
+      "label": "Your copy of NBA JAM: On Fire Edition (Xbox Live Arcade, title ID 584111EC): the package file inside 584111EC\\000D0000, or an unpacked copy with default.xex.",
       "help": "The package's name is a long string of letters and digits, with no file type.",
       "formats": [
         {
@@ -25,7 +25,7 @@
   ],
   "prepare": {
     "program": [
-      "NBA JAM Launcher.exe"
+      "NBA Jam OFE+ Launcher.exe"
     ],
     "args": [
       "--prepare",
@@ -58,7 +58,7 @@
   },
   "start": {
     "program": [
-      "NBA JAM Launcher.exe"
+      "NBA Jam OFE+ Launcher.exe"
     ],
     "args": [
       "--play",

@@ -17,7 +17,7 @@ The release contains code from these projects. Their license texts are in
 | [toml++](https://github.com/marzer/tomlplusplus) | MIT | `rexruntime.dll`, `nbajam.exe` (settings and `mod.toml`) |
 | [SIMDe](https://github.com/simd-everywhere/simde) | MIT | `nbajam.exe` (through the recompiled code) |
 | [UTF8-CPP](https://github.com/nemtrif/utfcpp) | Boost Software License 1.0 | header-only, used by the ReXGlue runtime |
-| [3on3NHL-recomp](../3on3NHL-recomp) by Sage Grohs and DockingOnly (the launcher this one grew from, the kernel stub pattern, the guest logger, the 14 generic SDK patches) | MIT | `NBA JAM Launcher.exe`, `nbajam.exe` |
+| [3on3NHL-recomp](https://github.com/Wndwsqrrl/3on3NHL-recomp) by Sage Grohs and DockingOnly (the launcher this one grew from, the kernel stub pattern, the guest logger, the 14 generic SDK patches) | MIT | `NBA Jam OFE+ Launcher.exe`, `nbajam.exe` |
 
 The SDK patches in [`patches/rexglue`](patches/rexglue/README.md) build on 3on3NHL-recomp's;
 its patch `0004` ports the `resolve_downscale` shader from

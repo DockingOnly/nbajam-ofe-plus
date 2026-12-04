@@ -30,7 +30,7 @@ $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
 $A = [System.Windows.Automation.AutomationElement]
 $Release = (Resolve-Path $Release).Path
-$exe = Join-Path $Release 'NBA JAM Launcher.exe'
+$exe = Join-Path $Release 'NBA Jam OFE+ Launcher.exe'
 if (-not (Test-Path $exe)) { throw "$exe is missing" }
 
 function Step([string]$text) { Write-Host ("[{0:HH:mm:ss}] {1}" -f (Get-Date), $text) }

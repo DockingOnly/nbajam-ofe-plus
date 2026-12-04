@@ -1,159 +1,111 @@
-# NBA JAM: On Fire Edition Recomp
+<h1 align="center">NBA Jam OFE+</h1>
 
-A native Windows port of the 2011 Xbox Live Arcade game **NBA JAM: On Fire Edition**, made by
-statically recompiling its Xbox 360 executable to C++ with the
-[ReXGlue SDK](https://github.com/rexglue/rexglue-sdk). Plays the whole offline game; see [ROADMAP.md](ROADMAP.md).
+<p align="center">
+  <b>NBA JAM: On Fire Edition, running natively on Windows.</b><br>
+  The 2011 Xbox Live Arcade game, recompiled from its Xbox 360 code into a PC program,<br>
+  with the sharpness, smoothness and PC features it never had.
+</p>
 
-> **No game files are included.** You need your own copy of the XBLA package (title ID
-> `584111EC`, the version in [game.lock.toml](game.lock.toml)). This project is not affiliated
-> with Electronic Arts, the NBA or Microsoft.
+<p align="center">
+  <a href="https://github.com/DockingOnly/nbajam-ofe-plus/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/DockingOnly/nbajam-ofe-plus?style=for-the-badge&color=e8541c&label=download"></a>
+  <img alt="Windows 10 and 11, x64" src="https://img.shields.io/badge/windows-10%20%7C%2011%20x64-2e6bff?style=for-the-badge">
+  <a href="LICENSE"><img alt="MIT licence" src="https://img.shields.io/badge/license-MIT-444?style=for-the-badge"></a>
+</p>
 
-## Playing it
+<p align="center">
+  <img src="docs/images/match.jpg" alt="A 2-on-2 match" width="900">
+</p>
 
-Download a release, unzip it somewhere you can write to and run `NBA JAM Launcher.exe`. Drop
-your package (or the `584111EC` folder, or an unpacked copy) on it and click **Build game**: it
-checks the copy against [game.lock.toml](game.lock.toml), unpacks it, installs Microsoft's C++
-Build Tools if they're missing, recompiles the game and builds `nbajam.exe`, once, in 5–30
-minutes. Then **Tip Off**. The release's [README.txt](dist/README.txt) is the player's guide.
+> [!IMPORTANT]
+> **No game files are included.** You need your own copy of the Xbox Live Arcade game (title ID
+> `584111EC`). The launcher builds the PC version from it, on your PC. This is an unofficial fan
+> project, not affiliated with or endorsed by Electronic Arts, the NBA or Microsoft.
 
-## The launcher
+## What you get
 
-[launcher/](launcher) is a WPF app (.NET 8) that grew out of 3on3NHL-recomp's launcher and now has
-a look of its own: an arena at night, the ball on fire. It verifies the copy (title `584111EC`
-and the `default.xex` hash), unpacks it, finds or installs the build tools, runs ReXGlue's
-codegen and the compile from the release's `buildkit/`, installs `nbajam.exe` next to itself,
-and offers Play, a mod picker, video reset, rebuild and a problem report.
-`--prepare --game=<path>` and `--play` run it without a window (for RecompLauncher,
-[recomplauncher.json](recomplauncher.json)).
+| | |
+|---|---|
+| 🏀 **The whole offline game** | Play Now, Classic Campaign, Remix Tour and Road Trip, up to four players, with saves and unlocks that carry over |
+| 🔥 **Sharp** | Internal resolution up to 4K, up to 4x anti-aliasing, anisotropic filtering, widescreen or letterboxed |
+| ⏱️ **Smooth** | A locked 60 fps with even frame pacing (99% of frames within 2 ms of 16.7 ms), no shader stutter in play, and experimental frame rates up to 240 |
+| ⚙️ **Settings in the game** | A new VIDEO tab in the game's own Settings menu, beside Audio and Gameplay |
+| 🏆 **Achievements** | All 12 (200G), with toasts as they unlock and a list on F7 |
+| 🎮 **Any controller** | Xbox or PlayStation pads, up to four. PlayStation button prompts appear on their own with a DualShock or DualSense. Per-player remapping, the keyboard as player 1, Steam Input friendly |
+| 🧩 **Mods** | The community's PS3 mods (johnz1's 1990s, 2020s and Legends) convert and play, each with its own saves |
+| 🚀 **A launcher** | Checks your copy, builds the game, picks mods and saves a problem report for bug reports |
 
-- Build it: `dotnet build launcher -c Release` (needs the .NET 8 SDK or newer).
-- Its look: `launcher/App.xaml` (palette, fonts, buttons) and `launcher/MainWindow.xaml`.
-  `NBAJAM_LAUNCHER_SHOT=shot.png` saves the window as a picture and closes it;
-  `NBAJAM_LAUNCHER_SCREEN=mods`, `=build` or `=install` shows that screen or dialog first. The icon is drawn by
-  `python tools/make_icon.py`.
-- A release: `pwsh tools/make_release.ps1 -Zip` writes `out/release` and a zip: the launcher,
-  the build kit (this repository's sources and the patched SDK), the mod tools, the player's
-  README and the licences. It refuses to package game files (`.xex`, `.ast`, `.viv`, ...),
-  a built `nbajam.exe` or recompiled code, and refuses uncommitted changes (`-AllowDirty` to
-  test). It also checks the launcher's title ID and `default.xex` hash against
-  [game.lock.toml](game.lock.toml), and stamps the GitHub repository (`-GitHubRepo owner/name`, or the
-  `origin` remote's) into the launcher's update check and `recomplauncher.json`. Release notes go
-  in [docs/releases/](docs/releases). Third-party notices: [THIRD_PARTY.md](THIRD_PARTY.md).
-- Test a release: `pwsh tools/launcher_smoke.ps1 -Release <copy of out\release> -Game <package>`
-  drives the window through UI Automation (no mouse taken over): Build game, the Mods dialog,
-  TIP OFF, and checks that `nbajam.exe` starts and keeps running.
-  `NBAJAM_LAUNCHER_PRETEND_NO_TOOLS=1` makes the launcher act as if the Build Tools were missing,
-  for the setup card, the install dialog and `--prepare`'s refusal.
+<p align="center">
+  <img src="docs/images/main-menu.jpg" alt="The main menu, with patch notes in the JAMnet panel" height="250">
+  <img src="docs/images/launcher.png" alt="The NBA Jam OFE+ launcher" height="250">
+</p>
+
+## Get started
+
+1. **Download** the latest [release](https://github.com/DockingOnly/nbajam-ofe-plus/releases/latest)
+   and unzip it somewhere you can write to (not Program Files).
+2. **Run `NBA Jam OFE+ Launcher.exe`** and drop your game on it: the `584111EC` folder, the
+   package file inside it, or an unpacked copy.
+3. **Click Build game.** It takes 5–30 minutes, once. If Microsoft's free C++ Build Tools aren't
+   installed, the launcher installs them first.
+4. **Tip off.**
+
+You need Windows 10 or 11 (64-bit), a DirectX 12 graphics card, and about 15 GB free for the
+build tools and the build. The release's [README.txt](dist/README.txt) covers controls,
+settings, achievements and mods.
+
+## How it works
+
+Nothing emulates the game. Its PowerPC code is translated, function by function, into C++ by the
+[ReXGlue](https://github.com/rexglue/rexglue-sdk) static recompiler and compiled into a native
+Windows program. ReXGlue's runtime stands in for the Xbox 360's kernel and its Xenos GPU, on
+Direct3D 12.
+
+The recompiled code is EA's, so it can't be shared. Instead, a release carries the recompiler,
+this project's sources and the patched SDK, and the launcher does the rest on your PC:
+
+```mermaid
+flowchart LR
+    A["Your XBLA package"] --> B["Launcher<br>checks title + hash,<br>unpacks"]
+    B --> C["ReXGlue<br>PowerPC → C++"]
+    C --> D["Clang<br>compiles"]
+    D --> E["nbajam.exe 🔥"]
+```
+
+## Progress
+
+| | Milestone | |
+|---|---|---|
+| ✅ | Recompiles, builds and boots | The whole executable translated; every kernel and XAM call the game makes answered |
+| ✅ | Renders correctly | Every menu and a full match, as on the console |
+| ✅ | Audio, video, input | Music, commentary, the intro movie, four controllers |
+| ✅ | Fully playable | Every offline mode plays to its end; saves and unlocks persist |
+| ✅ | Sharp and smooth | 4K at 60 fps on an RTX 4070, a precise frame clock, no stutter in play |
+| ✅ | PC features | In-game video settings, achievements, prompts, remapping, mods |
+| ✅ | Release | The launcher builds the game from your own copy in a few clicks |
+| ⏳ | Above 60 fps | Plays at 120 and more; the arena behind the post-match screens still goes black |
+| 💭 | Online play | Optional: the game's servers are gone, so it would need a server of our own |
+
+The full story, with the findings behind each step, is in the [roadmap](ROADMAP.md).
 
 ## Building from source
 
-Windows 10/11 x64, Visual Studio 2022 or newer (Build Tools are enough) with its Clang, CMake,
-Ninja and Python 3.
+For developers: [docs/DEVELOPING.md](docs/DEVELOPING.md) covers building the game and the
+launcher, scripted controller input for tests, reading the game in Ghidra, and the tools in
+[`tools/`](tools). Mod makers: [mods/README.md](mods/README.md).
 
-1. Build and install the ReXGlue SDK v0.10.0 with the patches from 3on3NHL-recomp
-   (`patches/rexglue`), as in that project's `BUILDING.md`, plus this project's
-   [patches/rexglue](patches/rexglue/README.md).
-2. Extract your package into `game/extracted/`:
-   `python tools/stfs_extract.py <package> -o game/extracted`
-3. Check it is the locked version: `python tools/xex_info.py game/extracted/default.xex`
-   and compare the hashes with `game.lock.toml`.
-4. Build: `build.cmd` (Release; `build.cmd win-amd64-debug` for a debug build). The first build
-   runs the recompiler (about 30 s, 166 MB of C++ into `generated/default/`) and then compiles it.
-   For crashes, `build.cmd win-amd64-relwithdebinfo` is the same `-O2` code with a PDB: in
-   WinDbg the recompiled functions have their names (`bp nbajam!sub_829B90A0`) and
-   `dx ((PPCContext*)@rcx)->lr` gives the guest return address.
-5. Run `out\build\win-amd64-release\nbajam.exe`. It finds `game/extracted` on its own; saves go
-   to `Documents\nbajam`, logs to `logs\` next to the exe. `--guest_log=true` adds the game's
-   own messages. `--video_mode_width=1024 --video_mode_height=768` plays it in 4:3.
-   **Video settings** are in the game: Help and Options > Settings > VIDEO (quality preset,
-   fullscreen, vsync, letterbox, texture filtering, and on restart resolution, anti-aliasing and
-   frame rate). Changes go into `nbajam.toml` next to the exe; a start that doesn't reach the
-   main menu after a restart setting changed puts the old values back, and holding Shift (or
-   LB + RB) while the game starts puts all of them back to their defaults. In the repo layout a
-   rebuild copies the repo's `nbajam.toml` over the exe's, which undoes changes made in the menu.
-   **Mods** are chosen in the same screen's MODS tab (shown when `mods/` holds any), on restart;
-   see [mods/README.md](mods/README.md).
-   `remap_pad1` .. `remap_pad4` in `nbajam.toml` remap a controller's buttons
-   (`remap_pad1 = "a=b, b=a"`); it works on the game's XInput reads, so Steam Input still works
-   on top.
-   `--skip_intro=true` (or `skip_intro = true` in `nbajam.toml`) skips the EA movie and the
-   legal and logo screens: the title is up in about 3 s.
-   `--button_prompts=playstation` (or `xbox`; `auto`, the default, picks PlayStation when a
-   PlayStation controller is connected as the game starts) shows PlayStation buttons in the
-   menus, help bars and tutorials.
-   `--gpu_hitch_log_ms=40` logs every frame over 40 ms and what it did
-   (`tests\input\two_short_matches.txt` plays two short matches for it).
-   F3 shows the game's frame rate; `--frame_pacing_log=true` logs how evenly frames come.
-   `--frame_rate=120` (or any rate from 20 to 240, 0 for the display's) runs the game above 60 fps
-   at its normal speed (experimental: above 60 the arena behind the post-match screens goes
-   black); `--display_frame_sync=true` starts frames on the
-   display's refresh when the frame rate divides it, for even frames on a fixed refresh display.
+## Credits
 
-## Scripted input (testing)
-
-Up to four controllers can be driven by text commands instead of a person, with no need for
-the game window to have focus. The commands (`press a`, `hold rb`, `stick left 1 0`,
-`trigger right 1`, `wait 500`, `waitscreen mainmenu`, `player 2`, `unplug`,
-`repeat 3 press down`, `log …`) are listed in
-[src/nbajam_input_script.h](src/nbajam_input_script.h).
-
-- At boot: `nbajam.exe --input_script=tests\input\jam_now_setup.txt` runs a file. That one
-  goes from launch to the start of a JAM NOW match; `tests\input\to_main_menu.txt` stops at
-  the main menu and `tests\input\four_players.txt` sets up a match for four players.
-- Scripts wait for the game's own screens rather than fixed times: `waitscreen mainmenu`, or
-  `until menus/mainmenu press start a` to repeat a command until a screen shows. The log names
-  each screen as it comes up (`screen: GameSetup/SideSelect (10)`).
-- Live: start with `--input_inbox=true`, then send commands as you go:
-  `tools\input.ps1 "press a" "wait 2000"` or `tools\input.ps1 -File <script>`.
-
-A scripted controller only appears once a command uses it, so normal play is unchanged.
-
-## Reading the game (Ghidra)
-
-```
-tools\xex_dump\build.cmd
-tools\xex_dump\xex_dump.exe game\extracted\default.xex out\default.pe
-python tools\make_symbols.py
-tools\ghidra\make_project.cmd
-```
-
-This makes `out\ghidra\nbajam.gpr` (Ghidra 12.1.4, stock): the decrypted image split into its
-sections, every function the recompiler knows, and the import thunks named. Run
-`make_symbols.py` after a codegen so the list matches.
-
-Claude Code can read that project too, through a
-[pyghidra-mcp](https://github.com/clearbluejar/pyghidra-mcp) server on `127.0.0.1:8733` (the
-`ghidra` MCP server, set up on the maintainer's machine, not in this repo). It holds the project
-open, so stop it before you open `nbajam.gpr` in Ghidra or run `make_project.cmd` again.
-The plugins this repo uses (clangd and Pyright language servers, Context7) are enabled in
-`.claude/settings.json`.
-
-## Tools
-
-| Tool | What it does |
-|---|---|
-| `tools/stfs_extract.py` | Lists or extracts an Xbox 360 STFS package (LIVE / PIRS / CON) |
-| `tools/xex_info.py` | Prints an XEX2's headers: addresses, format, XDK libraries, imports |
-| `tools/xex_dump/` | Writes the decrypted, decompressed memory image of an XEX (`out/default.pe`), using ReXGlue's own AES and LZX |
-| `tools/ppc_dis.py` | Disassembles `out/default.pe` at an address, with the `.pdata` function around it; `--xref` lists code that builds an address (needs `capstone`) |
-| `tools/find_missed_funcs.py` | Finds functions the recompiler merged into others (code pointers in data or built in code that land mid-function), as TOML for `nbajam_functions.toml`; `--check` re-sizes the listed ones |
-| `tools/import_audit.py` | Lists the game's imports and whether the ReXGlue runtime implements, stubs or lacks each (`--md` for a table) |
-| `tools/make_symbols.py` | Writes `out/symbols.txt`: recompiled function starts and named import thunks |
-| `tools/input.ps1` | Sends scripted controller input to a game started with `--input_inbox=true` and waits until it has run (see below) |
-| `tools/screen_capture.ps1` | Captures the game's window (only it, even when covered) to PNGs every N ms, optionally launching the game first (for the boot movie and other quick screens); half size unless `-FullSize` |
-| `tools/bench.ps1` | Plays a scripted 75-second JAM NOW match (`tests/input/bench_match.txt`) with any flags and prints its `[perf]` lines and CPU load, for comparing settings or builds; `-Shots` also captures the window |
-| `tools/audio_meter.ps1` | Prints the peak level and clipped samples per 200 ms of the game's own audio (`-Game`, process loopback) or of everything the PC plays; `-Wav` saves it |
-| `tools/bgfa.py` | Lists, extracts, checks and rebuilds the game's `.ast` archives (`rebuild ARCHIVE DIR -o OUT` puts changed entries back, compressed as before) |
-| `tools/xenos_tex.py` | Xbox 360 textures (XPR2): `export` to PNG, `import` a PNG back laid out like the original (DXT1/3/5 or ARGB8, mips made), `info`; also converts PS3 textures for `mod_import.py`. How to change a texture: [mods/README.md](mods/README.md) |
-| `tools/mod_import.py` | Converts a PS3 mod (installed with RPCS3) into a mod folder for this version |
-| `tools/make_test_mod.py` | Makes a throwaway mod that changes what JAM NOW plays, from your extracted game: settings (`--onfire`: on fire after one basket; `--set GameClock_TimeLimit=2`) or another mode (`--mode fgm_rx_2v2`); `--roadtrip` changes every Road Trip challenge instead |
-| `tools/button_prompts.py` | Lists the front-end movies the game patches for PlayStation prompts and what changes in each; `mod OUT_DIR` writes them as a mod folder for testing |
-| `tools/make_release.ps1` | Assembles a release (launcher, build kit, mod tools, README, licences) and refuses game files or recompiled code in it |
-| `tools/make_icon.py` | Draws `launcher/launcher.ico` (needs Pillow) |
-| `tools/ghidra/` | `make_project.cmd` and its scripts `SetupXexImage.java`, `ImportSymbols.java` |
+- [ReXGlue SDK](https://github.com/rexglue/rexglue-sdk), the recompiler and runtime, which
+  builds on [Xenia](https://xenia.jp)
+- [3on3NHL-recomp](https://github.com/Wndwsqrrl/3on3NHL-recomp), our sister port, where the
+  launcher and most SDK patches started
+- [openjam](https://github.com/gtteancum/openjam), whose findings on the PS3 mod formats showed
+  the way for mod support
+- johnz1, for the 1990s, 2020s and Legends mods
 
 ## License
 
-This project's own code is MIT ([LICENSE](LICENSE)); third-party code is listed in
-[THIRD_PARTY.md](THIRD_PARTY.md). NBA JAM: On Fire Edition belongs to Electronic Arts and none of
-it is in this repository.
+This project's own code is [MIT](LICENSE); third-party code and its licences are listed in
+[THIRD_PARTY.md](THIRD_PARTY.md). NBA JAM: On Fire Edition and its assets belong to Electronic
+Arts; NBA and team names and logos are trademarks of NBA Properties, Inc. No game code or data is
+in this repository or its releases.

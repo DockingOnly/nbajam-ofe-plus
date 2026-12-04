@@ -58,7 +58,7 @@ static class Project
         try
         {
             using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(6) };
-            http.DefaultRequestHeaders.UserAgent.ParseAdd("nbajam-launcher");
+            http.DefaultRequestHeaders.UserAgent.ParseAdd("nbajam-ofe-plus-launcher");
             http.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
             using var doc = JsonDocument.Parse(await http.GetStringAsync(LatestReleaseApi));
             string tag = doc.RootElement.GetProperty("tag_name").GetString() ?? "";

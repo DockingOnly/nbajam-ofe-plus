@@ -1,7 +1,7 @@
 # ReXGlue patches
 
 This port builds against the same patched ReXGlue v0.10.0 SDK as
-[3on3NHL-recomp](../../../3on3NHL-recomp/patches/rexglue): apply that project's patches
+[3on3NHL-recomp](https://github.com/Wndwsqrrl/3on3NHL-recomp/tree/main/patches/rexglue): apply that project's patches
 (`0001`–`0015`) first, then the ones here. They are numbered to follow on from NHL's.
 
 ```

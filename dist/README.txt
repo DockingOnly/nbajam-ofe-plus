@@ -1,10 +1,10 @@
-NBA JAM: On Fire Edition - PC port
-==================================
+NBA Jam OFE+
+============
 
-A native PC port of NBA JAM: On Fire Edition (Xbox 360, Xbox Live Arcade, 2011). It
-contains no game code or data: you need your own copy of the game's Xbox Live Arcade
-package. The launcher builds the PC version from your copy, on your PC. Nothing is
-uploaded.
+NBA Jam OFE+ is a native PC port of NBA JAM: On Fire Edition (Xbox 360, Xbox Live
+Arcade, 2011). It contains no game code or data: you need your own copy of the
+game's Xbox Live Arcade package. The launcher builds the PC version from your copy,
+on your PC. Nothing is uploaded.
 
 This release plays the whole offline game: Play Now, Classic Campaign, Remix Tour and
 Road Trip, for up to four players, with video settings in the game, achievements,
@@ -21,7 +21,7 @@ Setup
    Tip: before unzipping, right-click the downloaded zip, choose Properties, tick
    "Unblock" and click OK. Then Windows SmartScreen doesn't warn about the launcher.
    (Otherwise click "More info", then "Run anyway": the launcher isn't code-signed.)
-2. Run "NBA JAM Launcher.exe".
+2. Run "NBA Jam OFE+ Launcher.exe".
 3. Drop your game onto the launcher window, or use "Browse for file" / "Choose
    folder". Any of these works:
      - the whole "584111EC" folder,
