@@ -70,8 +70,30 @@ What can be replaced:
 - The game reads the mod when it starts, so restart it after changing a mod.
 
 Files are replaced whole: an `.ast` archive in a mod must be a complete archive for this build.
-`tools/bgfa.py` lists, extracts and checks archives; `tools/xenos_tex.py` converts textures (see
-[docs/MODS.md](../docs/MODS.md)).
+
+### Changing a texture
+
+From the repository folder, with Python 3 (nothing else to install). For example the main menu's
+tip banner, the only texture of `fe/bounce/screens/menus/mainmenu.ast`:
+
+```
+python tools/bgfa.py extract game/extracted/data/xenon/fe/bounce/screens/menus/mainmenu.ast -o work
+python tools/xenos_tex.py export work/id_00000007.xpr
+```
+
+Edit `work/id_00000007.png` in any image editor (keep its size, save as an 8-bit PNG), then:
+
+```
+python tools/xenos_tex.py import work/id_00000007.png --like work/id_00000007.xpr -o work/id_00000007.xpr
+python tools/bgfa.py rebuild game/extracted/data/xenon/fe/bounce/screens/menus/mainmenu.ast work -o mods/my-mod/data/xenon/fe/bounce/screens/menus/mainmenu.ast
+```
+
+`import` keeps the original's format, mip count and settings (`--format argb8` stores it
+uncompressed, `--resize` scales a PNG of another size); `rebuild` takes the archive and puts in
+the entries the folder has changed, so the folder may hold only those. In-game archives
+(`data/xenon/bigs/*.ast`) name their textures (`work/CITYSCAPE_DIF.xpr`); front-end ones
+number them. `python tools/bgfa.py list ARCHIVE` shows what an archive holds. Converting textures
+takes a few seconds for big ones: the tools are plain Python.
 
 Mods are never part of this repository: only this README is. Everything else in this folder is
 ignored by git.

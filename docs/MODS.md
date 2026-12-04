@@ -149,7 +149,7 @@ Checked in game (1990s): title, menus and loading screens are the mod's, team se
 teams, logos, rosters and heads (Olajuwon and Drexler, Jordan and Pippen), and a Rockets-Bulls
 match plays in its arena, uniforms and court.
 
-### 3. Loose texture replacement · M
+### 3. Loose texture replacement · M · later
 
 For making mods without rebuilding archives: `mods/<id>/textures/<name>.dds` replaces the texture
 of that name when the game loads it.
@@ -160,11 +160,13 @@ of that name when the game loads it.
   both out in the disassembly.
 - Watch for the COFF rule found in M3: callers in the same generated file as the function skip
   the override. If that bites, use the codegen's mid-function hooks instead.
-- `tools/bgfa.py export` writes `.dds` from the base game for people to edit.
+- Until then (2026-12-03): `tools/xenos_tex.py export` / `import` and `tools/bgfa.py rebuild`
+  change a texture inside an archive (steps in [mods/README.md](../mods/README.md)). This step
+  moved to the roadmap's Later list.
 
 **Done when:** a `.dds` dropped into a mod's `textures/` shows in game without touching an archive.
 
-### 4. Stand-in art · S
+### 4. Stand-in art · S · later
 
 Only if imported mods turn out to miss art the base game has (openjam saw crashes from that):
 where the game's resource lookup fails (`sub_823678B4` in openjam's notes), fall back to the

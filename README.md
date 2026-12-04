@@ -106,6 +106,9 @@ The plugins this repo uses (clangd and Pyright language servers, Context7) are e
 | `tools/screen_capture.ps1` | Captures the game's window (only it, even when covered) to PNGs every N ms, optionally launching the game first (for the boot movie and other quick screens); half size unless `-FullSize` |
 | `tools/bench.ps1` | Plays a scripted 75-second JAM NOW match (`tests/input/bench_match.txt`) with any flags and prints its `[perf]` lines and CPU load, for comparing settings or builds; `-Shots` also captures the window |
 | `tools/audio_meter.ps1` | Prints the peak level and clipped samples per 200 ms of the game's own audio (`-Game`, process loopback) or of everything the PC plays; `-Wav` saves it |
+| `tools/bgfa.py` | Lists, extracts, checks and rebuilds the game's `.ast` archives (`rebuild ARCHIVE DIR -o OUT` puts changed entries back, compressed as before) |
+| `tools/xenos_tex.py` | Xbox 360 textures (XPR2): `export` to PNG, `import` a PNG back laid out like the original (DXT1/3/5 or ARGB8, mips made), `info`; also converts PS3 textures for `mod_import.py`. How to change a texture: [mods/README.md](mods/README.md) |
+| `tools/mod_import.py` | Converts a PS3 mod (installed with RPCS3) into a mod folder for this version |
 | `tools/make_test_mod.py` | Makes a throwaway mod that changes what JAM NOW plays, from your extracted game: settings (`--onfire`: on fire after one basket; `--set GameClock_TimeLimit=2`) or another mode (`--mode fgm_rx_2v2`); `--roadtrip` changes every Road Trip challenge instead |
 | `tools/button_prompts.py` | Lists the front-end movies the game patches for PlayStation prompts and what changes in each; `mod OUT_DIR` writes them as a mod folder for testing |
 | `tools/ghidra/` | `make_project.cmd` and its scripts `SetupXexImage.java`, `ImportSymbols.java` |

@@ -26,6 +26,12 @@ archive hash differs between platforms.
     python tools/bgfa.py list ARCHIVE
     python tools/bgfa.py extract ARCHIVE -o DIR
     python tools/bgfa.py check ARCHIVE...      rebuild in memory and compare with the original
+    python tools/bgfa.py rebuild ARCHIVE DIR -o OUT
+                                               ARCHIVE with the entries DIR has changed: DIR is
+                                               a folder from `extract` (only the files changed
+                                               need to be there), each compressed as before
+
+For a mod, put OUT at the archive's own path inside the mod folder (mods/README.md).
 """
 import argparse
 import os
@@ -268,10 +274,49 @@ def cmd_extract(args):
     os.makedirs(args.out, exist_ok=True)
     for e in a.entries:
         data = e.data
-        name = e.key.replace("#", "id_") + ext_for(data)
+        name = entry_file_name(e, data)
         with open(os.path.join(args.out, name), "wb") as f:
             f.write(data)
     print("extracted %d entries to %s" % (len(a.entries), args.out))
+
+
+def entry_file_name(e, data):
+    return e.key.replace("#", "id_") + ext_for(data)
+
+
+def cmd_rebuild(args):
+    a = Archive.load(args.archive)
+    by_stem = {}
+    for e in a.entries:
+        by_stem[e.key.replace("#", "id_").lower()] = e
+    changed = same = 0
+    unknown = []
+    for name in sorted(os.listdir(args.dir)):
+        path = os.path.join(args.dir, name)
+        if not os.path.isfile(path):
+            continue
+        e = by_stem.get(os.path.splitext(name)[0].lower())
+        if e is None:
+            unknown.append(name)
+            continue
+        with open(path, "rb") as f:
+            data = f.read()
+        if data == e.data:
+            same += 1
+            continue
+        if args.verbose:
+            print("replace %s (%d -> %d bytes)" % (e.key, len(e.data), len(data)))
+        e.set_data(data)
+        changed += 1
+    for name in unknown:
+        print("warning: %s isn't an entry of %s (names are as `extract` writes them); skipped"
+              % (name, os.path.basename(args.archive)))
+    size = a.save(args.out)
+    # Read it back: every entry must come out as it went in.
+    b = Archive.load(args.out)
+    assert [(e.key, e.data) for e in b.entries] == [(e.key, e.data) for e in a.entries]
+    print("%s: %d entries replaced, %d unchanged, %d bytes" % (args.out, changed, same, size))
+    return 1 if unknown and args.strict else 0
 
 
 def cmd_check(args):
@@ -297,6 +342,11 @@ def main():
     p = sub.add_parser("list"); p.add_argument("archive"); p.set_defaults(fn=cmd_list)
     p = sub.add_parser("extract"); p.add_argument("archive"); p.add_argument("-o", "--out", required=True)
     p.set_defaults(fn=cmd_extract)
+    p = sub.add_parser("rebuild"); p.add_argument("archive"); p.add_argument("dir")
+    p.add_argument("-o", "--out", required=True)
+    p.add_argument("-v", "--verbose", action="store_true")
+    p.add_argument("--strict", action="store_true", help="fail when DIR has files that aren't entries")
+    p.set_defaults(fn=cmd_rebuild)
     p = sub.add_parser("check"); p.add_argument("archives", nargs="+"); p.add_argument("-v", "--verbose", action="store_true")
     p.set_defaults(fn=cmd_check)
     args = ap.parse_args()

@@ -14,9 +14,30 @@ re-laying out the same blocks. For a texture the mod didn't change, the result i
 to the 360 game's own file; tools/mod_import.py uses that to keep the base game's copy.
 
     python tools/xenos_tex.py info FILE        describe an XPR2, GTF or DDS texture
+    python tools/xenos_tex.py export TEX... [-o DIR]
+                                               an XPR2 (or GTF, DDS) texture as a PNG beside it,
+                                               or in DIR (the base level, at its real size)
+    python tools/xenos_tex.py import PNG --like ORIGINAL.xpr -o OUT.xpr [--format F]
+                                               a PNG back to an XPR2 laid out like ORIGINAL:
+                                               the same format (or dxt1/dxt3/dxt5/argb8), mip
+                                               count, name and sampler bits; mips are made by
+                                               halving. The PNG must be ORIGINAL's size unless
+                                               --resize is given
+
+Together with tools/bgfa.py (extract, then rebuild) this changes a texture inside an archive:
+
+    python tools/bgfa.py extract ARCHIVE -o x
+    python tools/xenos_tex.py export x/NAME.xpr          edit x/NAME.png
+    python tools/xenos_tex.py import x/NAME.png --like x/NAME.xpr -o x/NAME.xpr
+    python tools/bgfa.py rebuild ARCHIVE x -o mods/<id>/<the archive's path>
+
+DXT compression here is a plain, quick encoder: fine for art, a little softer than EA's.
 """
+import argparse
+import os
 import struct
 import sys
+import zlib
 
 # Our format names -> (Xenos format, block size in texels, bytes per block, endian, swizzle)
 #   endian: 1 = 8in16 (DXT), 2 = 8in32 (8888)
@@ -489,6 +510,227 @@ def build_xpr2(tex, like=None, name=b"", fe_style=False):
     return out
 
 
+# ---------------------------------------------------------------- PNG
+
+def write_png(path, rgba, width, height):
+    """8-bit RGBA PNG, standard library only."""
+    row = width * 4
+    raw = b"".join(b"\0" + bytes(rgba[y * row:(y + 1) * row]) for y in range(height))
+
+    def chunk(tag, body):
+        return (struct.pack(">I", len(body)) + tag + body +
+                struct.pack(">I", zlib.crc32(tag + body) & 0xFFFFFFFF))
+    with open(path, "wb") as f:
+        f.write(b"\x89PNG\r\n\x1a\n" +
+                chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 6, 0, 0, 0)) +
+                chunk(b"IDAT", zlib.compress(raw, 6)) + chunk(b"IEND", b""))
+
+
+def read_png(path):
+    """(RGBA bytes, width, height) of an 8-bit, non-interlaced PNG of any colour type."""
+    with open(path, "rb") as f:
+        d = f.read()
+    if d[:8] != b"\x89PNG\r\n\x1a\n":
+        raise ValueError("%s isn't a PNG" % path)
+    pos, idat, plte, trns, ihdr = 8, [], b"", b"", None
+    while pos + 8 <= len(d):
+        n, tag = struct.unpack_from(">I4s", d, pos)
+        body = d[pos + 8:pos + 8 + n]
+        pos += 12 + n
+        if tag == b"IHDR":
+            ihdr = struct.unpack(">IIBBBBB", body)
+        elif tag == b"PLTE":
+            plte = body
+        elif tag == b"tRNS":
+            trns = body
+        elif tag == b"IDAT":
+            idat.append(body)
+        elif tag == b"IEND":
+            break
+    w, h, depth, ctype, _comp, _filt, interlace = ihdr
+    if depth != 8 or interlace or ctype not in (0, 2, 3, 4, 6):
+        raise ValueError("%s: only 8-bit, non-interlaced PNGs (save it as 8-bit RGBA)" % path)
+    ch = {0: 1, 2: 3, 3: 1, 4: 2, 6: 4}[ctype]
+    raw = zlib.decompress(b"".join(idat))
+    stride = w * ch
+    pix = bytearray(h * stride)
+    prev = bytearray(stride)
+    p = 0
+    for y in range(h):
+        ft = raw[p]
+        line = bytearray(raw[p + 1:p + 1 + stride])
+        p += 1 + stride
+        if ft == 1:
+            for i in range(ch, stride):
+                line[i] = (line[i] + line[i - ch]) & 255
+        elif ft == 2:
+            line = bytearray((a + b) & 255 for a, b in zip(line, prev))
+        elif ft == 3:
+            for i in range(stride):
+                left = line[i - ch] if i >= ch else 0
+                line[i] = (line[i] + ((left + prev[i]) >> 1)) & 255
+        elif ft == 4:
+            for i in range(stride):
+                a = line[i - ch] if i >= ch else 0
+                b = prev[i]
+                c = prev[i - ch] if i >= ch else 0
+                pa, pb, pc = abs(b - c), abs(a - c), abs(a + b - 2 * c)
+                line[i] = (line[i] + (a if pa <= pb and pa <= pc else b if pb <= pc else c)) & 255
+        pix[y * stride:(y + 1) * stride] = line
+        prev = line
+    if ctype == 6:
+        return bytes(pix), w, h
+    out = bytearray(w * h * 4)
+    out[3::4] = b"\xff" * (w * h)
+    if ctype == 2:
+        out[0::4], out[1::4], out[2::4] = pix[0::3], pix[1::3], pix[2::3]
+    elif ctype == 0:
+        out[0::4] = out[1::4] = out[2::4] = pix
+    elif ctype == 4:
+        out[0::4] = out[1::4] = out[2::4] = pix[0::2]
+        out[3::4] = pix[1::2]
+    else:
+        for i, v in enumerate(pix):
+            out[i * 4:i * 4 + 3] = plte[v * 3:v * 3 + 3]
+            if v < len(trns):
+                out[i * 4 + 3] = trns[v]
+    return bytes(out), w, h
+
+
+# ---------------------------------------------------------------- encoding
+
+def half(rgba, w, h):
+    """The next mip level: each pixel the average of up to 2x2 (box filter)."""
+    nw, nh = max(1, w // 2), max(1, h // 2)
+    out = bytearray(nw * nh * 4)
+    for y in range(nh):
+        y0, y1 = min(2 * y, h - 1), min(2 * y + 1, h - 1)
+        for x in range(nw):
+            x0, x1 = min(2 * x, w - 1), min(2 * x + 1, w - 1)
+            a, b = (y0 * w + x0) * 4, (y0 * w + x1) * 4
+            c, d = (y1 * w + x0) * 4, (y1 * w + x1) * 4
+            o = (y * nw + x) * 4
+            for k in range(4):
+                out[o + k] = (rgba[a + k] + rgba[b + k] + rgba[c + k] + rgba[d + k] + 2) >> 2
+    return bytes(out), nw, nh
+
+
+def _q565(r, g, b):
+    return ((r * 31 + 127) // 255) << 11 | ((g * 63 + 127) // 255) << 5 | ((b * 31 + 127) // 255)
+
+
+def _encode_color(px, dxt1):
+    """One BC1 colour block (8 bytes, little-endian) for 16 (r, g, b, a) pixels."""
+    punch = dxt1 and any(p[3] < 128 for p in px)
+    solid = [p for p in px if not punch or p[3] >= 128]
+    if not solid:
+        return struct.pack("<HHI", 0, 0xFFFF, 0xFFFFFFFF)
+    n = len(solid)
+    mean = [sum(p[k] for p in solid) / n for k in range(3)]
+    # Principal axis by a few power iterations on the covariance.
+    cov = [[sum((p[i] - mean[i]) * (p[j] - mean[j]) for p in solid) for j in range(3)]
+           for i in range(3)]
+    axis = [1.0, 1.0, 1.0]
+    for _ in range(6):
+        v = [sum(cov[i][j] * axis[j] for j in range(3)) for i in range(3)]
+        m = max(abs(x) for x in v)
+        if m < 1e-9:
+            break
+        axis = [x / m for x in v]
+    proj = [sum((p[k] - mean[k]) * axis[k] for k in range(3)) for p in solid]
+    lo, hi = solid[proj.index(min(proj))], solid[proj.index(max(proj))]
+    # Inset the ends a little, as most encoders do, to spend the range on the bulk of the block.
+    inset = [(hi[k] - lo[k]) / 16 for k in range(3)]
+    hi = [min(255, max(0, round(hi[k] - inset[k]))) for k in range(3)]
+    lo = [min(255, max(0, round(lo[k] + inset[k]))) for k in range(3)]
+    c0, c1 = _q565(*hi), _q565(*lo)
+    if punch:
+        c0, c1 = min(c0, c1), max(c0, c1)       # c0 <= c1: three colours and transparent
+    elif c0 < c1:
+        c0, c1 = c1, c0
+    p0, p1 = _rgb565(c0), _rgb565(c1)
+    if c0 > c1:
+        pal = [p0, p1, tuple((2 * a + b) // 3 for a, b in zip(p0, p1)),
+               tuple((a + 2 * b) // 3 for a, b in zip(p0, p1))]
+    elif punch:
+        pal = [p0, p1, tuple((a + b) // 2 for a, b in zip(p0, p1))]
+    else:
+        pal = [p0]                              # c0 == c1: one colour
+    idx = 0
+    for i, p in enumerate(px):
+        if punch and p[3] < 128:
+            k = 3
+        else:
+            k = min(range(len(pal)), key=lambda j: (p[0] - pal[j][0]) ** 2 +
+                    (p[1] - pal[j][1]) ** 2 + (p[2] - pal[j][2]) ** 2)
+        idx |= k << (2 * i)
+    return struct.pack("<HHI", c0, c1, idx)
+
+
+def _encode_alpha5(px):
+    al = [p[3] for p in px]
+    a0, a1 = max(al), min(al)
+    if a0 == a1:
+        return bytes((a0, a1)) + bytes(6)
+    pal = [a0, a1] + [((6 - i) * a0 + (1 + i) * a1) // 7 for i in range(6)]
+    bits = 0
+    for i, a in enumerate(al):
+        bits |= min(range(8), key=lambda j: abs(a - pal[j])) << (3 * i)
+    return bytes((a0, a1)) + bits.to_bytes(6, "little")
+
+
+def encode_level(fmt, rgba, w, h):
+    """One mip level's blocks, row-major, canonical byte order."""
+    if fmt == "argb8":
+        out = bytearray(len(rgba))
+        out[0::4], out[1::4], out[2::4], out[3::4] = rgba[2::4], rgba[1::4], rgba[0::4], rgba[3::4]
+        return bytes(out)
+    wb, hb = (w + 3) // 4, (h + 3) // 4
+    out = bytearray()
+    for by in range(hb):
+        for bx in range(wb):
+            px = []
+            for i in range(16):
+                x, y = min(bx * 4 + i % 4, w - 1), min(by * 4 + i // 4, h - 1)
+                o = (y * w + x) * 4
+                px.append(tuple(rgba[o:o + 4]))
+            if fmt == "dxt1":
+                out += _encode_color(px, True)
+            elif fmt == "dxt5":
+                out += _encode_alpha5(px) + _encode_color(px, False)
+            else:
+                a = 0
+                for i, p in enumerate(px):
+                    a |= ((p[3] * 15 + 127) // 255) << (4 * i)
+                out += a.to_bytes(8, "little") + _encode_color(px, False)
+    return bytes(out)
+
+
+def encode(fmt, rgba, w, h, levels):
+    """A Texture of `levels` mip levels from RGBA pixels."""
+    out = []
+    for level in range(levels):
+        if level:
+            rgba, w, h = half(rgba, w, h)
+        out.append(encode_level(fmt, rgba, w, h))
+    return out
+
+
+def read_any(data):
+    return read_xpr2(data) if data[:4] == b"XPR2" else read_ps3(data)
+
+
+def resize(rgba, w, h, nw, nh):
+    """Nearest-neighbour resize (only for --resize)."""
+    out = bytearray(nw * nh * 4)
+    for y in range(nh):
+        sy = y * h // nh
+        for x in range(nw):
+            o = (sy * w + x * w // nw) * 4
+            out[(y * nw + x) * 4:(y * nw + x) * 4 + 4] = rgba[o:o + 4]
+    return bytes(out)
+
+
 def describe(data):
     if data[:4] == b"XPR2":
         x = Xpr2(data)
@@ -502,13 +744,72 @@ def describe(data):
                                       t.height, len(t.levels))
 
 
-def main():
-    if len(sys.argv) != 3 or sys.argv[1] != "info":
-        print(__doc__)
-        return 2
-    with open(sys.argv[2], "rb") as f:
-        print(describe(f.read()))
+def cmd_info(args):
+    for path in args.files:
+        with open(path, "rb") as f:
+            print("%s: %s" % (path, describe(f.read())))
     return 0
+
+
+def cmd_export(args):
+    bad = 0
+    for path in args.files:
+        with open(path, "rb") as f:
+            data = f.read()
+        try:
+            tex = read_any(data)
+        except ValueError as ex:
+            print("skip %s: %s" % (path, ex))
+            bad += 1
+            continue
+        rgba, pw, _ph = decode_rgba(tex)
+        w, h = tex.width, tex.height
+        if (w, h) != (pw, _ph):
+            rgba = b"".join(rgba[y * pw * 4:y * pw * 4 + w * 4] for y in range(h))
+        name = os.path.splitext(os.path.basename(path))[0] + ".png"
+        out = os.path.join(args.out or os.path.dirname(os.path.abspath(path)), name)
+        os.makedirs(os.path.dirname(out), exist_ok=True)
+        write_png(out, rgba, w, h)
+        print("%s: %s %dx%d -> %s" % (path, tex.fmt, w, h, out))
+    return 1 if bad else 0
+
+
+def cmd_import(args):
+    with open(args.like, "rb") as f:
+        like = Xpr2(f.read())
+    rgba, w, h = read_png(args.png)
+    if (w, h) != (like.width, like.height):
+        if not args.resize:
+            raise SystemExit("%s is %dx%d but %s is %dx%d (--resize to scale it)" % (
+                args.png, w, h, args.like, like.width, like.height))
+        rgba, w, h = resize(rgba, w, h, like.width, like.height), like.width, like.height
+    fmt = args.format or like.fmt
+    if fmt not in XENOS:
+        raise SystemExit("%s's format 0x%x isn't one we write; pick --format" % (
+            args.like, like.xformat))
+    tex = Texture(fmt, w, h, encode(fmt, rgba, w, h, like.max_level + 1))
+    data = build_xpr2(tex, like=like)
+    with open(args.out, "wb") as f:
+        f.write(data)
+    print("%s: %s %dx%d, %d levels, %d bytes" % (args.out, fmt, w, h, len(tex.levels), len(data)))
+    return 0
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    p = sub.add_parser("info"); p.add_argument("files", nargs="+"); p.set_defaults(fn=cmd_info)
+    p = sub.add_parser("export"); p.add_argument("files", nargs="+")
+    p.add_argument("-o", "--out", help="folder for the PNGs (default: beside each texture)")
+    p.set_defaults(fn=cmd_export)
+    p = sub.add_parser("import"); p.add_argument("png")
+    p.add_argument("--like", required=True, help="the XPR2 it replaces")
+    p.add_argument("-o", "--out", required=True)
+    p.add_argument("--format", choices=sorted(XENOS))
+    p.add_argument("--resize", action="store_true", help="scale the PNG to the original's size")
+    p.set_defaults(fn=cmd_import)
+    args = ap.parse_args()
+    return args.fn(args) or 0
 
 
 if __name__ == "__main__":
