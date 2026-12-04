@@ -34,6 +34,9 @@ Ninja and Python 3.
    main menu after a restart setting changed puts the old values back, and holding Shift (or
    LB + RB) while the game starts puts all of them back to their defaults. In the repo layout a
    rebuild copies the repo's `nbajam.toml` over the exe's, which undoes changes made in the menu.
+   `remap_pad1` .. `remap_pad4` in `nbajam.toml` remap a controller's buttons
+   (`remap_pad1 = "a=b, b=a"`); it works on the game's XInput reads, so Steam Input still works
+   on top.
    `--skip_intro=true` (or `skip_intro = true` in `nbajam.toml`) skips the EA movie and the
    legal and logo screens: the title is up in about 3 s.
    `--button_prompts=playstation` (or `xbox`; `auto`, the default, picks PlayStation when a

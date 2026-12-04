@@ -12,6 +12,7 @@
 // B that closes the list does not also back out of the pause menu behind it.
 
 #include "nbajam_achievements.h"
+#include "nbajam_remap.h"
 
 #include <atomic>
 #include <cstdint>
@@ -210,6 +211,7 @@ extern "C" REX_FUNC(sub_82A9C9A0) {
   if (ctx.r3.u32 != 0 || !state || ((flags & 0xFF) && !(flags & 1))) {
     return;
   }
+  nbajam::RemapGamepad(user, base + state + 4);
   const uint16_t buttons = nbajam::Load16(base, state + 4);
   bool close = false;
   {
@@ -236,6 +238,14 @@ extern "C" REX_FUNC(sub_82A9CA70) {
   __imp__sub_82A9CA70(ctx, base);
   if (ctx.r3.u32 != 0 || !keystroke) {
     return;
+  }
+  if (const uint16_t key = nbajam::Load16(base, keystroke + 0); key) {
+    const uint16_t remapped = nbajam::RemapKeystroke(base[keystroke + 6], key);
+    if (!remapped) {
+      ctx.r3.u64 = nbajam::kErrorEmpty;  // a button remapped to none
+      return;
+    }
+    nbajam::Store16(base, keystroke + 0, remapped);
   }
   const uint16_t button = nbajam::KeyButton(nbajam::Load16(base, keystroke + 0));
   const uint16_t flags = nbajam::Load16(base, keystroke + 4);
