@@ -23,9 +23,9 @@
 
 ## What you get
 
-| | |
+| Feature | |
 |---|---|
-| 🏀 **The whole offline game** | Play Now, Classic Campaign, Remix Tour and Road Trip, up to four players, with saves and unlocks that carry over |
+| 🏀 **The whole offline game** | JAM NOW, every Road Trip challenge, and JAM Central's badges and store, for up to four players, with saves and unlocks that carry over |
 | 🔥 **Sharp** | Internal resolution up to 4K, up to 4x anti-aliasing, anisotropic filtering, widescreen or letterboxed |
 | ⏱️ **Smooth** | A locked 60 fps with even frame pacing (99% of frames within 2 ms of 16.7 ms), no shader stutter in play, and experimental frame rates up to 240 |
 | ⚙️ **Settings in the game** | A new VIDEO tab in the game's own Settings menu, beside Audio and Gameplay |

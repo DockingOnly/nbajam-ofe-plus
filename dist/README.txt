@@ -6,8 +6,8 @@ Arcade, 2011). It contains no game code or data: you need your own copy of the
 game's Xbox Live Arcade package. The launcher builds the PC version from your copy,
 on your PC. Nothing is uploaded.
 
-This release plays the whole offline game: Play Now, Classic Campaign, Remix Tour and
-Road Trip, for up to four players, with video settings in the game, achievements,
+This release plays the whole offline game: JAM NOW, Road Trip and JAM Central, for
+up to four players, with video settings in the game, achievements,
 PlayStation button prompts, button remapping and mods. Online play isn't in it: the
 game's Xbox LIVE and EA servers are gone.
 
