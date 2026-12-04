@@ -82,7 +82,7 @@ flowchart LR
 | ✅ | Renders correctly | Every menu and a full match, as on the console |
 | ✅ | Audio, video, input | Music, commentary, the intro movie, four controllers |
 | ✅ | Fully playable | Every offline mode plays to its end; saves and unlocks persist |
-| ✅ | Sharp and smooth | 4K at 60 fps on an RTX 4070, a precise frame clock, no stutter in play |
+| ✅ | Sharp and smooth | 4K at 60 fps on an RTX 3070 and an RTX 4070, a precise frame clock, no stutter in play |
 | ✅ | PC features | In-game video settings, achievements, prompts, remapping, mods |
 | ✅ | Release | The launcher builds the game from your own copy in a few clicks |
 | ⏳ | Above 60 fps | Plays at 120 and more; the arena behind the post-match screens still goes black |
