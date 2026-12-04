@@ -375,6 +375,20 @@ void ConfigureFrameClock() {
 }
 
 void StartFrameClock() {
+#if defined(_WIN32)
+  // Never throttle the game for power: Windows may otherwise run its threads at a lower clock
+  // or on efficiency cores (EcoQoS), and stop honouring the 1 ms timer resolution it asked for
+  // (SDL does), when it decides the game isn't in front. Either makes frames uneven.
+  PROCESS_POWER_THROTTLING_STATE throttling{};
+  throttling.Version = PROCESS_POWER_THROTTLING_CURRENT_VERSION;
+  throttling.ControlMask =
+      PROCESS_POWER_THROTTLING_EXECUTION_SPEED | PROCESS_POWER_THROTTLING_IGNORE_TIMER_RESOLUTION;
+  throttling.StateMask = 0;
+  if (!SetProcessInformation(GetCurrentProcess(), ProcessPowerThrottling, &throttling,
+                             sizeof(throttling))) {
+    REXLOG_WARN("[frame clock] couldn't turn off power throttling ({})", GetLastError());
+  }
+#endif
   std::thread(WatchDisplay).detach();  // runs as long as the process; it holds no state to free
 }
 

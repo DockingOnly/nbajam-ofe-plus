@@ -1,0 +1,79 @@
+diff --git a/src/graphics/graphics_system.cpp b/src/graphics/graphics_system.cpp
+index 8f2fcb0b..52863d80 100644
+--- a/src/graphics/graphics_system.cpp
++++ b/src/graphics/graphics_system.cpp
+@@ -30,6 +30,21 @@
+ #include <rex/ui/graphics_provider.h>
+ #include <rex/ui/window.h>
+ #include <rex/ui/windowed_app_context.h>
++#include <rex/platform.h>
++#include <rex/thread.h>
++
++#if REX_PLATFORM_WIN32
++#ifndef WIN32_LEAN_AND_MEAN
++#define WIN32_LEAN_AND_MEAN
++#endif
++#ifndef NOMINMAX
++#define NOMINMAX
++#endif
++#include <windows.h>
++#ifndef CREATE_WAITABLE_TIMER_HIGH_RESOLUTION
++#define CREATE_WAITABLE_TIMER_HIGH_RESOLUTION 0x00000002
++#endif
++#endif
+ 
+ REXCVAR_DEFINE_STRING(swap_post_effect, "none", "GPU", "Swap post effect: none, fxaa, fxaa_extreme")
+     .allowed({"none", "fxaa", "fxaa_extreme"})
+@@ -56,6 +71,27 @@ rex::graphics::CommandProcessor::SwapPostEffect ParseSwapPostEffect(
+   }
+   return rex::graphics::CommandProcessor::SwapPostEffect::kNone;
+ }
++
++// How long before a guest vblank is due the vblank thread stops sleeping and yields instead:
++// a high-resolution timer can wake a little late.
++constexpr int64_t kVblankSpinUs = 300;
++
++// Sleeps for about the duration, with sub-millisecond precision where the host supports it.
++void PreciseSleep(std::chrono::microseconds duration) {
++#if REX_PLATFORM_WIN32
++  thread_local HANDLE timer = CreateWaitableTimerExW(
++      nullptr, nullptr, CREATE_WAITABLE_TIMER_HIGH_RESOLUTION, TIMER_ALL_ACCESS);
++  if (timer) {
++    LARGE_INTEGER due_time;
++    due_time.QuadPart = -int64_t(duration.count()) * 10;
++    if (SetWaitableTimerEx(timer, &due_time, 0, nullptr, nullptr, nullptr, 0)) {
++      WaitForSingleObject(timer, INFINITE);
++      return;
++    }
++  }
++#endif
++  rex::thread::Sleep(duration);
++}
+ }  // namespace
+ 
+ namespace rex::graphics {
+@@ -166,7 +202,23 @@ X_STATUS GraphicsSystem::SetupGuestGpu(runtime::FunctionDispatcher* function_dis
+             MarkVblank();
+             last_frame_time += interval_ticks;
+           }
+-          rex::thread::Sleep(std::chrono::milliseconds(1));
++          // Wake when the next vblank is due rather than polling every millisecond: a 1 ms
++          // Sleep wakes 1-2 ms late, which delayed each vblank, and with it the frame of any
++          // game that waits for the vblank, by a varying amount. Sleep to just before it is
++          // due with a high-resolution timer (at most 4 ms at a time, so vsync changes and
++          // shutdown are seen), then yield until it is.
++          const uint64_t next_due = last_frame_time + interval_ticks;
++          current_time = chrono::Clock::QueryGuestTickCount();
++          if (next_due > current_time) {
++            const int64_t remaining_us =
++                int64_t((next_due - current_time) * 1000000 / guest_tick_frequency);
++            if (remaining_us > kVblankSpinUs) {
++              PreciseSleep(std::chrono::microseconds(
++                  std::min<int64_t>(remaining_us - kVblankSpinUs, 4000)));
++            } else {
++              rex::thread::MaybeYield();
++            }
++          }
+         }
+         return 0;
+       }));
