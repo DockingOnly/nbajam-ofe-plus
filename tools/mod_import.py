@@ -305,8 +305,12 @@ def main():
     ap.add_argument("--name", help="display name (default: the package's title)")
     ap.add_argument("--version", help="version (default: the package's)")
     ap.add_argument("--author", default="")
-    ap.add_argument("--base", default=os.path.join(REPO, "game", "extracted"),
-                    help="the 360 game's extracted folder (default game/extracted)")
+    # The repository keeps the game in game/extracted; a release folder has it in game/.
+    release_game = os.path.join(REPO, "game")
+    default_base = (release_game if os.path.isfile(os.path.join(release_game, "default.xex"))
+                    else os.path.join(REPO, "game", "extracted"))
+    ap.add_argument("--base", default=default_base,
+                    help="the 360 game's extracted folder (default game/extracted, or game/ in a release)")
     ap.add_argument("--mods", default=os.path.join(REPO, "mods"), help="mods folder (default mods/)")
     ap.add_argument("--force", action="store_true", help="replace an existing mods/<id>")
     ap.add_argument("-v", "--verbose", action="store_true")

@@ -199,10 +199,14 @@ On Fire Edition's online modes (17 `onl_*`/`fgm_online_*` modes: 2v2, 21, Domina
 
 ## M9: Release · M
 
-- [ ] Launcher: fork NHL's WPF launcher. Verify title `584111EC` and the XEX hash from `game.lock.toml`, unpack, install build tools, run `rexglue codegen` and build, keep it updated
-- [ ] Build kit and `tools/make_release.ps1`: ship sources plus the patched SDK, never game code or data; the script refuses to package `.xex`, `.ast` or generated code
-- [ ] README with the same clear notice as NHL: no game files included, not affiliated with EA, the NBA or Microsoft
-- [ ] Player README, licences, third-party notices
+- [x] **Launcher** (`launcher/`, 2026-12-03): grew out of NHL's WPF launcher and has its own look now: an arena at night, the ball on fire (red to gold), Bahnschrift condensed type, faint court lines, a slanted TIP OFF plate and a flame progress bar, with a basketball icon (`tools/make_icon.py`). Everything NHL's does, kept: it verifies the copy (title `584111EC` in the package and in `default.xex`, the `default.xex` SHA-256 from `game.lock.toml`), unpacks it, finds or installs Microsoft's Build Tools, runs ReXGlue's codegen and the compile from the release's `buildkit/`, picks up a stopped build where it left off, and installs `nbajam.exe`, its DLLs and `patch_notes.txt` next to itself (keeping the player's `nbajam.toml`). New for this game: a **mod picker** (the button under TIP OFF lists `mods/` with each `mod.toml`'s name and author and writes `mod = "<id>"`), the video reset knows this game's rows (frame rate included), and the problem report reads `nbajam_*.log`. `--prepare` / `--play` drive it without a window, for RecompLauncher (`recomplauncher.json`). `NBAJAM_LAUNCHER_SHOT` saves the window as a picture, for working on its look. The update check and "new issue" link stay off until the repository is on GitHub (`Project.Repo` in `launcher/Support.cs`)
+- [x] **Build kit and `tools/make_release.ps1`**: the self-contained launcher, `buildkit/source` (tracked sources only), `buildkit/sdk` (the patched SDK, Release files), the mod tools, an empty `mods/`, the player README and licences; 120 MB. It refuses uncommitted changes (`-AllowDirty` for tests) and, before zipping, any game file (`.xex`, `.ast`, `.viv`, `.xpr`, `.db`, ...), a built `nbajam.exe` or recompiled code (checked by planting an `.ast` and a `nbajam_recomp.0.cpp`)
+- [x] README with the notice: no game files included, not affiliated with EA, the NBA or Microsoft; sections on playing, the launcher and making a release; `LICENSE` (MIT, this project's code only)
+- [x] Player README (`dist/README.txt`: setup, controls, settings, achievements, converting the PS3 mods, known issues, legal), licences (`dist/licenses/`) and `THIRD_PARTY.md`. `mod_import.py` finds a release's `game/` on its own
+- [x] **End-to-end from a folder** (2026-12-03): `make_release.ps1 -AllowDirty`, then the release's `NBA JAM Launcher.exe --prepare --game=game\extracted` copied the game into `game\`, recompiled and compiled it (178 steps, 16 jobs, about 90 s on this PC) and installed `nbajam.exe` (the same size as the repo build, give or take 512 bytes), `nbajam.toml`, `patch_notes.txt` and an empty `mods\`. That `nbajam.exe` reached the main menu in 12 s on its own (`tests/input/to_main_menu.txt`)
+- [ ] End-to-end from the **package** file (no copy of it on this PC to test with) and on a PC **without the Build Tools** (the install path is NHL's, unchanged, but not run here)
+- [ ] The launcher's window flow by hand: drop the package, Build, TIP OFF, the mod picker
+- [ ] Publish: a GitHub repository (then `Project.Repo` in `launcher/Support.cs` and `repo` in `recomplauncher.json`), a commit-clean `make_release.ps1 -Zip`, a release
 
 ## Later
 
@@ -225,5 +229,5 @@ Not needed for a release; picked up when there's a reason to.
 
 ## Next steps
 
-1. M9: the launcher and release kit (M8, online play, is optional)
+1. M9: test the launcher from the package and on a PC without the Build Tools, then publish (M8, online play, is optional)
 2. Last, once the rest is done: find why the post-match screens go black above 60 fps (M6) before calling high frame rates more than experimental. Where it stands: the logic loop's step causes it (logic at 120 with rendering at 60 is black), it latches near the final buzzer (putting the loops back to 60 three seconds in doesn't recover it), and the arena is still drawn. A next try: switch the loops to 60 just before the buzzer to see whether that avoids the latch, then narrow down the moment it latches and what changes then. `tools/bench.ps1` measures a scripted match; `--gpu_hitch_log_ms=40` says what any long frame did, `--frame_pacing_log=true` how evenly frames come

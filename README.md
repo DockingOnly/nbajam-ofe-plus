@@ -2,13 +2,42 @@
 
 A native Windows port of the 2011 Xbox Live Arcade game **NBA JAM: On Fire Edition**, made by
 statically recompiling its Xbox 360 executable to C++ with the
-[ReXGlue SDK](https://github.com/rexglue/rexglue-sdk). Early work: see [ROADMAP.md](ROADMAP.md).
+[ReXGlue SDK](https://github.com/rexglue/rexglue-sdk). Plays the whole offline game; see [ROADMAP.md](ROADMAP.md).
 
 > **No game files are included.** You need your own copy of the XBLA package (title ID
 > `584111EC`, the version in [game.lock.toml](game.lock.toml)). This project is not affiliated
 > with Electronic Arts, the NBA or Microsoft.
 
-## Getting started
+## Playing it
+
+Download a release, unzip it somewhere you can write to and run `NBA JAM Launcher.exe`. Drop
+your package (or the `584111EC` folder, or an unpacked copy) on it and click **Build game**: it
+checks the copy against [game.lock.toml](game.lock.toml), unpacks it, installs Microsoft's C++
+Build Tools if they're missing, recompiles the game and builds `nbajam.exe`, once, in 5–30
+minutes. Then **Tip Off**. The release's [README.txt](dist/README.txt) is the player's guide.
+
+## The launcher
+
+[launcher/](launcher) is a WPF app (.NET 8) that grew out of 3on3NHL-recomp's launcher and now has
+a look of its own: an arena at night, the ball on fire. It verifies the copy (title `584111EC`
+and the `default.xex` hash), unpacks it, finds or installs the build tools, runs ReXGlue's
+codegen and the compile from the release's `buildkit/`, installs `nbajam.exe` next to itself,
+and offers Play, a mod picker, video reset, rebuild and a problem report.
+`--prepare --game=<path>` and `--play` run it without a window (for RecompLauncher,
+[recomplauncher.json](recomplauncher.json)).
+
+- Build it: `dotnet build launcher -c Release` (needs the .NET 8 SDK or newer).
+- Its look: `launcher/App.xaml` (palette, fonts, buttons) and `launcher/MainWindow.xaml`.
+  `NBAJAM_LAUNCHER_SHOT=shot.png` saves the window as a picture and closes it;
+  `NBAJAM_LAUNCHER_SCREEN=mods` or `=build` shows that screen first. The icon is drawn by
+  `python tools/make_icon.py`.
+- A release: `pwsh tools/make_release.ps1 -Zip` writes `out/release` and a zip: the launcher,
+  the build kit (this repository's sources and the patched SDK), the mod tools, the player's
+  README and the licences. It refuses to package game files (`.xex`, `.ast`, `.viv`, ...),
+  a built `nbajam.exe` or recompiled code, and refuses uncommitted changes (`-AllowDirty` to
+  test). Third-party notices: [THIRD_PARTY.md](THIRD_PARTY.md).
+
+## Building from source
 
 Windows 10/11 x64, Visual Studio 2022 or newer (Build Tools are enough) with its Clang, CMake,
 Ninja and Python 3.
@@ -111,4 +140,12 @@ The plugins this repo uses (clangd and Pyright language servers, Context7) are e
 | `tools/mod_import.py` | Converts a PS3 mod (installed with RPCS3) into a mod folder for this version |
 | `tools/make_test_mod.py` | Makes a throwaway mod that changes what JAM NOW plays, from your extracted game: settings (`--onfire`: on fire after one basket; `--set GameClock_TimeLimit=2`) or another mode (`--mode fgm_rx_2v2`); `--roadtrip` changes every Road Trip challenge instead |
 | `tools/button_prompts.py` | Lists the front-end movies the game patches for PlayStation prompts and what changes in each; `mod OUT_DIR` writes them as a mod folder for testing |
+| `tools/make_release.ps1` | Assembles a release (launcher, build kit, mod tools, README, licences) and refuses game files or recompiled code in it |
+| `tools/make_icon.py` | Draws `launcher/launcher.ico` (needs Pillow) |
 | `tools/ghidra/` | `make_project.cmd` and its scripts `SetupXexImage.java`, `ImportSymbols.java` |
+
+## License
+
+This project's own code is MIT ([LICENSE](LICENSE)); third-party code is listed in
+[THIRD_PARTY.md](THIRD_PARTY.md). NBA JAM: On Fire Edition belongs to Electronic Arts and none of
+it is in this repository.

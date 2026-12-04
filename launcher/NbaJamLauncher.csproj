@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>NBA JAM Launcher</AssemblyName>
+    <RootNamespace>NbaJamLauncher</RootNamespace>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>launcher.ico</ApplicationIcon>
+    <Version>0.9.0</Version>
+    <Product>NBA JAM: On Fire Edition PC port</Product>
+    <Description>Builds and starts the NBA JAM: On Fire Edition PC port from your own copy of the game</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Resource Include="launcher.ico" />
+  </ItemGroup>
+
+</Project>

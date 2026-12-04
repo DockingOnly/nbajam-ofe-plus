@@ -5,6 +5,10 @@
 ; that runs onto another page repeats its header there; a line "---" starts a new page.
 ; The game reads this file again whenever it changes.
 
+2026-12-03: Launcher
+- NBA JAM Launcher builds the game from your own copy in a few clicks: drop your package, Build game, Tip Off.
+- Pick a mod from the launcher as well as from Settings > MODS.
+
 2026-12-03: PC features
 - Patch notes in this panel, from patch_notes.txt beside the game. Right stick left and right turns the pages.
 - VIDEO tab in Help and Options > Settings: quality preset, fullscreen, vsync, letterbox, texture filtering, resolution, anti-aliasing and frame rate.

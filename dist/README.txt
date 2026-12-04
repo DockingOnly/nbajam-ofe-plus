@@ -1,0 +1,120 @@
+NBA JAM: On Fire Edition - PC port
+==================================
+
+A native PC port of NBA JAM: On Fire Edition (Xbox 360, Xbox Live Arcade, 2011). It
+contains no game code or data: you need your own copy of the game's Xbox Live Arcade
+package. The launcher builds the PC version from your copy, on your PC. Nothing is
+uploaded.
+
+This release plays the whole offline game: Play Now, Classic Campaign, Remix Tour and
+Road Trip, for up to four players, with video settings in the game, achievements,
+PlayStation button prompts, button remapping and mods. Online play isn't in it: the
+game's Xbox LIVE and EA servers are gone.
+
+If you find a bug, click "Report a problem" at the top of the launcher: it saves one
+zip with the game's logs, your settings and your PC's details to attach to a report.
+
+Setup
+-----
+1. Unzip this folder somewhere you can write to (not Program Files), such as
+   Documents or another drive.
+   Tip: before unzipping, right-click the downloaded zip, choose Properties, tick
+   "Unblock" and click OK. Then Windows SmartScreen doesn't warn about the launcher.
+   (Otherwise click "More info", then "Run anyway": the launcher isn't code-signed.)
+2. Run "NBA JAM Launcher.exe".
+3. Drop your game onto the launcher window, or use "Browse for file" / "Choose
+   folder". Any of these works:
+     - the whole "584111EC" folder,
+     - the package file inside 584111EC\000D0000\ (its name is a long string of
+       letters and digits),
+     - an already unpacked copy (a folder with default.xex in it).
+   A package next to the launcher is found on its own. The launcher checks that
+   it's the version the port was made for (title 584111EC, package version 2).
+4. Click "Build game". The launcher unpacks your copy into a "game" folder,
+   recompiles it and builds nbajam.exe. This takes about 5-30 minutes, once, and
+   you can keep using your PC meanwhile.
+   The game is compiled with Microsoft's free C++ Build Tools. If they aren't
+   installed, the launcher installs them first: Windows asks for permission and
+   Microsoft's installer shows its progress (a few GB to download, about 10 GB on
+   disk). The build also needs about 4 GB free on your system drive while it runs.
+5. Click Tip Off. Afterwards you can also start nbajam.exe directly.
+
+If the build stops, the launcher shows why. "Try again" picks up where it stopped;
+the full log is logs\build.log.
+
+Keep the "buildkit" folder: the launcher needs it to rebuild the game, for example
+after you update to a new release (copy your "game" folder, nbajam.toml and mods
+folder into the new release's folder, open its launcher and click Update now).
+
+Controls
+--------
+Xbox and PlayStation controllers work, up to four, also while Steam is running.
+The keyboard plays as controller 1 alongside the first pad: Return = START,
+Space = A, Backspace = B, L = X, P = Y, WASD = left stick (keybind_* settings in
+nbajam.toml change them).
+
+To remap a controller's buttons, set remap_pad1 .. remap_pad4 in nbajam.toml, for
+example remap_pad1 = "a=b, b=a" swaps A and B on controller 1.
+
+Settings
+--------
+Video settings are in the game: Help and Options > Settings > VIDEO has a quality
+preset, Fullscreen, VSync, Letterbox, Texture Filtering, and, from the next start,
+Resolution, Anti-aliasing and Frame Rate. Changes are saved to nbajam.toml next to
+nbajam.exe ("Settings file" in the launcher opens it).
+
+Resolution 2X renders at 2560x1440 instead of 1280x720, and 3X at 3840x2160.
+Press F3 in-game to show the frame rate.
+
+If a video setting stops the game from starting: if the game doesn't reach its main
+menu after you change a restart setting, the next start goes back to the previous
+values on its own. To put every video setting back to its default, hold Shift (or
+LB + RB on a controller) while the game starts, or click "Reset video settings" in
+the launcher.
+
+skip_intro = true in nbajam.toml skips the EA SPORTS movie and the logo screens.
+button_prompts = "playstation" or "xbox" picks the button prompts; "auto", the
+default, shows PlayStation buttons when a PlayStation controller is connected as
+the game starts.
+
+Achievements
+------------
+Press F7 in the game, or choose the Achievements icon in its menus, to see them.
+Unlocks pop up as they happen and are saved in Documents\nbajam.
+
+Mods
+----
+A mod is a folder in the "mods" folder next to nbajam.exe, holding only the game
+files it changes. Choose one in the launcher (the button under Tip Off) or in the
+game (Help and Options > Settings > MODS). The choice plays from the next start, and
+each mod keeps its own saves, in Documents\nbajam\mods\<name>. Removing a mod is
+deleting its folder; your game files are never changed.
+
+The published NBA JAM: On Fire Edition mods (johnz1's 1990s, 2020s and Legends
+editions) are PlayStation 3 packages. To convert one, with Python 3 installed
+(https://www.python.org/downloads/, nothing else needed):
+1. Install both of its .pkg files with RPCS3 (https://rpcs3.net): File > Install
+   Packages. They land in rpcs3\dev_hdd0\game\<title id>.
+2. In this folder, run:
+     python tools\mod_import.py <rpcs3>\dev_hdd0\game\NPUB19910 --id 1990s
+   It writes mods\1990s with only what the mod changes, converted for this version,
+   and mods\1990s\import_report.txt saying what it left out.
+3. Choose it in the launcher or the game.
+Mods are made from your own downloads, in your own copy: none come with the port.
+
+Known issues
+------------
+- Frame rates above 60 are experimental: the arena behind the post-match screens
+  goes black. The default is 60.
+- The launcher isn't code-signed, so SmartScreen may warn about it. See the Unblock
+  tip in Setup step 1. The game itself is built on your PC and never gets the
+  warning.
+
+Licenses are in the licenses folder.
+
+Legal
+-----
+This is an unofficial fan project. It is not affiliated with or endorsed by
+Electronic Arts, EA Sports, the NBA or Microsoft. NBA JAM: On Fire Edition and all
+of its assets belong to Electronic Arts; NBA and team names and logos are
+trademarks of NBA Properties, Inc. No game files are included.

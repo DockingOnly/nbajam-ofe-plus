@@ -1,0 +1,356 @@
+{
+  "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
+  "format": 1,
+  "name": "NBA JAM: On Fire Edition",
+  "repo": "",
+  "inputs": [
+    {
+      "id": "game",
+      "label": "Your copy of NBA JAM: On Fire Edition (Xbox Live Arcade, title ID 584111EC): the package file inside 584111EC\u0000D0000, or an unpacked copy with default.xex.",
+      "help": "The package's name is a long string of letters and digits, with no file type.",
+      "formats": [
+        {
+          "type": "file"
+        },
+        {
+          "type": "folder"
+        }
+      ],
+      "check": {
+        "ids": [
+          "584111EC"
+        ]
+      }
+    }
+  ],
+  "prepare": {
+    "program": [
+      "NBA JAM Launcher.exe"
+    ],
+    "args": [
+      "--prepare",
+      "--game={input:game}"
+    ],
+    "label": "Builds the PC version from your copy: about 5 to 30 minutes, once",
+    "done": [
+      "{install}/nbajam.exe",
+      "{install}/nbajam.build.json"
+    ],
+    "keeps_copy": true,
+    "options": [
+      {
+        "id": "vs_build_tools",
+        "label": "Microsoft Visual Studio Build Tools",
+        "note": "The game is compiled on your PC with them: installed if this PC doesn't have them (a few GB to download, about 10 GB on disk).",
+        "os": [
+          "windows"
+        ],
+        "required": true,
+        "args": [
+          "--accept-vs-license"
+        ],
+        "license": {
+          "name": "Microsoft Visual Studio Build Tools license terms",
+          "url": "https://visualstudio.microsoft.com/license-terms/"
+        }
+      }
+    ]
+  },
+  "start": {
+    "program": [
+      "NBA JAM Launcher.exe"
+    ],
+    "args": [
+      "--play",
+      "--user_data_root={data}"
+    ]
+  },
+  "saves": [
+    "{data}",
+    "{install}/nbajam.toml"
+  ],
+  "config": [
+    {
+      "id": "main",
+      "format": "toml",
+      "file": [
+        {
+          "path": "{install}/nbajam.toml"
+        }
+      ]
+    }
+  ],
+  "folders": {
+    "game": [
+      {
+        "path": "{install}/game"
+      }
+    ],
+    "saves": [
+      {
+        "path": "{data}"
+      }
+    ],
+    "logs": [
+      {
+        "path": "{install}/logs"
+      }
+    ],
+    "mods": [
+      {
+        "path": "{install}/mods"
+      }
+    ]
+  },
+  "exit_codes": {
+    "4101": "The game hasn't been built yet. Press Set Up Again on the game's page."
+  },
+  "looks": {
+    "graphics": "d3d12"
+  },
+  "system": {
+    "windows": {
+      "version": "10"
+    }
+  },
+  "settings": [
+    {
+      "id": "fullscreen",
+      "label": "Fullscreen",
+      "group": "Video",
+      "choices": [
+        {
+          "label": "On",
+          "set": {
+            "fullscreen": "true"
+          }
+        },
+        {
+          "label": "Off",
+          "set": {
+            "fullscreen": "false"
+          }
+        }
+      ],
+      "defaults": {
+        "fullscreen": "true"
+      }
+    },
+    {
+      "id": "resolution",
+      "label": "Resolution",
+      "group": "Video",
+      "help": "What the game draws at. 1X is the console's 720p. 2X (1440p) and 3X (4K) need a faster graphics card.",
+      "choices": [
+        {
+          "label": "1X (720p)",
+          "set": {
+            "resolution_scale": "1"
+          }
+        },
+        {
+          "label": "2X (1440p)",
+          "set": {
+            "resolution_scale": "2"
+          }
+        },
+        {
+          "label": "3X (4K)",
+          "set": {
+            "resolution_scale": "3"
+          }
+        }
+      ],
+      "defaults": {
+        "resolution_scale": "1"
+      }
+    },
+    {
+      "id": "antialiasing",
+      "label": "Anti-aliasing",
+      "group": "Video",
+      "help": "Applies the next time the game starts.",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "msaa_max_samples": "1"
+          }
+        },
+        {
+          "label": "2X",
+          "set": {
+            "msaa_max_samples": "2"
+          }
+        },
+        {
+          "label": "4X",
+          "set": {
+            "msaa_max_samples": "4"
+          }
+        }
+      ],
+      "defaults": {
+        "msaa_max_samples": "4"
+      }
+    },
+    {
+      "id": "filtering",
+      "label": "Texture filtering",
+      "group": "Video",
+      "help": "Keeps the court lines and the crowd sharp at shallow angles.",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "anisotropic_override": "0"
+          }
+        },
+        {
+          "label": "4X",
+          "set": {
+            "anisotropic_override": "3"
+          }
+        },
+        {
+          "label": "8X",
+          "set": {
+            "anisotropic_override": "4"
+          }
+        },
+        {
+          "label": "16X",
+          "set": {
+            "anisotropic_override": "5"
+          }
+        }
+      ],
+      "defaults": {
+        "anisotropic_override": "3"
+      }
+    },
+    {
+      "id": "vsync",
+      "label": "VSync",
+      "group": "Video",
+      "choices": [
+        {
+          "label": "On",
+          "set": {
+            "vsync": "true"
+          }
+        },
+        {
+          "label": "Off",
+          "set": {
+            "vsync": "false"
+          }
+        }
+      ],
+      "defaults": {
+        "vsync": "true"
+      }
+    },
+    {
+      "id": "letterbox",
+      "label": "Letterbox",
+      "group": "Video",
+      "help": "Keeps the game's 16:9 picture with bars on wider or taller screens.",
+      "choices": [
+        {
+          "label": "On",
+          "set": {
+            "present_letterbox": "true"
+          }
+        },
+        {
+          "label": "Off",
+          "set": {
+            "present_letterbox": "false"
+          }
+        }
+      ],
+      "defaults": {
+        "present_letterbox": "true"
+      }
+    },
+    {
+      "id": "prompts",
+      "label": "Button prompts",
+      "group": "Game",
+      "help": "Automatic shows PlayStation buttons when a PlayStation controller is connected as the game starts.",
+      "choices": [
+        {
+          "label": "Automatic",
+          "set": {
+            "button_prompts": "\"auto\""
+          }
+        },
+        {
+          "label": "Xbox",
+          "set": {
+            "button_prompts": "\"xbox\""
+          }
+        },
+        {
+          "label": "PlayStation",
+          "set": {
+            "button_prompts": "\"playstation\""
+          }
+        }
+      ],
+      "defaults": {
+        "button_prompts": "\"auto\""
+      }
+    },
+    {
+      "id": "intro",
+      "label": "Intro movie",
+      "group": "Game",
+      "help": "The EA SPORTS movie and the logo screens at start-up.",
+      "choices": [
+        {
+          "label": "Show",
+          "set": {
+            "skip_intro": "false"
+          }
+        },
+        {
+          "label": "Skip",
+          "set": {
+            "skip_intro": "true"
+          }
+        }
+      ],
+      "defaults": {
+        "skip_intro": "false"
+      }
+    }
+  ],
+  "actions": [
+    {
+      "id": "saves",
+      "label": "Saves",
+      "help": "Your saves, achievements and shader cache.",
+      "open": "saves"
+    },
+    {
+      "id": "mods",
+      "label": "Mods",
+      "help": "One folder per mod. README.txt says how to convert the PlayStation 3 mods.",
+      "open": "mods"
+    },
+    {
+      "id": "logs",
+      "label": "Logs",
+      "help": "Include these when you report a problem.",
+      "open": "logs"
+    },
+    {
+      "id": "cache",
+      "label": "Shader cache",
+      "help": "Shaders the game has built. Clearing it only helps if graphics look wrong after an update.",
+      "clear": "saves/cache"
+    }
+  ]
+}
