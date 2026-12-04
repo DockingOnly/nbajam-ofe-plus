@@ -38,7 +38,11 @@
 
 #include "nbajam_video_settings.h"
 
+#include "nbajam_mods.h"
+
+#include <algorithm>
 #include <array>
+#include <cctype>
 #include <cmath>
 #include <cstdint>
 #include <cstdlib>
@@ -185,22 +189,25 @@ class Guest {
 enum class Apply { kLive, kUiThread, kRestart, kPreset };
 
 struct Row {
-  const char* title;
-  const char* cvar;
+  std::string title;
+  std::string cvar;
   Apply apply;
-  std::vector<const char*> labels;  // shown, in the row's order
-  std::vector<const char*> values;  // the cvar value of each
+  std::vector<std::string> labels;  // shown, in the row's order
+  std::vector<std::string> values;  // the cvar value of each
   int32_t default_choice;
   int32_t pending = -1;  // restart rows: the choice saved for next time
   // UI thread rows: the choice asked for until the UI thread applies it (the screen reads the
   // row again at once after Restore Defaults).
   int32_t requested = -1;
+  int32_t category = kVideoCategory;
+  bool quoted = false;  // a string setting (TOML value in quotes)
 };
 
 std::mutex g_mutex;
 // Display sync (display_frame_sync) is left to nbajam.toml: next to VSYNC it reads as the same
 // thing, and it only matters on fixed refresh displays.
-std::array<Row, 8> g_rows{{
+// The MODS tab's one row is added at startup (AddModRow).
+std::vector<Row> g_rows{{
     {"QUALITY PRESET", "", Apply::kPreset, {"LOW", "MEDIUM", "HIGH", "CUSTOM"}, {}, 0},
     {"FULLSCREEN", "fullscreen", Apply::kUiThread, {"OFF", "ON"}, {"false", "true"}, 1},
     {"VSYNC", "vsync", Apply::kLive, {"OFF", "ON"}, {"false", "true"}, 1},
@@ -214,6 +221,7 @@ std::array<Row, 8> g_rows{{
     {"FRAME RATE (RESTART)", "frame_rate", Apply::kRestart, {"60", "120", "144", "DISPLAY"},
      {"60", "120", "144", "0"}, 0},
 }};
+constexpr int32_t kModsCategory = 101;
 constexpr int32_t kPresetRow = 0;
 constexpr int32_t kPresetCustom = 3;
 
@@ -233,6 +241,8 @@ std::filesystem::path g_config_path;
 std::filesystem::path g_pending_path;
 std::function<void(std::function<void()>)> g_ui_thread;
 std::string g_notice;  // the VIDEO tab's message after a rollback or a reset
+bool g_mods_tab = false;
+std::vector<std::string> g_mod_names;  // per choice of the MOD row
 bool g_menu_reached = false;
 
 Row* RowById(int32_t id) {
@@ -283,7 +293,7 @@ int32_t CurrentChoice(const Row& row) {
       return static_cast<int32_t>(i);
     }
   }
-  if (value == "true" || value == "false") {
+  if (value == "true" || value == "false" || row.quoted) {
     return row.default_choice;
   }
   // Numbers: the nearest choice (frame rates, scales, sample counts, filtering levels). The
@@ -292,8 +302,8 @@ int32_t CurrentChoice(const Row& row) {
   int32_t best = row.default_choice;
   double best_d = 1e18;
   for (size_t i = 0; i < row.values.size(); ++i) {
-    const double d = std::abs(std::atof(row.values[i]) - v);
-    if (std::string_view(row.values[i]) != "0" && d < best_d) {
+    const double d = std::abs(std::atof(row.values[i].c_str()) - v);
+    if (row.values[i] != "0" && d < best_d) {
       best = static_cast<int32_t>(i);
       best_d = d;
     }
@@ -359,8 +369,11 @@ void WriteConfigLine(std::string_view key, std::optional<std::string_view> toml_
   }
 }
 
-// Every row's values are TOML as they are (booleans and numbers).
-std::string Toml(const Row&, std::string_view value) { return std::string(value); }
+std::string Toml(const Row& row, std::string_view value) {
+  return row.quoted ? fmt::format("\"{}\"", value) : std::string(value);
+}
+
+bool IsVideo(const Row& row) { return row.category == kVideoCategory; }
 
 // --- Rollback ------------------------------------------------------------------------------
 
@@ -420,7 +433,7 @@ void UpdatePending() {
   }
   PendingFile file;
   for (const auto& row : g_rows) {
-    if (row.pending >= 0) {
+    if (row.pending >= 0 && IsVideo(row)) {
       file.values.emplace_back(row.cvar, Toml(row, rex::cvar::GetFlagByName(row.cvar)));
     }
   }
@@ -507,13 +520,31 @@ void RunOnUiThread(std::vector<std::function<void()>>& work) {
 }
 
 // The VIDEO tab's message: a rollback or reset this session, else the restart rows changed.
-std::string Message() {
+std::string Message(int32_t category) {
+  if (category == kModsCategory) {
+    for (const auto& row : g_rows) {
+      if (row.category == kModsCategory && row.pending >= 0) {
+        const std::string text = fmt::format("Restart the game to play {}", g_mod_names[row.pending]);
+        return text.size() <= 55 ? text : "Restart the game to play the chosen mod";
+      }
+    }
+    for (const auto& row : g_rows) {
+      if (row.category == kModsCategory) {
+        const int32_t now = CurrentChoice(row);
+        if (now > 0) {
+          const std::string text = fmt::format("Playing {}", g_mod_names[now]);
+          return text.size() <= 55 ? text : "Playing a mod, with its own saves";
+        }
+      }
+    }
+    return "A mod plays from the next start, with its own saves";
+  }
   if (!g_notice.empty()) {
     return g_notice;
   }
   std::string names;
   for (const auto& row : g_rows) {
-    if (row.pending >= 0) {
+    if (row.pending >= 0 && IsVideo(row)) {
       std::string_view title = row.title;
       title = title.substr(0, title.find(" ("));
       names += fmt::format("{}{}", names.empty() ? "" : ", ", title);
@@ -563,14 +594,42 @@ void SetVideoConfigPath(const std::filesystem::path& path) {
   g_pending_path = path.empty() ? path : path.parent_path() / "video.pending";
 }
 
+// The MODS tab: one row, the mod to play (the `mod` setting, read at startup), if any are there.
+static void AddModRow() {
+  const auto mods = InstalledMods();
+  if (mods.empty()) {
+    return;
+  }
+  Row row{"MOD (RESTART)", "mod", Apply::kRestart, {"NONE"}, {""}, 0};
+  row.category = kModsCategory;
+  row.quoted = true;
+  // The value field holds about 10 characters: the row shows the folder name, the tab's
+  // message the mod's own name.
+  g_mod_names.push_back("the base game");
+  for (const auto& mod : mods) {
+    std::string label = mod.id;
+    std::transform(label.begin(), label.end(), label.begin(),
+                   [](unsigned char c) { return static_cast<char>(std::toupper(c)); });
+    if (label.size() > 10) {
+      label = label.substr(0, 9) + ".";
+    }
+    row.labels.push_back(label);
+    row.values.push_back(mod.id);
+    g_mod_names.push_back(mod.name);
+  }
+  g_rows.push_back(std::move(row));
+  g_mods_tab = true;
+}
+
 void StartVideoSettings() {
   std::lock_guard lock(g_mutex);
+  AddModRow();
   // The GPU plugin's settings (resolution_scale, msaa_max_samples) register only once it loads,
   // after this; until then the runtime holds the values it parsed from the file, so the file is
   // fixed and read again rather than the settings set.
   if (BootKeyHeld()) {
     for (const auto& row : g_rows) {
-      if (row.apply != Apply::kPreset) {
+      if (row.apply != Apply::kPreset && IsVideo(row)) {
         WriteConfigLine(row.cvar, Toml(row, row.values[row.default_choice]));
       }
     }
@@ -628,9 +687,34 @@ void NoteScreenForVideoSettings(std::string_view screen) {
 
 using nbajam::g_rows;
 using nbajam::kFirstRowId;
+using nbajam::kModsCategory;
 using nbajam::kVideoCategory;
 
-// GetCategories(adapter, filter, records): Help and Options gets a VIDEO tab after the game's.
+namespace nbajam {
+namespace {
+bool IsOurCategory(int32_t category) {
+  return category == kVideoCategory || (category == kModsCategory && g_mods_tab);
+}
+
+// Appends a {id, name, message} record to GetCategories' result.
+void AddCategory(Guest& g, uint8_t* base, uint32_t records, int32_t id, std::string_view name,
+                 std::string_view message) {
+  const uint32_t array = Load32(base, records + 4);
+  if (!array) {
+    return;
+  }
+  const uint32_t index = Load32(base, array + kArrayLength);
+  const uint32_t object = g.Call(kNewObject, {});
+  g.Call(kArraySet, {array, index, object});
+  g.Method(records, kRecordsSetInt, {index, kStrId, uint64_t(int64_t(id))});
+  g.Method(records, kRecordsSetString, {index, kStrName, g.Str(name)});
+  g.Method(records, kRecordsSetString, {index, kStrMessage, g.Str(message)});
+}
+}  // namespace
+}  // namespace nbajam
+
+// GetCategories(adapter, filter, records): Help and Options gets VIDEO and MODS tabs after the
+// game's.
 extern "C" REX_FUNC(sub_822D7688) {
   const uint32_t filter = ctx.r4.u32;
   const uint32_t records = ctx.r5.u32;
@@ -639,39 +723,44 @@ extern "C" REX_FUNC(sub_822D7688) {
   if (filter != nbajam::kHelpAndOptionsFilter) {
     return;
   }
-  std::string message;
+  std::string video, mods;
+  bool mods_tab;
   {
     std::lock_guard lock(nbajam::g_mutex);
-    message = nbajam::Message();
+    video = nbajam::Message(kVideoCategory);
+    mods = nbajam::Message(kModsCategory);
+    mods_tab = nbajam::g_mods_tab;
   }
   nbajam::Guest g(entry, base);
-  const uint32_t array = nbajam::Load32(base, records + 4);
-  if (!array) {
-    return;
+  nbajam::AddCategory(g, base, records, kVideoCategory, "VIDEO", video);
+  if (mods_tab) {
+    nbajam::AddCategory(g, base, records, kModsCategory, "MODS", mods);
   }
-  const uint32_t index = nbajam::Load32(base, array + nbajam::kArrayLength);
-  const uint32_t object = g.Call(nbajam::kNewObject, {});
-  g.Call(nbajam::kArraySet, {array, index, object});
-  g.Method(records, nbajam::kRecordsSetInt, {index, nbajam::kStrId, uint64_t(kVideoCategory)});
-  g.Method(records, nbajam::kRecordsSetString, {index, nbajam::kStrName, g.Str("VIDEO")});
-  g.Method(records, nbajam::kRecordsSetString, {index, nbajam::kStrMessage, g.Str(message)});
 }
 
 // GetSettings(adapter, category, ignore_lock, records)
 extern "C" REX_FUNC(sub_822E2308) {
-  if (ctx.r4.s32 != kVideoCategory) {
+  const int32_t category = ctx.r4.s32;
+  if (!nbajam::IsOurCategory(category)) {
     __imp__sub_822E2308(ctx, base);
     return;
   }
   const uint32_t records = ctx.r6.u32;
-  nbajam::Guest g(ctx, base);
-  g.Method(records, nbajam::kRecordsBegin, {g_rows.size()});
+  std::vector<uint32_t> rows;
   for (uint32_t i = 0; i < g_rows.size(); ++i) {
-    g.Method(records, nbajam::kRecordsSetInt, {i, nbajam::kStrId, uint64_t(kFirstRowId + i)});
+    if (g_rows[i].category == category) {
+      rows.push_back(i);
+    }
+  }
+  nbajam::Guest g(ctx, base);
+  g.Method(records, nbajam::kRecordsBegin, {rows.size()});
+  for (uint32_t n = 0; n < rows.size(); ++n) {
+    const uint32_t i = rows[n];
+    g.Method(records, nbajam::kRecordsSetInt, {n, nbajam::kStrId, uint64_t(kFirstRowId + i)});
     g.Method(records, nbajam::kRecordsSetInt,
-             {i, nbajam::kStrControl, uint64_t(nbajam::kControlList)});
-    g.Method(records, nbajam::kRecordsSetString, {i, nbajam::kStrName, g.Str(g_rows[i].title)});
-    g.Method(records, nbajam::kRecordsSetBool, {i, nbajam::kStrCanEdit, 1});
+             {n, nbajam::kStrControl, uint64_t(nbajam::kControlList)});
+    g.Method(records, nbajam::kRecordsSetString, {n, nbajam::kStrName, g.Str(g_rows[i].title)});
+    g.Method(records, nbajam::kRecordsSetBool, {n, nbajam::kStrCanEdit, 1});
   }
 }
 
@@ -690,9 +779,10 @@ extern "C" REX_FUNC(sub_822DCC58) {
   }
 }
 
-// ResetCategoryToDefault(adapter, category): Restore Defaults on the VIDEO tab.
+// ResetCategoryToDefault(adapter, category): Restore Defaults on the VIDEO or MODS tab.
 extern "C" REX_FUNC(sub_822DD628) {
-  if (ctx.r4.s32 != kVideoCategory) {
+  const int32_t category = ctx.r4.s32;
+  if (!nbajam::IsOurCategory(category)) {
     __imp__sub_822DD628(ctx, base);
     return;
   }
@@ -701,7 +791,7 @@ extern "C" REX_FUNC(sub_822DD628) {
     std::lock_guard lock(nbajam::g_mutex);
     REXLOG_INFO("video settings: back to the defaults");
     for (auto& row : g_rows) {
-      if (row.apply != nbajam::Apply::kPreset) {
+      if (row.apply != nbajam::Apply::kPreset && row.category == category) {
         nbajam::SetChoice(row, row.default_choice, on_ui_thread);
       }
     }

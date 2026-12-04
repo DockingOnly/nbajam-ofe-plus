@@ -7,7 +7,9 @@ a mod is deleting its folder.
 
 ## Playing a mod
 
-Put the mod's folder here and choose it in `nbajam.toml` next to `nbajam.exe`:
+Put the mod's folder here and choose it in the game: Help and Options > Settings > MODS (the
+tab shows once this folder holds a mod). The choice plays from the next start. Or set it in
+`nbajam.toml` next to `nbajam.exe`:
 
 ```toml
 mod = "1990s"

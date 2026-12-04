@@ -2,6 +2,7 @@
 
 #include "nbajam_mods.h"
 
+#include <algorithm>
 #include <cctype>
 #include <map>
 #include <optional>
@@ -10,6 +11,7 @@
 #include <vector>
 
 #include <fmt/format.h>
+
 #include <toml++/toml.hpp>
 
 #include <rex/cvar.h>
@@ -346,6 +348,36 @@ void LogModStatus() {
                 g_active->author.empty() ? "" : " by " + g_active->author,
                 g_active->root.string());
   }
+}
+
+std::vector<ModInfo> InstalledMods() {
+  std::vector<ModInfo> mods;
+  const auto folder = FindModsFolder();
+  if (!folder) {
+    return mods;
+  }
+  std::error_code ec;
+  for (const auto& entry : std::filesystem::directory_iterator(*folder, ec)) {
+    const std::string id = entry.path().filename().string();
+    if (!entry.is_directory(ec) || !IsValidId(id)) {
+      continue;
+    }
+    ModInfo mod{id, id, {}, {}, entry.path()};
+    if (std::filesystem::exists(mod.root / "mod.toml", ec)) {
+      try {
+        auto table = toml::parse_file((mod.root / "mod.toml").string());
+        mod.name = table["name"].value_or(mod.name);
+        mod.version = table["version"].value_or(std::string());
+        mod.author = table["author"].value_or(std::string());
+      } catch (const toml::parse_error&) {
+        // Reported when the mod is chosen and started.
+      }
+    }
+    mods.push_back(std::move(mod));
+  }
+  std::sort(mods.begin(), mods.end(),
+            [](const ModInfo& a, const ModInfo& b) { return a.name < b.name; });
+  return mods;
 }
 
 const ModInfo* ActiveMod() {

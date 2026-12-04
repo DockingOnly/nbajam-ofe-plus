@@ -34,6 +34,8 @@ Ninja and Python 3.
    main menu after a restart setting changed puts the old values back, and holding Shift (or
    LB + RB) while the game starts puts all of them back to their defaults. In the repo layout a
    rebuild copies the repo's `nbajam.toml` over the exe's, which undoes changes made in the menu.
+   **Mods** are chosen in the same screen's MODS tab (shown when `mods/` holds any), on restart;
+   see [mods/README.md](mods/README.md).
    `remap_pad1` .. `remap_pad4` in `nbajam.toml` remap a controller's buttons
    (`remap_pad1 = "a=b, b=a"`); it works on the game's XInput reads, so Steam Input still works
    on top.

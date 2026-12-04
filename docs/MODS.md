@@ -170,13 +170,16 @@ Only if imported mods turn out to miss art the base game has (openjam saw crashe
 where the game's resource lookup fails (`sub_823678B4` in openjam's notes), fall back to the
 base game's resource and log what was missing.
 
-### 5. Choosing a mod in the game · M
+### 5. Choosing a mod in the game · M · done
 
-- An overlay list (the SDK's ImGui, in the game's own fonts) opened with a controller combination
-  and a key, showing the installed mods; choosing one saves the choice and restarts the game into
-  it. Simpler than rewriting the front end, and doesn't change EA's screens.
-- Later, if wanted: the list in the JAMnet panel, which needs the Apt front-end tools (M7).
-- The M9 launcher gets a mod list and an "install mod" button calling `mod_import.py`.
+Done 2026-12-03 in the game's own Settings screen rather than an overlay: a **MODS** tab beside
+VIDEO (`src/nbajam_video_settings.cpp`, the same `Bounce_Settings` hooks), shown when `mods/`
+holds any. One row, MOD (RESTART): NONE or each mod's folder name in upper case (cut to 10
+letters to fit), with the mod's full name from `mod.toml` in the tab's message. The choice is
+saved as `mod = "<id>"` and plays from the next start; the game isn't restarted for the player.
+
+- Still to do: the M9 launcher gets a mod list and an "install mod" button calling
+  `mod_import.py`.
 
 ## Rules
 

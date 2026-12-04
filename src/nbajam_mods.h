@@ -13,6 +13,7 @@
 
 #include <filesystem>
 #include <string>
+#include <vector>
 
 #include <rex/rex_app.h>
 
@@ -40,6 +41,9 @@ void OverlayGameDrive(rex::Runtime* runtime, const std::filesystem::path& genera
 
 // From OnPostInitLogging: logs which mod is running, or why none is.
 void LogModStatus();
+
+// The mods in the mods folder (each subfolder), sorted by name; name and version from mod.toml.
+std::vector<ModInfo> InstalledMods();
 
 // The running mod, or nullptr for the base game.
 const ModInfo* ActiveMod();
