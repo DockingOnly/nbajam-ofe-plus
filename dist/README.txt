@@ -9,7 +9,10 @@ on your PC. Nothing is uploaded.
 This release plays the whole offline game: JAM NOW, Road Trip and JAM Central, for
 up to four players, with video settings in the game, achievements,
 PlayStation button prompts, button remapping and mods. Online play isn't in it: the
-game's Xbox LIVE and EA servers are gone.
+game's Xbox LIVE and EA servers are gone. To play with friends over the internet
+anyway, stream the game with Parsec (parsec.app, free): each friend's controller
+joins your game as a local player. Steam Remote Play Together doesn't work, since
+Steam doesn't offer it for non-Steam games.
 
 If you find a bug, click "Report a problem" at the top of the launcher: it saves one
 zip with the game's logs, your settings and your PC's details to attach to a report.
@@ -35,7 +38,7 @@ Setup
    you can keep using your PC meanwhile.
    The game is compiled with Microsoft's free C++ Build Tools. If they aren't
    installed, the launcher installs them first: Windows asks for permission and
-   Microsoft's installer shows its progress (a few GB to download, about 10 GB on
+   Microsoft's installer shows its progress (about 3 GB to download, about 8 GB on
    disk). The build also needs about 4 GB free on your system drive while it runs.
 5. Click Tip Off. Afterwards you can also start nbajam.exe directly.
 

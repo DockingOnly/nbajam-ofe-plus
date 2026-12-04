@@ -52,9 +52,32 @@
 Using [RecompLauncher](https://recomplauncher.com)? The release works there too: Easy Setup takes
 your package, builds the game, and keeps its saves and settings with it.
 
-You need Windows 10 or 11 (64-bit), a DirectX 12 graphics card, and about 15 GB free for the
+You need Windows 10 or 11 (64-bit), a DirectX 12 graphics card, and about 12 GB free for the
 build tools and the build. The release's [README.txt](dist/README.txt) covers controls,
 settings, achievements and mods.
+
+## Play with friends over the internet
+
+The game's own online modes need EA's servers, which are gone (see [Progress](#progress)). Until
+there's a server of our own, you can still play 2v2 with friends anywhere: one PC runs the game
+and streams it, and each friend's controller joins it as if it were plugged in. Every mode that
+takes four local players works this way, JAM NOW included.
+
+[Parsec](https://parsec.app) is free and is what we suggest:
+
+1. **The host** installs Parsec, signs in, starts the game, and shares a link from Parsec's
+   **Share** button (or adds friends in Parsec).
+2. **Each friend** installs Parsec, opens the link, and presses a button on their controller.
+   Parsec gives the host's PC a virtual Xbox controller for each guest, and the game sees it like
+   any other pad: up to four players in all, the host included.
+3. Pick sides in the game as usual.
+
+Guests get controller access only unless the host grants more. Everyone sees the host's screen,
+so the host's upload speed and the distance between you set the delay. Friends nearby play best.
+
+**Steam Remote Play Together doesn't work** with the game: Steam offers it only for Steam games
+whose developer turned it on, and NBA Jam OFE+ is a non-Steam game there. Steam's own Remote Play
+(one player streaming to their own other device) does work.
 
 ## How it works
 
@@ -86,7 +109,7 @@ flowchart LR
 | ✅ | PC features | In-game video settings, achievements, prompts, remapping, mods |
 | ✅ | Release | The launcher builds the game from your own copy in a few clicks |
 | ⏳ | Above 60 fps | Plays at 120 and more; the arena behind the post-match screens still goes black |
-| 💭 | Online play | Optional: the game's servers are gone, so it would need a server of our own |
+| 💭 | Online play | The game's servers are gone; it talks to EA's Blaze, so it needs a Blaze server of our own. Until then, [Parsec](#play-with-friends-over-the-internet) |
 
 The full story, with the findings behind each step, is in the [roadmap](ROADMAP.md).
 

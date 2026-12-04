@@ -48,7 +48,7 @@
       {
         "id": "vs_build_tools",
         "label": "Microsoft Visual Studio Build Tools",
-        "note": "The game is compiled on your PC with them: installed if this PC doesn't have them (a few GB to download, about 10 GB on disk).",
+        "note": "The game is compiled on your PC with them: installed if this PC doesn't have them (about 3 GB to download, about 8 GB on disk).",
         "os": [
           "windows"
         ],

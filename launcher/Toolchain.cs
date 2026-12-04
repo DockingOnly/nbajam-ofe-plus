@@ -65,8 +65,13 @@ static class ToolchainLocator
     public const int MinVsMajor = 18;      // Visual Studio 2026 ships Clang 20+; 2022 has 19
     public const string BootstrapperUrl = "https://aka.ms/vs/18/stable/vs_buildtools.exe";
     public const string InfoUrl = "https://visualstudio.microsoft.com/visual-cpp-build-tools/";
-    public const string ApproxDownload = "a few GB to download, about 10 GB on disk";
+    public const string ApproxDownload = "about 3 GB to download, about 8 GB on disk";
 
+    // Only the components the build uses, not the "Desktop development with C++" workload: the
+    // workload's required parts add the IDE shell, test tools, WebView2 and .NET runtimes, about
+    // 1 GB more to download and 3 GB more on disk (measured against Microsoft's 18.12 catalog).
+    // The installer resolves each component's own dependencies (vcvars, the CRT, Ninja inside
+    // the CMake package).
     static readonly string[] Components =
     [
         "Microsoft.VisualStudio.Component.VC.Tools.x86.x64",
@@ -239,7 +244,9 @@ static class ToolchainLocator
         else
         {
             if (TestRoot is { } root) args.AddRange(["--installPath", root.TrimEnd('\\')]);
-            args.AddRange(["--add", "Microsoft.VisualStudio.Workload.VCTools"]);
+            // A new install of ours keeps no copy of what it downloaded (the installer's cache,
+            // another 3 GB in ProgramData). A later modify or repair downloads again.
+            args.Add("--nocache");
         }
         foreach (string c in Components) args.AddRange(["--add", c]);
         args.AddRange(["--passive", "--wait", "--norestart"]);
