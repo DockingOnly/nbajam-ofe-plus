@@ -101,6 +101,12 @@ Achievements
 Press F7 in the game, or choose the Achievements icon in its menus, to see them.
 Unlocks pop up as they happen and are saved in Documents\nbajam.
 
+Started from RecompLauncher, the game also reports them to its Recomp Achievements:
+the launcher shows the unlock popup (instead of the game's own) and counts them
+toward Mastered and your profile there. Achievements you had before are sent as
+earlier unlocks. While a mod is running, unlocks count as Casual there, since a mod
+can change the rules.
+
 Mods
 ----
 A mod is a folder in the "mods" folder next to nbajam.exe, holding only the game

@@ -99,6 +99,13 @@ mod the same way. `NBAJAM_LAUNCHER_SCREEN=modimport` shows the Mods window mid-i
   its saves, achievements and shader cache in `{data}` even when started some other way. To
   test, add the release folder as a local build in its Developer tools, or drive it through
   its test control (`RECOMPLAUNCHER_TEST_CONTROL`, see its `docs/TEST-CONTROL.md`).
+  Its achievements (Recomp Achievements) come over the pipe it names in `RL_SESSION`:
+  `src/nbajam_recomp_achievements.cpp` sends the list, earlier unlocks and each new unlock
+  through `thirdparty/rl-achievements`, and the game page's Developer tools show them in the
+  Channel Log as they arrive. A copied Road Trip save in `{data}` (from `mods\test_rt`, say)
+  makes the game write If You Wanna Be a Baller and Bronzed Out a few seconds after it starts,
+  the quickest real unlock to test with. `--input_script`, `--input_inbox` or a mod make the
+  session's unlocks Casual there.
 
 ## Scripted input (testing)
 

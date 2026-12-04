@@ -17,6 +17,7 @@ The release contains code from these projects. Their license texts are in
 | [toml++](https://github.com/marzer/tomlplusplus) | MIT | `rexruntime.dll`, `nbajam.exe` (settings and `mod.toml`) |
 | [SIMDe](https://github.com/simd-everywhere/simde) | MIT | `nbajam.exe` (through the recompiled code) |
 | [UTF8-CPP](https://github.com/nemtrif/utfcpp) | Boost Software License 1.0 | header-only, used by the ReXGlue runtime |
+| [Recomp Achievements](https://github.com/elripalda/RecompAchievements) (rl-achievements), commit `ba51afd`, with [rcheevos](https://github.com/RetroAchievements/rcheevos) (MIT) and [cJSON](https://github.com/DaveGamble/cJSON) (MIT) | Recomp Achievements License 1.0 (see below) | `nbajam.exe` (source in `buildkit/source/thirdparty/rl-achievements`) |
 | [3on3NHL-recomp](https://github.com/Wndwsqrrl/3on3NHL-recomp) by Sage Grohs and DockingOnly (the launcher this one grew from, the kernel stub pattern, the guest logger, the 14 generic SDK patches) | MIT | `NBA Jam OFE+ Launcher.exe`, `nbajam.exe` |
 
 The SDK patches in [`patches/rexglue`](patches/rexglue/README.md) build on 3on3NHL-recomp's;
@@ -43,6 +44,19 @@ release's `python` folder, [Python](https://www.python.org)'s official embeddabl
 Windows (3.14.10), redistributed unchanged under the PSF License Agreement; its license, with
 the notices of the libraries it bundles (OpenSSL, libffi, SQLite, zlib and others), is
 `python\LICENSE.txt`.
+
+## Recomp Achievements
+
+`thirdparty/rl-achievements` is the library RecompLauncher's achievements are reported through
+(`src/nbajam_recomp_achievements.cpp`). Its license, `RecompAchievements.txt`, lets anyone use,
+change and ship it in or with a game, free or paid, as long as its license and copyright notice
+stay with copies of its source and rcheevos' and cJSON's notices stay with theirs (both are in
+the same file and in the library's folder). It does not cover launchers: using it in or for
+software that finds, installs, starts or shows other people's games needs its authors' written
+permission. Here it is built only into `nbajam.exe`, the game; `NBA Jam OFE+ Launcher.exe`
+builds and starts this one game and never links it or reads its messages. A fork that wants it
+in a launcher of its own must ask its authors first. The license gives no rights to the names
+"Recomp Achievements" or "RecompLauncher" beyond saying that the game supports them.
 
 ## LGPL components
 

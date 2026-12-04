@@ -33,6 +33,7 @@ set(NBAJAM_SOURCES
     src/nbajam_input_script.cpp
     src/nbajam_mods.cpp
     src/nbajam_patch_notes.cpp
+    src/nbajam_recomp_achievements.cpp
     src/nbajam_screens.cpp
     src/nbajam_video_settings.cpp
 )
@@ -44,6 +45,14 @@ else()
 endif()
 
 rexglue_setup_target(nbajam GPU_PLUGINS xenos)
+
+# Recomp Achievements (thirdparty/rl-achievements, see THIRD_PARTY.md): passes the game's
+# unlocks on to RecompLauncher (src/nbajam_recomp_achievements.cpp). Does nothing outside it.
+enable_language(C)
+add_subdirectory(thirdparty/rl-achievements EXCLUDE_FROM_ALL)
+# Its C runtime calls (getenv, strncpy, sprintf) are fine as used; keep the build log quiet.
+target_compile_definitions(rl_achievements PRIVATE _CRT_SECURE_NO_WARNINGS)
+target_link_libraries(nbajam PRIVATE rl_achievements)
 if(WIN32)
     target_link_libraries(nbajam PRIVATE dxgi)  # the frame clock watches the display's refresh
 endif()

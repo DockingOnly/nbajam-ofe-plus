@@ -11,6 +11,7 @@
 #include <rex/input/input_system.h>
 #include <rex/runtime.h>
 #include <rex/ui/imgui_dialog.h>
+#include <rex/ui/overlay/achievement_notification.h>
 #include <rex/ui/imgui_drawer.h>
 #include <rex/cvar.h>
 #include <rex/rex_app.h>
@@ -24,6 +25,7 @@
 #include "nbajam_input_script.h"
 #include "nbajam_mods.h"
 #include "nbajam_prompts.h"
+#include "nbajam_recomp_achievements.h"
 #include "nbajam_video_settings.h"
 
 class NbajamApp : public rex::ReXApp {
@@ -126,6 +128,7 @@ class NbajamApp : public rex::ReXApp {
   // known (the window can open before the mod is chosen).
   void OnPreLaunchModule() override {
     nbajam::StartAchievements();
+    nbajam::StartRecompAchievements();  // RecompLauncher's achievements, when it started us
     if (!nbajam::ActiveMod() || !window()) {
       return;
     }
@@ -142,6 +145,16 @@ class NbajamApp : public rex::ReXApp {
     }
     return nbajam::MakeAchievementsList(imgui_drawer(), immediate_drawer(), runtime(),
                                         &achievements());
+  }
+
+  // The unlock toast, which RecompLauncher's own popup replaces when it started the game
+  // (nbajam_recomp_achievements.h).
+  std::unique_ptr<rex::ui::AchievementNotificationDialog> CreateAchievementNotificationDialog()
+      override {
+    if (!runtime() || !imgui_drawer() || !immediate_drawer()) {
+      return nullptr;
+    }
+    return nbajam::MakeAchievementToast(imgui_drawer(), immediate_drawer(), runtime());
   }
 
  private:
