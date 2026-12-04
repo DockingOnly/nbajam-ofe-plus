@@ -11,6 +11,9 @@
 - Achievements saved, listed on F7
 - PlayStation prompts for DualShock
 - skip_intro goes straight to title
+- MODS tab picks a mod
+- Button remap per controller
+- Texture and archive tools
 
 2026-12-03: Frame rate
 - Steadier 60 fps: precise clock
