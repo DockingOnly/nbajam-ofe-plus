@@ -71,6 +71,7 @@ public partial class MainWindow : Window, IBuildReporter
         }
         else if (AppPaths.GameBuilt && AppPaths.GameUnpacked) ShowReady();
         else ShowSetup(autoFind: true);
+        if (Updater.FinishPending() is { } updated) _ = AnnounceUpdateAsync(updated);
     }
 
     /// <summary>For working on the launcher's look: NBAJAM_LAUNCHER_SHOT=&lt;file.png&gt; saves the
@@ -341,6 +342,7 @@ public partial class MainWindow : Window, IBuildReporter
     async void Build_Click(object sender, RoutedEventArgs e)
     {
         if (_source == null || _kit == null || _tools == null) return;
+        if (await UpdateBusyAsync()) return;
         if (_tools.Ready == null && !await ConfirmToolsInstallAsync()) return;
         if (!_source.IsKnownVersion)
         {
@@ -351,6 +353,14 @@ public partial class MainWindow : Window, IBuildReporter
             if (!go) return;
         }
         StartBuild();
+    }
+
+    /// <summary>True (after saying so) while an update is installing: the build kit is about to change.</summary>
+    async Task<bool> UpdateBusyAsync()
+    {
+        if (_updateCts == null) return false;
+        await ShowDialogAsync("", "An update is installing", "Build once it has finished and the launcher has restarted.", "OK", null);
+        return true;
     }
 
     Task<bool> ConfirmToolsInstallAsync() => ShowDialogAsync("", "Install Microsoft C++ Build Tools?",
@@ -799,21 +809,200 @@ public partial class MainWindow : Window, IBuildReporter
         RefreshModButton();
     }
 
-    string? _releaseUrl;
+    // ------------------------------------------------------------------ updates (Updater.cs)
 
+    Project.Release? _release;          // the newer release found, if any
+    CancellationTokenSource? _updateCts; // while an update downloads or installs
+    bool _updateMoving;                  // files are being swapped: the window can't close now
+
+    /// <summary>The automatic check (at most twice a day, see Project.LatestReleaseAsync).</summary>
     async Task CheckForReleaseAsync()
     {
-        var current = Project.CurrentVersion(_kit);
         var latest = await Project.LatestReleaseAsync(_settings);
-        if (current == null || latest == null || latest.Version <= current) return;
-        _releaseUrl = latest.Url;
+        if (latest != null) ShowReleaseNotice(latest);
+    }
+
+    void ShowReleaseNotice(Project.Release latest)
+    {
+        var current = Project.CurrentVersion(_kit);
+        if (current == null || latest.Version <= current || _updateCts != null) return;
+        _release = latest;
         ReleaseNoticeText.Text = $"Version {latest.Version} is out (you have {current}).";
         ReleaseNotice.Visibility = Visibility.Visible;
     }
 
-    void ReleaseNotice_Click(object sender, RoutedEventArgs e)
+    async void CheckForUpdates_Click(object sender, RoutedEventArgs e)
     {
-        if (_releaseUrl != null) OpenUrl(_releaseUrl);
+        if (_updateCts != null) return;
+        if (Project.UnderRecompLauncher)
+        {
+            await ShowDialogAsync("", "RecompLauncher keeps it up to date",
+                "RecompLauncher installs new releases of NBA Jam OFE+ itself.", "OK", null);
+            return;
+        }
+        if (Project.Repo.Length == 0)
+        {
+            await ShowDialogAsync("", "No update source",
+                "This launcher was built without a GitHub repository to check, so it can't look for updates.", "OK", null);
+            return;
+        }
+        CheckUpdatesButton.IsEnabled = false;
+        CheckUpdatesText.Text = "Checking…";
+        Project.Release? latest;
+        try { latest = await Project.LatestReleaseAsync(_settings, force: true); }
+        finally
+        {
+            CheckUpdatesButton.IsEnabled = true;
+            CheckUpdatesText.Text = "Check for updates";
+        }
+        var current = Project.CurrentVersion(_kit);
+        if (latest == null)
+        {
+            await ShowDialogAsync("", "Couldn't check for updates",
+                "GitHub didn't answer. Check your internet connection and try again.",
+                "OK", null, "Releases on GitHub", Project.RepoUrl + "/releases");
+            return;
+        }
+        if (current != null && latest.Version <= current)
+        {
+            await ShowDialogAsync("", "You're up to date",
+                $"Version {current} is the newest release of NBA Jam OFE+.", "OK", null, "What's new", latest.Url);
+            return;
+        }
+        ShowReleaseNotice(latest);
+        await OfferUpdateAsync(latest);
+    }
+
+    async void InstallUpdate_Click(object sender, RoutedEventArgs e)
+    {
+        if (_release != null) await OfferUpdateAsync(_release);
+    }
+
+    void ReleaseNotes_Click(object sender, RoutedEventArgs e)
+    {
+        if (_release != null) OpenUrl(_release.Url);
+    }
+
+    void UpdateCancel_Click(object sender, RoutedEventArgs e) => _updateCts?.Cancel();
+
+    async Task OfferUpdateAsync(Project.Release release)
+    {
+        if (_updateCts != null) return;
+        if (_buildTask != null)
+        {
+            await ShowDialogAsync("", "Wait for the build", "Update once the game has finished building.", "OK", null);
+            return;
+        }
+        if (!AppPaths.BaseDirWritable())
+        {
+            await ShowDialogAsync("", "Can't update here",
+                "The launcher can't save files in its folder. Download the new release from GitHub instead.",
+                "OK", null, "Open the release page", release.Url);
+            return;
+        }
+        string size = release.Zip is { Size: > 0 } z ? $" ({z.Size / 1048576.0:N0} MB)" : "";
+        string rebuild = AppPaths.GameBuilt ? " Then it asks to rebuild the game, which takes 5–30 minutes." : "";
+        bool go = await ShowDialogAsync("", $"Update to {release.Version}?",
+            $"The launcher downloads version {release.Version} from GitHub{size}, installs it in this folder and restarts.{rebuild}\n\n" +
+            "Your game files, saves, settings and mods stay as they are.",
+            "Update now", "Later", "What's new", release.Url);
+        if (go) await InstallUpdateAsync(release);
+    }
+
+    async Task InstallUpdateAsync(Project.Release release)
+    {
+        _updateCts = new CancellationTokenSource();
+        ReleaseNoticeButtons.Visibility = Visibility.Collapsed;
+        UpdateCancelButton.Visibility = Visibility.Visible;
+        UpdateBar.Visibility = Visibility.Visible;
+        UpdateBar.IsIndeterminate = true;
+        CheckUpdatesButton.IsEnabled = false;
+        ReleaseNoticeText.Text = "Asking GitHub for the download…";
+        CheckUpdatesText.Text = "Updating…";
+        TaskbarItemInfo.ProgressState = TaskbarItemProgressState.Indeterminate;
+        string? newLauncher = null;
+        string? error = null;
+        try
+        {
+            // The saved answer from the automatic check doesn't name the download: ask again.
+            if (release.Zip == null)
+                release = await Project.LatestReleaseAsync(_settings, force: true) is { Zip: not null } fresh && fresh.Version >= release.Version
+                    ? fresh : throw new Updater.UpdateException("GitHub didn't say where to download it. Try again in a moment.");
+            newLauncher = await Updater.InstallAsync(release, (fraction, what) => Dispatcher.BeginInvoke(() =>
+            {
+                if (what == "Installing")
+                {
+                    _updateMoving = true;
+                    UpdateCancelButton.Visibility = Visibility.Collapsed;
+                }
+                bool downloading = what.StartsWith("Downloading", StringComparison.Ordinal);
+                UpdateBar.IsIndeterminate = !downloading;
+                UpdateBar.Value = fraction;
+                TaskbarItemInfo.ProgressState = downloading ? TaskbarItemProgressState.Normal : TaskbarItemProgressState.Indeterminate;
+                TaskbarItemInfo.ProgressValue = fraction;
+                ReleaseNoticeText.Text = what + "…";
+                CheckUpdatesText.Text = downloading ? $"Updating · {fraction:P0}" : "Updating…";
+            }), _updateCts.Token);
+        }
+        catch (OperationCanceledException) { error = null; }
+        catch (Updater.UpdateException ex) { error = ex.Message; }
+        finally
+        {
+            _updateCts.Dispose();
+            _updateCts = null;
+            _updateMoving = false;
+        }
+
+        if (newLauncher != null)
+        {
+            ReleaseNoticeText.Text = "Restarting…";
+            try
+            {
+                Process.Start(new ProcessStartInfo(newLauncher) { WorkingDirectory = AppPaths.BaseDir, UseShellExecute = false });
+                _allowClose = true;
+                Application.Current.Shutdown();
+                return;
+            }
+            catch (Exception ex)
+            {
+                // Installed but not started: the player can open it themselves.
+                await ShowDialogAsync("", "Update installed",
+                    $"Version {release.Version} is installed, but the new launcher didn't start ({ex.Message}). Close this one and open it from the folder.",
+                    "OK", null);
+                return;
+            }
+        }
+
+        UpdateBar.Visibility = Visibility.Collapsed;
+        UpdateCancelButton.Visibility = Visibility.Collapsed;
+        ReleaseNoticeButtons.Visibility = Visibility.Visible;
+        CheckUpdatesButton.IsEnabled = true;
+        CheckUpdatesText.Text = "Check for updates";
+        TaskbarItemInfo.ProgressState = TaskbarItemProgressState.None;
+        ReleaseNoticeText.Text = $"Version {release.Version} is out (you have {Project.CurrentVersion(_kit)}).";
+        if (error != null)
+            await ShowDialogAsync("", "The update didn't install",
+                error + "\n\nNothing in the folder was changed. Try again later, or download the release from GitHub.",
+                "OK", null, "Open the release page", release.Url);
+    }
+
+    /// <summary>After an update the new launcher says so once and offers the rebuild that puts
+    /// the new version of the game in place.</summary>
+    async Task AnnounceUpdateAsync(Updater.Done done)
+    {
+        bool needsRebuild = AppPaths.GameBuilt && _kit != null && BuildInfo.Load() is { } info && info.KitVersion != _kit.Version;
+        if (!needsRebuild)
+        {
+            await ShowDialogAsync("", $"Updated to {done.Version}",
+                "NBA Jam OFE+ is up to date. Your game files, saves, settings and mods are as they were.",
+                "OK", null, done.Url != null ? "What's new" : null, done.Url);
+            return;
+        }
+        bool rebuild = await ShowDialogAsync("", $"Updated to {done.Version}",
+            "One step left: rebuild the game so it plays the new version. It takes 5–30 minutes, and the current build " +
+            "stays playable until the new one is ready. Your saves, settings and mods are as they were.",
+            "Rebuild now", "Later", done.Url != null ? "What's new" : null, done.Url);
+        if (rebuild) await RebuildAsync(confirm: false);
     }
 
     void CrashNotice_Dismiss(object sender, RoutedEventArgs e) => CrashNotice.Visibility = Visibility.Collapsed;
@@ -897,17 +1086,20 @@ public partial class MainWindow : Window, IBuildReporter
         if (File.Exists(AppPaths.GameSettings)) Shell("notepad.exe", AppPaths.GameSettings);
     }
 
-    async void Rebuild_Click(object sender, RoutedEventArgs e)
+    async void Rebuild_Click(object sender, RoutedEventArgs e) => await RebuildAsync(confirm: true);
+
+    async Task RebuildAsync(bool confirm)
     {
+        if (await UpdateBusyAsync()) return;
         if (_kit == null)
         {
             await ShowDialogAsync("", "Can't rebuild", "The buildkit folder is missing. Download the release again and unzip all of it.", "OK", null);
             return;
         }
-        bool go = await ShowDialogAsync("", "Rebuild the game?",
+        if (confirm && !await ShowDialogAsync("", "Rebuild the game?",
             "The launcher compiles the game again from your copy. It takes 5–30 minutes, and the current build stays in place until the new one is ready.",
-            "Rebuild", "Cancel");
-        if (!go) return;
+            "Rebuild", "Cancel"))
+            return;
         _source = await TryInstalledSourceAsync();
         if (_source == null) { ShowSetup(autoFind: false); return; }
         _tools = await (_toolsTask ??= ToolchainLocator.DetectAsync());
@@ -994,6 +1186,9 @@ public partial class MainWindow : Window, IBuildReporter
     async void OnClosing(object? sender, System.ComponentModel.CancelEventArgs e)
     {
         _importCancel?.Cancel();   // stops mod_import.py with the window; nothing half-made is kept
+        // An update's files take a moment to swap; closing midway would leave half a release.
+        if (_updateMoving && !_allowClose) { e.Cancel = true; return; }
+        _updateCts?.Cancel();
         if (_buildTask == null || _allowClose) return;
         e.Cancel = true;
         bool stop = await ShowDialogAsync("", "Stop building and close?",

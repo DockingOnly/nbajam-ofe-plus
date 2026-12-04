@@ -80,6 +80,15 @@
                                Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center"/>
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                    <Button x:Name="CheckUpdatesButton" AutomationProperties.Name="Check for updates" Style="{StaticResource LinkButton}" FontSize="12"
+                            Click="CheckForUpdates_Click" Margin="0,0,14,0" VerticalAlignment="Center"
+                            WindowChrome.IsHitTestVisibleInChrome="True"
+                            ToolTip="Asks GitHub for a newer release of NBA Jam OFE+ and installs it here">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource Icon}" Text="&#xE896;" FontSize="12" Margin="0,1,6,0" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+                            <TextBlock x:Name="CheckUpdatesText" Text="Check for updates" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+                        </StackPanel>
+                    </Button>
                     <Button Style="{StaticResource LinkButton}" FontSize="12" Click="ReportProblem_Click" Margin="0,0,14,0" VerticalAlignment="Center"
                             WindowChrome.IsHitTestVisibleInChrome="True"
                             ToolTip="Puts the game's logs, crash reports and settings into one zip file to attach to a bug report">
@@ -357,10 +366,20 @@
                 <!-- A newer release on GitHub -->
                 <Border x:Name="ReleaseNotice" Visibility="Collapsed" HorizontalAlignment="Center" Margin="0,14,0,0"
                         Padding="14,9" CornerRadius="10" Background="#1A3DDC97" BorderBrush="#553DDC97" BorderThickness="1">
-                    <StackPanel Orientation="Horizontal">
-                        <TextBlock Style="{StaticResource Icon}" Text="&#xE896;" Foreground="{StaticResource SuccessBrush}" Margin="0,0,10,0"/>
-                        <TextBlock x:Name="ReleaseNoticeText" VerticalAlignment="Center" FontSize="13"/>
-                        <Button Style="{StaticResource LinkButton}" Content="Get it" Margin="12,0,0,0" VerticalAlignment="Center" Click="ReleaseNotice_Click"/>
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource Icon}" Text="&#xE896;" Foreground="{StaticResource SuccessBrush}" Margin="0,0,10,0"/>
+                            <TextBlock x:Name="ReleaseNoticeText" VerticalAlignment="Center" FontSize="13"/>
+                            <StackPanel x:Name="ReleaseNoticeButtons" Orientation="Horizontal">
+                                <Button x:Name="UpdateNowButton" AutomationProperties.Name="Install update" Style="{StaticResource LinkButton}" Content="Update now"
+                                        Margin="12,0,0,0" VerticalAlignment="Center" Click="InstallUpdate_Click"
+                                        ToolTip="Downloads the new release from GitHub and installs it here. Your game, saves, settings and mods stay."/>
+                                <Button Style="{StaticResource LinkButton}" Content="What's new" Margin="12,0,0,0" VerticalAlignment="Center" Click="ReleaseNotes_Click"/>
+                            </StackPanel>
+                            <Button x:Name="UpdateCancelButton" AutomationProperties.Name="Stop update" Style="{StaticResource LinkButton}" Content="Stop"
+                                    Margin="12,0,0,0" VerticalAlignment="Center" Click="UpdateCancel_Click" Visibility="Collapsed"/>
+                        </StackPanel>
+                        <ProgressBar x:Name="UpdateBar" Style="{StaticResource SlimProgress}" Height="6" Margin="0,8,0,0" Visibility="Collapsed"/>
                     </StackPanel>
                 </Border>
                 <!-- The game crashed since the launcher last looked -->

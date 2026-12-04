@@ -74,6 +74,15 @@ mod the same way. `NBAJAM_LAUNCHER_SCREEN=modimport` shows the Mods window mid-i
   [game.lock.toml](../game.lock.toml), and stamps the GitHub repository (`-GitHubRepo owner/name`, or the
   `origin` remote's) into the launcher's update check and `recomplauncher.json`. Release notes go
   in [docs/releases/](releases). Third-party notices: [THIRD_PARTY.md](../THIRD_PARTY.md).
+- Updates (`launcher/Updater.cs`): the launcher installs the newest full GitHub release (not a
+  pre-release) from its `*-windows-x64.zip` asset, so publish each release with
+  `make_release.ps1 -Zip`'s zip attached under that name and its tag `v<version>` matching
+  `buildkit/kit.json`'s version, or the launcher refuses it. The download is checked against
+  the asset's SHA-256 that GitHub lists, unpacked into `.update\` next to the launcher, and
+  each top-level item the zip holds is swapped in by renaming (the old ones go to
+  `.update\old`, put back if a move fails); `game\`, `nbajam.exe`, `nbajam.toml`, `launcher.json`,
+  `logs\` and the player's mods are never touched. The new launcher deletes `.update\` and
+  offers the rebuild. Under RecompLauncher the launcher neither checks nor updates.
 - Test a release: `pwsh tools/launcher_smoke.ps1 -Release <copy of out\release> -Game <package>`
   drives the window through UI Automation (no mouse taken over): Build game, the Mods dialog,
   TIP OFF, and checks that `nbajam.exe` starts and keeps running.

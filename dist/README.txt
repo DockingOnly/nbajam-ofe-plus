@@ -43,8 +43,19 @@ If the build stops, the launcher shows why. "Try again" picks up where it stoppe
 the full log is logs\build.log.
 
 Keep the "buildkit" folder: the launcher needs it to rebuild the game, for example
-after you update to a new release (copy your "game" folder, nbajam.toml and mods
-folder into the new release's folder, open its launcher and click Update now).
+after an update.
+
+Updates
+-------
+The launcher asks GitHub for a new release when it opens (at most twice a day) and
+shows "Version X is out" when there is one; "Check for updates" at the top asks
+right away. "Update now" downloads the release, checks it against the checksum
+GitHub lists, installs it in this folder and restarts the launcher, which then
+offers to rebuild the game (5-30 minutes). Your game folder, nbajam.toml, mods and
+saves stay as they are, and the game you built keeps working until you rebuild.
+To stop the automatic check, set "CheckForUpdates": false in launcher.json.
+Updating by hand works too: unzip the new release over this folder and click
+Update now on the launcher's main screen to rebuild.
 
 RecompLauncher
 --------------

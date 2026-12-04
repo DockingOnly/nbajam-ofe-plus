@@ -41,23 +41,29 @@ static class Project
         return false;
     }
 
-    public sealed record Release(Version Version, string Tag, string Url);
+    /// <summary>A release. Zip is its Windows download, known only right after asking GitHub
+    /// (never from the answer saved in launcher.json).</summary>
+    public sealed record Release(Version Version, string Tag, string Url, Updater.Asset? Zip = null);
+
+    /// <summary>True under RecompLauncher, which brings its players every release itself (its
+    /// DEVELOPERS.md update rule): then the launcher neither checks for nor installs updates.</summary>
+    public static bool UnderRecompLauncher => Environment.GetEnvironmentVariable("RECOMPLAUNCHER") == "1";
 
     /// <summary>The newest full release on GitHub (pre-releases are left out), asked at most
     /// twice a day; between checks the answer saved in launcher.json is used. Null when it
     /// can't be found out, when update checks are off in launcher.json ("CheckForUpdates"), or
-    /// under RecompLauncher.</summary>
-    public static async Task<Release?> LatestReleaseAsync(LauncherSettings settings)
+    /// under RecompLauncher. force (Check for updates, Update now) always asks GitHub, even
+    /// with automatic checks off.</summary>
+    public static async Task<Release?> LatestReleaseAsync(LauncherSettings settings, bool force = false)
     {
-        if (!settings.CheckForUpdates || Repo.Length == 0) return null;
-        // RecompLauncher brings its players every release itself (its DEVELOPERS.md update rule).
-        if (Environment.GetEnvironmentVariable("RECOMPLAUNCHER") == "1") return null;
-        if (DateTime.UtcNow - settings.LastUpdateCheck < TimeSpan.FromHours(12))
+        if (Repo.Length == 0 || UnderRecompLauncher) return null;
+        if (!force && !settings.CheckForUpdates) return null;
+        if (!force && DateTime.UtcNow - settings.LastUpdateCheck < TimeSpan.FromHours(12))
             return settings.LatestTag is { Length: > 0 } tag && TryParse(tag, out var cached)
                 ? new Release(cached, tag, settings.LatestUrl ?? RepoUrl + "/releases/latest") : null;
         try
         {
-            using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(6) };
+            using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(force ? 15 : 6) };
             http.DefaultRequestHeaders.UserAgent.ParseAdd("nbajam-ofe-plus-launcher");
             http.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
             using var doc = JsonDocument.Parse(await http.GetStringAsync(LatestReleaseApi));
@@ -68,7 +74,7 @@ static class Project
             settings.LatestTag = tag;
             settings.LatestUrl = url;
             settings.Save();
-            return TryParse(tag, out var v) ? new Release(v, tag, url) : null;
+            return TryParse(tag, out var v) ? new Release(v, tag, url, Updater.FindZip(doc.RootElement, tag)) : null;
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException
                                        or KeyNotFoundException or InvalidOperationException)
