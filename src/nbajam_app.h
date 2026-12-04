@@ -87,7 +87,7 @@ class NbajamApp : public rex::ReXApp {
         return nbajam::AchievementsListOpen() || !imgui_drawer()->GetIO().WantCaptureMouse;
       });
     }
-    nbajam::OverlayGameDrive(runtime(), nbajam::BuildButtonPrompts(runtime()));
+    nbajam::OverlayGameDrive(runtime(), nbajam::BuildFrontEndMovies(runtime()));
     nbajam::StartInputScript(runtime());
   }
 

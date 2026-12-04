@@ -15,17 +15,18 @@
 // sub_82339A08 copies characters into it).
 //
 // The hook answers that one key, on the main menu only, with a page of patch_notes.txt (beside
-// the exe). The status field shows 5 lines (measured), so a page is 4 lines and a footer
-// with the page number. The first
-// fetch shows page 1; a fetch with the right stick held left or right (ToggleVariation) turns
-// the page. The file is read again whenever it changes, so it can be edited while the game
-// runs; the panel shows a new version the next time the main menu opens (or a page turns).
+// the exe). The game's status field holds 5 centred lines; at startup nbajam_prompts.cpp makes
+// it fill the panel (left-aligned, a little smaller), so a page is kPageLines lines and a footer
+// with the page number. The first fetch shows page 1; a fetch with the right stick held left or
+// right (ToggleVariation) turns the page. The file is read again whenever it changes, so it can
+// be edited while the game runs; the panel shows a new version the next time the main menu
+// opens (or a page turns).
 //
-// patch_notes.txt: plain ASCII text (anything else is shown as '?'). Lines starting
-// with ';' are comments and blank lines are left out. A line starting with "- " is an item; any
-// other line is a section header (a version or date). Pages hold kPageLines lines, long lines
-// counted as the panel wraps them; a section that runs onto another page repeats its header
-// there, and a line "---" starts a new page.
+// patch_notes.txt: plain ASCII text (anything else is shown as '?'). Lines starting with ';'
+// are comments. A line starting with "- " is an item; any other line is a section header (a
+// version or date). Pages hold kPageLines lines, long lines counted as the panel wraps them; a
+// section that runs onto another page repeats its header there, and a line "---" starts a new
+// page. Blank lines are kept (one at most, and none at the top or bottom of a page).
 
 #include "nbajam_screens.h"
 
@@ -73,11 +74,11 @@ constexpr uint32_t kNewScriptString = 0x82340A18;  // (chars) -> a new script st
 constexpr uint32_t kSetScriptString = 0x82339A08;  // (string, chars), copies
 constexpr uint32_t kEmptyString = 0x8201C9E0;      // ""
 
-// The panel's status text field shows 5 lines (it clips the rest) of about 40 characters
+// The enlarged status field shows about 24 lines (it clips the rest) of about 62 characters
 // before it wraps (measured in game; the font is proportional, so a little less is counted).
-// A page is 4 lines of notes and a line saying which page it is.
-constexpr int kPageLines = 4;
-constexpr int kLineChars = 36;
+// A page is kPageLines lines of notes, a blank line and a line saying which page it is.
+constexpr int kPageLines = 21;
+constexpr int kLineChars = 58;
 
 // Right stick X beyond this (about a third of the way) turns the page; read from the game's
 // own XInputGetState, past the port's hooks on it.
@@ -235,7 +236,12 @@ std::vector<std::string> SplitPages(std::istream& in) {
       continue;
     }
     if (line.empty()) {
-      continue;  // no room for blank lines
+      if (!pages.empty() && !pages.back().empty() && !pages.back().back().empty() &&
+          used < kPageLines) {
+        pages.back().push_back(line);
+        ++used;
+      }
+      continue;
     }
     const int shown = ShownLines(line);
     if (IsHeader(line)) {
@@ -257,7 +263,10 @@ std::vector<std::string> SplitPages(std::istream& in) {
     used += shown;
   }
   std::vector<std::string> out;
-  for (const auto& p : pages) {
+  for (auto& p : pages) {
+    while (!p.empty() && p.back().empty()) {
+      p.pop_back();
+    }
     std::string text;
     for (const auto& l : p) {
       if (!text.empty()) {
@@ -332,7 +341,7 @@ std::string PageText(int direction) {
   if (count == 1) {
     return g_pages[0];
   }
-  return fmt::format("{}\n[ {} / {} ]   right stick < >", g_pages[g_page], g_page + 1, count);
+  return fmt::format("{}\n\n[ {} / {} ]   right stick < >", g_pages[g_page], g_page + 1, count);
 }
 
 }  // namespace

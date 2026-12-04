@@ -1,32 +1,32 @@
 ; Patch notes for the main menu's JAMnet panel (src/nbajam_patch_notes.cpp), newest first.
-; Plain ASCII. Lines starting with ';' are comments; blank lines are left out.
+; Plain ASCII. Lines starting with ';' are comments.
 ; A line starting with "- " is an item, any other line a section header (a date or version).
-; The panel shows 4 lines a page, about 36 characters each before it wraps a line: keep
-; items short. A section that runs onto another page repeats its header there; a line
-; "---" starts a new page. The game reads this file again whenever it changes.
+; The panel shows 21 lines a page, about 58 characters each before it wraps a line. A section
+; that runs onto another page repeats its header there; a line "---" starts a new page.
+; The game reads this file again whenever it changes.
 
 2026-12-03: PC features
-- Patch notes in the JAMnet panel
-- VIDEO tab in Settings
-- Achievements saved, listed on F7
-- PlayStation prompts for DualShock
-- skip_intro goes straight to title
-- MODS tab picks a mod
-- Button remap per controller
-- Texture and archive tools
+- Patch notes in this panel, from patch_notes.txt beside the game. Right stick left and right turns the pages.
+- VIDEO tab in Help and Options > Settings: quality preset, fullscreen, vsync, letterbox, texture filtering, resolution, anti-aliasing and frame rate.
+- MODS tab in Settings picks a mod for the next start.
+- Buttons can be remapped for each controller.
+- Achievements are saved, shown as they unlock and listed on F7 or from the Achievements icon.
+- PlayStation button prompts when a DualShock or DualSense is connected.
+- skip_intro in nbajam.toml goes straight to the title screen.
+- Texture and archive tools for modders.
 
 2026-12-03: Frame rate
-- Steadier 60 fps: precise clock
-- 120/144 fps (experimental)
-- No 20 fps on fixed-refresh screens
-- F3 shows the game's frame rate
+- Steadier 60 fps with a precise frame clock.
+- frame_rate 120, 144 or the display's rate (experimental: the post-match screens go black above 60).
+- Matches no longer drop to 20 fps on fixed-refresh displays.
+- F3 shows the game's frame rate.
 
-2026-12-02: Graphics, audio, saves
-- 1440p and 2160p rendering
-- 4:3 layouts on 4:3 displays
-- Saves carry over between starts
-- Mods laid over the game's files
+2026-12-02: Graphics, audio and saves
+- 1440p and 2160p internal resolution, with the HUD and text intact.
+- 4:3 displays get the game's own 4:3 layouts.
+- Saves carry over between starts.
+- Mods: a mod folder is laid over the game's files.
 
 2026-12-02: First playable
-- All offline menus and modes
-- Xbox and PlayStation controllers
+- NBA JAM On Fire Edition recompiled for PC: every offline menu, JAM NOW and Road Trip play to the final buzzer.
+- Xbox and PlayStation controllers, with rumble and hot-plug.

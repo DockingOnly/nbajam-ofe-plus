@@ -1,8 +1,10 @@
-// Controller-aware button prompts; see nbajam_prompts.h. The edits are those of
-// tools/button_prompts.py, which explains them and can write them out as a mod for testing.
+// Front-end movies edited at startup; see nbajam_prompts.h. The PlayStation prompt edits are
+// those of tools/button_prompts.py, which explains them and can write them out as a mod for
+// testing; the text field edit (kFields) is only here.
 
 #include "nbajam_prompts.h"
 
+#include <algorithm>
 #include <array>
 #include <cstdint>
 #include <cstring>
@@ -71,6 +73,27 @@ constexpr Test kTests[] = {
     {"components/jamnet/jamfeed.ast", 0x24E7, {0xAF, 0x49, 0xAF, 0x4B, 0xAF, 0x4C, kEquals2}},
     {"screens/extras/controls.ast", 0x8085, {0xAF, 0x2A, 0xAF, 0x2B, 0xAF, 0x2C, kEquals2}},
     {"screens/jamprofile/jamprofile.ast", 0x62C7, {0x18, 0x4E, 0xA3, 0x01, 0x19, 0x4E, kEquals2}},
+};
+
+// Text fields made bigger, whatever the prompts: the JAMnet panel's status message, which holds
+// the port's patch notes (nbajam_patch_notes.cpp), from 5 centred lines to the whole panel. A
+// text character's bounds are 4 floats at +16, its alignment at +36 (0 left, 2 centre) and its
+// font size at +44; a placement's x and y are at +32 and +36. Each is checked first, so a mod's
+// own copy is left alone.
+struct Field {
+  std::string_view movie;
+  uint32_t text;        // the text character
+  uint32_t placement;   // where it is placed
+  float bounds[4];      // expected, then wanted
+  float x, y;
+  float new_bounds[4];
+  uint32_t alignment;
+  float size;
+  float new_x, new_y;
+};
+constexpr Field kFields[] = {
+    {"components/jamnet/jamfeed.ast", 0xCC0, 0x1FA0, {-2, -2, 332, 112}, 69, 150.1f,
+     {-2, -2, 440, 420}, 0, 14, 14, 40},
 };
 
 // ---------------------------------------------------------------------------------------------
@@ -321,6 +344,46 @@ uint32_t LoadBE32(const Bytes& d, size_t at) {
   return (uint32_t(d[at]) << 24) | (uint32_t(d[at + 1]) << 16) | (uint32_t(d[at + 2]) << 8) | d[at + 3];
 }
 
+void StoreBE32(Bytes& d, size_t at, uint32_t v) {
+  if (at + 4 > d.size()) {
+    throw std::out_of_range("movie offset");
+  }
+  for (int i = 0; i < 4; ++i) {
+    d[at + i] = uint8_t(v >> (24 - 8 * i));
+  }
+}
+
+uint32_t FloatBits(float f) {
+  uint32_t v;
+  std::memcpy(&v, &f, sizeof(v));
+  return v;
+}
+
+// Makes a text field bigger (kFields); false if the movie isn't as expected.
+bool ResizeField(Bytes& apt, const Field& f) {
+  try {
+    for (int i = 0; i < 4; ++i) {
+      if (LoadBE32(apt, f.text + 16 + 4 * i) != FloatBits(f.bounds[i])) {
+        return false;
+      }
+    }
+    if (LoadBE32(apt, f.placement + 32) != FloatBits(f.x) ||
+        LoadBE32(apt, f.placement + 36) != FloatBits(f.y)) {
+      return false;
+    }
+    for (int i = 0; i < 4; ++i) {
+      StoreBE32(apt, f.text + 16 + 4 * i, FloatBits(f.new_bounds[i]));
+    }
+    StoreBE32(apt, f.text + 36, f.alignment);
+    StoreBE32(apt, f.text + 44, FloatBits(f.size));
+    StoreBE32(apt, f.placement + 32, FloatBits(f.new_x));
+    StoreBE32(apt, f.placement + 36, FloatBits(f.new_y));
+    return true;
+  } catch (const std::out_of_range&) {
+    return false;
+  }
+}
+
 struct Entry {
   size_t row;  // where its row starts in the table
   uint32_t tag;
@@ -451,7 +514,8 @@ int SwapLabels(Bytes& apt, const Bytes& constants) {
 
 // The archive with its movie's edits, appended uncompressed with its entry pointed at it, or
 // nullopt (and why) if nothing could be done.
-std::optional<Bytes> PatchArchive(std::string_view movie, Bytes d, std::string& why) {
+std::optional<Bytes> PatchArchive(std::string_view movie, Bytes d, bool playstation,
+                                  std::string& why) {
   auto archive = ParseArchive(d);
   if (!archive) {
     why = "not an archive this version reads";
@@ -481,8 +545,18 @@ std::optional<Bytes> PatchArchive(std::string_view movie, Bytes d, std::string& 
     return std::nullopt;
   }
   bool changed = false;
+  for (const auto& field : kFields) {
+    if (field.movie != movie) {
+      continue;
+    }
+    if (ResizeField(*apt, field)) {
+      changed = true;
+    } else {
+      REXLOG_WARN("front end: {} isn't the game's own; its text field is left alone", movie);
+    }
+  }
   for (auto labelled : kLabelled) {
-    if (labelled == movie) {
+    if (playstation && labelled == movie) {
       const int swapped = SwapLabels(*apt, *constants);
       if (swapped < 0) {
         why = "its movie doesn't read as expected";
@@ -492,7 +566,7 @@ std::optional<Bytes> PatchArchive(std::string_view movie, Bytes d, std::string& 
     }
   }
   for (const auto& test : kTests) {
-    if (test.movie != movie) {
+    if (!playstation || test.movie != movie) {
       continue;
     }
     const size_t start = test.at + 1 - test.expect.size();
@@ -606,14 +680,16 @@ bool UsePlayStationPrompts() {
 
 }  // namespace
 
-std::filesystem::path BuildButtonPrompts(rex::Runtime* runtime) {
-  if (!runtime || !UsePlayStationPrompts()) {
+std::filesystem::path BuildFrontEndMovies(rex::Runtime* runtime) {
+  if (!runtime) {
     return {};
   }
+  const bool playstation = UsePlayStationPrompts();
   if (runtime->cache_root().empty()) {
-    REXLOG_ERROR("button prompts: no cache folder to put the PlayStation movies in");
+    REXLOG_ERROR("front end: no cache folder to put the edited movies in");
     return {};
   }
+  // (The folder's name is from when it only held the PlayStation movies.)
   const auto out = runtime->cache_root() / "button_prompts";
   const auto game = std::filesystem::absolute(runtime->game_data_root());
   const ModInfo* mod = ActiveMod();
@@ -622,33 +698,46 @@ std::filesystem::path BuildButtonPrompts(rex::Runtime* runtime) {
   for (const auto& test : kTests) {
     movies.push_back(test.movie);
   }
+  for (const auto& field : kFields) {
+    if (std::find(movies.begin(), movies.end(), field.movie) == movies.end()) {
+      movies.push_back(field.movie);
+    }
+  }
   int written = 0;
   for (auto movie : movies) {
     const auto relative = std::filesystem::path(std::string(kFrontEnd) + std::string(movie));
     std::error_code ec;
+    const bool resized = std::any_of(std::begin(kFields), std::end(kFields),
+                                     [&](const Field& f) { return f.movie == movie; });
+    if (!playstation && !resized) {
+      std::filesystem::remove(out / relative, ec);  // from a start with PlayStation prompts
+      continue;
+    }
     auto source = game / relative;
     if (mod && std::filesystem::is_regular_file(mod->root / relative, ec)) {
       source = mod->root / relative;
     }
     auto data = ReadFile(source);
     if (!data) {
-      REXLOG_WARN("button prompts: can't read {}", source.string());
+      REXLOG_WARN("front end: can't read {}", source.string());
+      std::filesystem::remove(out / relative, ec);
       continue;
     }
     std::string why;
-    auto patched = PatchArchive(movie, std::move(*data), why);
+    auto patched = PatchArchive(movie, std::move(*data), playstation, why);
     if (!patched) {
-      REXLOG_WARN("button prompts: {} left as it is: {}", source.string(), why);
+      REXLOG_WARN("front end: {} left as it is: {}", source.string(), why);
       std::filesystem::remove(out / relative, ec);
       continue;
     }
     if (!WriteIfChanged(out / relative, *patched)) {
-      REXLOG_ERROR("button prompts: can't write {}", (out / relative).string());
+      REXLOG_ERROR("front end: can't write {}", (out / relative).string());
       return {};
     }
     ++written;
   }
-  REXLOG_INFO("button prompts: {} PlayStation movies in {}", written, out.string());
+  REXLOG_INFO("front end: {} edited movies ({} prompts) in {}", written,
+              playstation ? "PlayStation" : "Xbox", out.string());
   return written ? out : std::filesystem::path();
 }
 
