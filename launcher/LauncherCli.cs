@@ -47,6 +47,7 @@ static class LauncherCli
         var psi = new ProcessStartInfo(AppPaths.GameExe) { WorkingDirectory = AppPaths.BaseDir, UseShellExecute = false };
         foreach (string arg in gameArgs) psi.ArgumentList.Add(arg);
         using var game = Process.Start(psi) ?? throw new InvalidOperationException("nbajam.exe didn't start.");
+        using var job = GameJob.Tie(game);  // closing this launcher closes the game
         game.WaitForExit();
         return game.ExitCode;
     }
