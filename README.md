@@ -49,6 +49,9 @@
    installed, the launcher installs them first.
 4. **Tip off.**
 
+Using [RecompLauncher](https://recomplauncher.com)? The release works there too: Easy Setup takes
+your package, builds the game, and keeps its saves and settings with it.
+
 You need Windows 10 or 11 (64-bit), a DirectX 12 graphics card, and about 15 GB free for the
 build tools and the build. The release's [README.txt](dist/README.txt) covers controls,
 settings, achievements and mods.

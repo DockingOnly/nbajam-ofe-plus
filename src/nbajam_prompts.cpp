@@ -7,12 +7,14 @@
 #include <algorithm>
 #include <array>
 #include <cstdint>
+#include <cstdlib>
 #include <cstring>
 #include <fstream>
 #include <iterator>
 #include <optional>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 #include <string_view>
 #include <system_error>
 #include <vector>
@@ -673,9 +675,14 @@ bool UsePlayStationPrompts() {
     REXLOG_WARN("button_prompts = \"{}\" is not xbox, playstation or auto; using auto", choice);
   }
   const bool connected = PlayStationPadConnected();
-  REXLOG_INFO("button prompts: {} (auto: {} PlayStation controller connected)",
-              connected ? "PlayStation" : "Xbox", connected ? "a" : "no");
-  return connected;
+  // RecompLauncher says which controller the player has (RECOMPLAUNCHER_PAD: xbox or
+  // playstation); it can see one behind Steam Input that the HID list shows as something else.
+  const char* pad = std::getenv("RECOMPLAUNCHER_PAD");
+  const bool launcher_says = pad && std::string_view(pad) == "playstation";
+  REXLOG_INFO("button prompts: {} (auto: {} PlayStation controller connected{})",
+              connected || launcher_says ? "PlayStation" : "Xbox", connected ? "a" : "no",
+              launcher_says ? "; RecompLauncher reports one" : "");
+  return connected || launcher_says;
 }
 
 }  // namespace

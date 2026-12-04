@@ -46,6 +46,14 @@ Keep the "buildkit" folder: the launcher needs it to rebuild the game, for examp
 after you update to a new release (copy your "game" folder, nbajam.toml and mods
 folder into the new release's folder, open its launcher and click Update now).
 
+RecompLauncher
+--------------
+The release also works in RecompLauncher (recomplauncher.com). Its Easy Setup asks
+for your package, offers to install Microsoft's Build Tools (tick them; Windows asks
+for permission), builds the game and then starts it with Play. Video settings show on
+the game's page there, and your saves, achievements and settings stay in the game's
+folder (recompdata), where RecompLauncher backs them up.
+
 Controls
 --------
 Xbox and PlayStation controllers work, up to four, also while Steam is running.

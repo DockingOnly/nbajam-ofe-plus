@@ -189,7 +189,7 @@ $size = (Get-ChildItem -Recurse -File $OutDir | Measure-Object Length -Sum).Sum 
 Write-Host ("Release {0} ({1}) assembled in {2} ({3:N0} MB)" -f $Version, $commit, $OutDir, $size)
 
 if ($Zip) {
-    $zipPath = Join-Path (Split-Path $OutDir) "nbajam-ofe-plus-$Version-win-x64.zip"
+    $zipPath = Join-Path (Split-Path $OutDir) "nbajam-ofe-plus-$Version-windows-x64.zip"
     if (Test-Path $zipPath) { Remove-Item $zipPath }
     Compress-Archive -Path (Join-Path $OutDir '*') -DestinationPath $zipPath -CompressionLevel Optimal
     Write-Host ("Zipped to {0} ({1:N0} MB)" -f $zipPath, ((Get-Item $zipPath).Length / 1MB))

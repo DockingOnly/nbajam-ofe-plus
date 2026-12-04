@@ -23,8 +23,16 @@ static class AppPaths
     public static string KitSource => Path.Combine(KitDir, "source");
     public static string KitSdk => Path.Combine(KitDir, "sdk");
 
-    public static string WorkDir => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "nbajam", "build");
+    /// <summary>RecompLauncher's data folder for this game ({data}, set while it runs us), where
+    /// everything we write outside the game's folder has to go.</summary>
+    public static string? RecompLauncherData =>
+        Environment.GetEnvironmentVariable("RECOMPLAUNCHER_DATA") is { Length: > 0 } dir ? dir : null;
+
+    /// <summary>The temporary build tree, removed after a successful build. Under RecompLauncher
+    /// it goes in {data}/cache, which its backups leave out.</summary>
+    public static string WorkDir => RecompLauncherData is { } data
+        ? Path.Combine(data, "cache", "build")
+        : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "nbajam", "build");
 
     public static bool GameUnpacked => File.Exists(Path.Combine(GameDir, "default.xex"));
     public static bool GameBuilt => File.Exists(GameExe);

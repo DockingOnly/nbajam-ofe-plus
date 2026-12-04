@@ -4,6 +4,7 @@
 
 #pragma once
 
+#include <cstdlib>
 #include <filesystem>
 
 #include <rex/filesystem.h>
@@ -47,13 +48,39 @@ class NbajamApp : public rex::ReXApp {
 
   // Find the game files when --game_data_root is not given: a "game" folder next to the
   // executable (release layout), else "game/extracted" in any parent folder (repo layout).
-  // Saves and the shader cache go to the runtime's default, Documents\nbajam. A mod
-  // (nbajam_mods.h) is mounted as UPDATE: and keeps its saves in Documents\nbajam\mods\<id>;
-  // once the runtime is set up it is also laid over the game drive (OnPostSetup).
+  // Saves and the shader cache go to the runtime's default, Documents\nbajam, or under
+  // RecompLauncher to its data folder (UseRecompLauncherData). A mod (nbajam_mods.h) is mounted
+  // as UPDATE: and keeps its saves in a mods\<id> folder there; once the runtime is set up it
+  // is also laid over the game drive (OnPostSetup).
   void OnConfigurePaths(rex::PathConfig& paths) override {
     FindGameData(paths);
+    UseRecompLauncherData(paths);
     nbajam::ConfigureModPaths(paths);
     nbajam::SetVideoConfigPath(paths.config_path);
+  }
+
+  // RecompLauncher keeps a game's saves, settings and caches in one folder ({data}), which it
+  // passes as RECOMPLAUNCHER_DATA and moves, backs up and syncs with the game. When it's set,
+  // saves, achievements and the shader cache go there instead of Documents\nbajam, unless
+  // --user_data_root or --cache_root say otherwise.
+  void UseRecompLauncherData(rex::PathConfig& paths) {
+#ifdef _WIN32
+    const wchar_t* data = _wgetenv(L"RECOMPLAUNCHER_DATA");
+#else
+    const char* data = std::getenv("RECOMPLAUNCHER_DATA");
+#endif
+    if (!data || !*data) {
+      return;
+    }
+    const std::filesystem::path root(data);
+    const auto default_user = rex::filesystem::GetUserFolder() / GetName();
+    if (paths.user_data_root != default_user) {
+      return;  // --user_data_root
+    }
+    if (paths.cache_root == default_user / "cache") {
+      paths.cache_root = root / "cache";
+    }
+    paths.user_data_root = root;
   }
 
   void OnPostInitLogging() override { nbajam::LogModStatus(); }

@@ -20,7 +20,14 @@
         "ids": [
           "584111EC"
         ]
-      }
+      },
+      "dumps": [
+        {
+          "name": "NBA JAM - On Fire Edition (World) (XBLA)",
+          "size": 892833792,
+          "crc32": "6f136c42"
+        }
+      ]
     }
   ],
   "prepare": {
@@ -110,7 +117,10 @@
   },
   "system": {
     "windows": {
-      "version": "10"
+      "version": "10",
+      "graphics": {
+        "d3d12": "11_0"
+      }
     }
   },
   "settings": [
@@ -272,6 +282,42 @@
       ],
       "defaults": {
         "present_letterbox": "true"
+      }
+    },
+    {
+      "id": "framerate",
+      "label": "Frame rate",
+      "group": "Video",
+      "advanced": true,
+      "help": "60 is the console's. Higher rates are experimental: the game keeps its speed, but the arena behind the post-match screens goes black.",
+      "choices": [
+        {
+          "label": "60",
+          "set": {
+            "frame_rate": "60"
+          }
+        },
+        {
+          "label": "120",
+          "set": {
+            "frame_rate": "120"
+          }
+        },
+        {
+          "label": "144",
+          "set": {
+            "frame_rate": "144"
+          }
+        },
+        {
+          "label": "Display's rate",
+          "set": {
+            "frame_rate": "0"
+          }
+        }
+      ],
+      "defaults": {
+        "frame_rate": "60"
       }
     },
     {

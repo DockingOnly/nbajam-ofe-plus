@@ -5,6 +5,10 @@
 ; that runs onto another page repeats its header there; a line "---" starts a new page.
 ; The game reads this file again whenever it changes.
 
+2026-12-03: 0.9.1
+- Works with RecompLauncher: Easy Setup builds the game from your package, and its page holds the video settings.
+- Under RecompLauncher, saves and achievements stay with the game in its recompdata folder.
+
 2026-12-03: Launcher
 - The NBA Jam OFE+ launcher builds the game from your own copy in a few clicks: drop your package, Build game, Tip Off.
 - Pick a mod from the launcher as well as from Settings > MODS.

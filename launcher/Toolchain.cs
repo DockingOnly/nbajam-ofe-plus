@@ -79,12 +79,21 @@ static class ToolchainLocator
         Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86),
         "Microsoft Visual Studio", "Installer", "vswhere.exe");
 
+    /// <summary>NBAJAM_LAUNCHER_TOOLS_ROOT, for testing: the folder of a separate Build Tools copy.</summary>
+    static string? TestRoot =>
+        Environment.GetEnvironmentVariable("NBAJAM_LAUNCHER_TOOLS_ROOT") is { Length: > 0 } dir
+            ? Path.GetFullPath(dir).TrimEnd('\\') + "\\" : null;
+
     public static async Task<ToolchainStatus> DetectAsync()
     {
         // For testing the setup screen and --prepare on a PC that has the tools.
         if (Environment.GetEnvironmentVariable("NBAJAM_LAUNCHER_PRETEND_NO_TOOLS") == "1")
             return new ToolchainStatus { Missing = ["Microsoft C++ Build Tools"] };
         var instances = await QueryInstancesAsync();
+        // For testing the real install on a PC that has the tools: only a copy under this folder
+        // counts, and InstallAsync installs a new one there.
+        if (TestRoot is { } root)
+            instances = instances.Where(i => (Path.GetFullPath(i.Path).TrimEnd('\\') + "\\").StartsWith(root, StringComparison.OrdinalIgnoreCase)).ToList();
         bool sdk = HasWindowsSdk();
         VsInstance? modify = null;
         List<string>? modifyMissing = null;
@@ -229,6 +238,7 @@ static class ToolchainLocator
         }
         else
         {
+            if (TestRoot is { } root) args.AddRange(["--installPath", root.TrimEnd('\\')]);
             args.AddRange(["--add", "Microsoft.VisualStudio.Workload.VCTools"]);
         }
         foreach (string c in Components) args.AddRange(["--add", c]);

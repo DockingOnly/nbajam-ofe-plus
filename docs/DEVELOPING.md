@@ -77,6 +77,17 @@ and offers Play, a mod picker, video reset, rebuild and a problem report.
   TIP OFF, and checks that `nbajam.exe` starts and keeps running.
   `NBAJAM_LAUNCHER_PRETEND_NO_TOOLS=1` makes the launcher act as if the Build Tools were missing,
   for the setup card, the install dialog and `--prepare`'s refusal.
+  `NBAJAM_LAUNCHER_TOOLS_ROOT=E:\BuildToolsTest` tests the real install on a PC that has the
+  tools: only a Build Tools copy under that folder counts, and the install puts a new one there
+  (remove it afterwards in the Visual Studio Installer).
+- RecompLauncher: [recomplauncher.json](../recomplauncher.json) follows its
+  [developer guide](https://github.com/elripalda/RecompLauncher/blob/main/docs/DEVELOPERS.md).
+  Easy Setup runs `--prepare --game=<copy>` (with `--accept-vs-license` when the player ticks
+  the Build Tools), and Play runs `--play --user_data_root={data}`. While it runs us,
+  `RECOMPLAUNCHER_DATA` is set: the build tree goes in `{data}\cache\build`, and the game keeps
+  its saves, achievements and shader cache in `{data}` even when started some other way. To
+  test, add the release folder as a local build in its Developer tools, or drive it through
+  its test control (`RECOMPLAUNCHER_TEST_CONTROL`, see its `docs/TEST-CONTROL.md`).
 
 ## Scripted input (testing)
 
