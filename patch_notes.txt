@@ -5,6 +5,11 @@
 ; that runs onto another page repeats its header there; a line "---" starts a new page.
 ; The game reads this file again whenever it changes.
 
+2026-12-04: 1.0.1
+- Even frames: frame times vary about half as much as before, at 60, 144 and 240 fps.
+- Windows no longer slows the game down to save power.
+- Laptops with two graphics cards use the faster one.
+
 2026-12-03: 1.0
 - Frame rates above 60 are done: 120, 144, 240 or the display's rate, with every screen working.
 - The highlights behind the post-match screens play at any frame rate; above 60 they used to go black.
