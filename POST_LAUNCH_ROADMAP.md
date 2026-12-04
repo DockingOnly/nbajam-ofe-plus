@@ -29,7 +29,6 @@ quadrantChart
     HD texture hook: [0.25, 0.76]
     Ultrawide look: [0.12, 0.45]
     Smaller Clang: [0.16, 0.36]
-    120 fps fix: [0.32, 0.52]
     Online-only modes: [0.52, 0.90]
     Linux and Deck build: [0.62, 0.68]
     Online play: [0.90, 0.96]
@@ -39,9 +38,9 @@ quadrantChart
 |---|---|---|---|---|
 | 1 | [Linux and Steam Deck: first look](#1-linux-and-steam-deck) | High: the Deck is where people will ask first | 2–3 days | Do first |
 | 2 | [HD texture replacement hook](#2-hd-texture-packs) | High: lets the community make HD packs | 1–2 weeks | Do first |
-| 3 | [Online-only modes, playable offline](#3-online-only-modes-playable-offline) | Highest of the short list: no PC version has them | 3–4 weeks | Big bet: the headline of 1.0 |
+| 3 | [Online-only modes, playable offline](#3-online-only-modes-playable-offline) | Highest of the short list: no PC version has them | 3–4 weeks | Big bet: the headline of the next big release |
 | 4 | [Ultrawide: first look](#4-ultrawide-219) | Medium: asked for, but a minority | 2–3 days | Fill-in |
-| 5 | [120 fps](#5-120-fps) | Medium: a strong release-note line | Unknown, under way | Fill-in |
+| 5 | [120 fps](#5-120-fps) | Medium: a strong release-note line | **Done in 1.0** | — |
 | 6 | [Smaller Clang](#6-a-smaller-clang) | Medium: the biggest part of the setup left | Days | Fill-in |
 | 1b | [Linux and Steam Deck: the build](#1-linux-and-steam-deck) | High | 2–4 weeks, if the first look is good | Big bet |
 | 7 | [Online play (M8)](#7-online-play-m8) | Highest overall | 6–8 weeks | Big bet |
@@ -50,12 +49,12 @@ quadrantChart
 
 1. **Linux first look**, because a few days decide whether the Deck is a promise or a "no".
 2. **HD texture hook**, since it's short, visible, and gets mod makers working while we do the rest.
-3. **Online-only modes** as the headline of 1.0.
+3. **Online-only modes** as the headline of the next big release.
 4. **Ultrawide look** and **smaller Clang** fit into gaps between the big items.
-5. **Online play** after 1.0. It touches separate code (network layer, our own server), so it can
+5. **Online play** after that. It touches separate code (network layer, our own server), so it can
    run alongside the others in its own session.
 6. **The Linux build**, if the first look says yes.
-7. **120 fps** stays with its own session; it gets a release-note line when it lands.
+7. ~~**120 fps**~~: done, the headline of 1.0.
 
 ## 1. Linux and Steam Deck
 
@@ -123,8 +122,11 @@ arena uses.
 
 ## 5. 120 fps
 
-The "120 fps optimization" session has it: the arena behind the post-match screens goes black above
-60 fps. Where it stands is in ROADMAP.md's Next steps. Nothing to plan here until it reports.
+**Done in 1.0.** The arena behind the post-match screens went black above 60 fps because the
+game's highlight clip buffer is a fixed 2.5 MB and a 3 s clip at 120 fps didn't fit, so the
+highlight reel came out empty and never faded the arena back in. The buffer now grows with the
+frame rate (`src/nbajam_highlights.cpp`); 120, 144 and 240 fps play every screen. The details are in
+ROADMAP.md, M6.
 
 ## 6. A smaller Clang
 

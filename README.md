@@ -27,7 +27,7 @@
 |---|---|
 | 🏀 **The whole offline game** | JAM NOW, every Road Trip challenge, and JAM Central's badges and store, for up to four players, with saves and unlocks that carry over |
 | 🔥 **Sharp** | Internal resolution up to 4K, up to 4x anti-aliasing, anisotropic filtering, widescreen or letterboxed |
-| ⏱️ **Smooth** | A locked 60 fps with even frame pacing (99% of frames within 2 ms of 16.7 ms), no shader stutter in play, and experimental frame rates up to 240 |
+| ⏱️ **Smooth** | A locked 60 fps with even frame pacing (99% of frames within 2 ms of 16.7 ms) and no shader stutter in play, or **120, 144, 240 fps or your display's rate**, at the game's normal speed, every screen included |
 | ⚙️ **Settings in the game** | A new VIDEO tab in the game's own Settings menu, beside Audio and Gameplay |
 | 🏆 **Achievements** | All 12 (200G), with toasts as they unlock and a list on F7 |
 | 🎮 **Any controller** | Xbox or PlayStation pads, up to four. PlayStation button prompts appear on their own with a DualShock or DualSense. Per-player remapping, the keyboard as player 1, Steam Input friendly |
@@ -108,7 +108,7 @@ flowchart LR
 | ✅ | Sharp and smooth | 4K at 60 fps on an RTX 3070 and an RTX 4070, a precise frame clock, no stutter in play |
 | ✅ | PC features | In-game video settings, achievements, prompts, remapping, mods |
 | ✅ | Release | The launcher builds the game from your own copy in a few clicks |
-| ⏳ | Above 60 fps | Plays at 120 and more; the arena behind the post-match screens still goes black |
+| ✅ | Above 60 fps | 120, 144 and 240 fps at the game's own speed, post-match highlights included (1.0) |
 | 💭 | Online play | The game's servers are gone; it talks to EA's Blaze, so it needs a Blaze server of our own. Until then, [Parsec](#play-with-friends-over-the-internet) |
 
 The full story, with the findings behind each step, is in the [roadmap](ROADMAP.md).

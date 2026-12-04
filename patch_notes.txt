@@ -5,6 +5,14 @@
 ; that runs onto another page repeats its header there; a line "---" starts a new page.
 ; The game reads this file again whenever it changes.
 
+2026-12-03: 1.0
+- Frame rates above 60 are done: 120, 144, 240 or the display's rate, with every screen working.
+- The highlights behind the post-match screens play at any frame rate; above 60 they used to go black.
+- The launcher updates itself from GitHub.
+- PS3 mods are added straight from their download, no RPCS3 needed.
+- Achievements count in RecompLauncher too.
+- A lighter Build Tools install: 2.9 GB to download instead of 4.
+
 2026-12-03: 0.9.1
 - Works with RecompLauncher: Easy Setup builds the game from your package, and its page holds the video settings.
 - Under RecompLauncher, saves and achievements stay with the game in its recompdata folder.
@@ -25,7 +33,7 @@
 
 2026-12-03: Frame rate
 - Steadier 60 fps with a precise frame clock.
-- frame_rate 120, 144 or the display's rate (experimental: the post-match screens go black above 60).
+- frame_rate 120, 144 or the display's rate.
 - Matches no longer drop to 20 fps on fixed-refresh displays.
 - F3 shows the game's frame rate.
 

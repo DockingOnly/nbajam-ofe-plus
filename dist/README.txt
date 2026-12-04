@@ -86,6 +86,8 @@ Resolution, Anti-aliasing and Frame Rate. Changes are saved to nbajam.toml next 
 nbajam.exe ("Settings file" in the launcher opens it).
 
 Resolution 2X renders at 2560x1440 instead of 1280x720, and 3X at 3840x2160.
+Frame Rate runs the game at 60 (the console's), 120, 144 or your display's refresh
+rate, at the game's normal speed: a match lasts as long at 144 fps as at 60.
 Press F3 in-game to show the frame rate.
 
 If a video setting stops the game from starting: if the game doesn't reach its main
@@ -132,8 +134,6 @@ Mods are made from your own downloads, in your own copy: none come with the port
 
 Known issues
 ------------
-- Frame rates above 60 are experimental: the arena behind the post-match screens
-  goes black. The default is 60.
 - The launcher isn't code-signed, so SmartScreen may warn about it. See the Unblock
   tip in Setup step 1. The game itself is built on your PC and never gets the
   warning.

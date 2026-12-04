@@ -289,7 +289,7 @@
       "label": "Frame rate",
       "group": "Video",
       "advanced": true,
-      "help": "60 is the console's. Higher rates are experimental: the game keeps its speed, but the arena behind the post-match screens goes black.",
+      "help": "60 is the console's. At 120, 144 or the display's rate the game keeps its normal speed and looks smoother; it needs a faster PC.",
       "choices": [
         {
           "label": "60",

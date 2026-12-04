@@ -47,7 +47,7 @@ REXCVAR_DEFINE_BOOL(precise_frame_clock, true, "nbajam/Video",
 REXCVAR_DEFINE_INT32(frame_rate, 60, "nbajam/Video",
                      "Frames per second the game aims for (20-240; 0 follows the display's "
                      "refresh rate). The game logic steps 1/frame_rate each frame, so the game "
-                     "runs at its normal speed at any rate. Above 60 is experimental");
+                     "runs at its normal speed at any rate");
 REXCVAR_DEFINE_BOOL(display_frame_sync, false, "nbajam/Video",
                     "Start each frame on a refresh of the display showing the game when "
                     "frame_rate divides its refresh rate (60 fps on a 60, 120 or 240 Hz display), "
