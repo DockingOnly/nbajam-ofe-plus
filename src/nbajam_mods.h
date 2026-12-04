@@ -48,7 +48,11 @@ std::vector<ModInfo> InstalledMods();
 // The running mod, or nullptr for the base game.
 const ModInfo* ActiveMod();
 
-// Text for the window title: the mod's name and version, or empty.
-std::string ModTitle();
+// The window title: the game's name, or for a mod its name, version and author (no SDK build
+// stamp either way).
+std::string WindowTitle();
+
+// A mod's name with its author, as credited in the game ("X by Y", or the name alone).
+std::string ModCredit(const ModInfo& mod);
 
 }  // namespace nbajam

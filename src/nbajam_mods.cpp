@@ -384,11 +384,19 @@ const ModInfo* ActiveMod() {
   return g_active ? &*g_active : nullptr;
 }
 
-std::string ModTitle() {
+std::string ModCredit(const ModInfo& mod) {
+  return mod.author.empty() ? mod.name : mod.name + " by " + mod.author;
+}
+
+std::string WindowTitle() {
   if (!g_active) {
-    return {};
+    return "NBA JAM: On Fire Edition";
   }
-  return g_active->version.empty() ? g_active->name : g_active->name + " v" + g_active->version;
+  std::string title = g_active->name;
+  if (!g_active->version.empty()) {
+    title += " v" + g_active->version;
+  }
+  return g_active->author.empty() ? title + " (mod)" : title + " - a mod by " + g_active->author;
 }
 
 }  // namespace nbajam

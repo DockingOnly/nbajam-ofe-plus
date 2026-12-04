@@ -1,0 +1,74 @@
+--- a/include/rex/rex_app.h
++++ b/include/rex/rex_app.h
+@@ -104,6 +104,10 @@
+   /// Called after runtime is fully initialized, before window creation.
+   virtual void OnPostSetup() {}
+ 
++  /// The window's title. The default is the app's name and the SDK build stamp; override it
++  /// for a release build's own title. SetTitle on the window changes it later.
++  virtual std::string GetWindowTitle() const;
++
+   /// Called after ImGui drawer is created. Add custom dialogs here.
+   virtual void OnCreateDialogs(ui::ImGuiDrawer* drawer) { (void)drawer; }
+ 
+--- a/src/ui/overlay/debug_overlay.cpp
++++ b/src/ui/overlay/debug_overlay.cpp
+@@ -10,6 +10,7 @@
+  *              See LICENSE file in the project root for full license text.
+  */
+ #include <rex/ui/overlay/debug_overlay.h>
++#include <rex/cvar.h>
+ #include <rex/version.h>
+ #include <imgui.h>
+ #ifdef REXGLUE_ENABLE_PERF_COUNTERS
+@@ -17,6 +18,9 @@
+ #include <cinttypes>
+ #endif
+ 
++REXCVAR_DEFINE_BOOL(debug_overlay_build_stamp, true, "UI",
++                    "Show the SDK build stamp at the bottom of the screen with the debug overlay");
++
+ namespace rex::ui {
+ 
+ DebugOverlayDialog::DebugOverlayDialog(ImGuiDrawer* imgui_drawer, FrameStatsProvider stats_provider)
+@@ -88,6 +92,9 @@
+   ImGui::End();
+ 
+   // Build stamp watermark -- centered near bottom of screen
++  if (!REXCVAR_GET(debug_overlay_build_stamp)) {
++    return;
++  }
+   auto text_size = ImGui::CalcTextSize(REXGLUE_BUILD_STAMP);
+   float padding = ImGui::GetStyle().WindowPadding.x * 2.0f;
+   float bottom_offset = io.DisplaySize.y * 0.03f;
+--- a/src/ui/rex_app.cpp
++++ b/src/ui/rex_app.cpp
+@@ -57,6 +57,10 @@
+ 
+ ReXApp::~ReXApp() = default;
+ 
++std::string ReXApp::GetWindowTitle() const {
++  return std::string(GetName()) + " " + REXGLUE_BUILD_TITLE;
++}
++
+ ReXApp::ReXApp(ui::WindowedAppContext& ctx, std::string_view name, PPCImageInfo ppc_info,
+                std::string_view usage)
+     : WindowedApp(ctx, name, usage), ppc_info_(ppc_info) {}
+@@ -334,15 +338,13 @@
+   }
+ 
+   // Create window
+-  window_ = rex::ui::Window::Create(app_context(), GetName(), 1280, 720);
++  window_ = rex::ui::Window::Create(app_context(), GetWindowTitle(), 1280, 720);
+   if (!window_) {
+     REXLOG_ERROR("Failed to create window");
+     return false;
+   }
+ 
+-  // Set window title with SDK build stamp
+-  std::string title = std::string(GetName()) + " " + REXGLUE_BUILD_TITLE;
+-  window_->SetTitle(title);
++  window_->SetTitle(GetWindowTitle());
+ 
+   window_->AddListener(this);
+   window_->AddInputListener(this, 0);

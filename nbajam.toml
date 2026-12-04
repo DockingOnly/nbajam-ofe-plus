@@ -18,6 +18,9 @@ mnk_mode = true
 # Also --mod=<name>.
 mod = ""
 
+# No SDK build stamp under the F3 overlay (the title bar has none either).
+debug_overlay_build_stamp = false
+
 # Skip the EA SPORTS movie and the legal and logo screens: the title screen comes up with
 # PRESS START about 3 seconds after launch instead of 18. Also --skip_intro=true.
 skip_intro = false

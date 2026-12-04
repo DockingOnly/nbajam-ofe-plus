@@ -242,7 +242,8 @@ std::filesystem::path g_pending_path;
 std::function<void(std::function<void()>)> g_ui_thread;
 std::string g_notice;  // the VIDEO tab's message after a rollback or a reset
 bool g_mods_tab = false;
-std::vector<std::string> g_mod_names;  // per choice of the MOD row
+std::vector<std::string> g_mod_names;    // per choice of the MOD row
+std::vector<std::string> g_mod_credits;  // the same with the mod's author
 bool g_menu_reached = false;
 
 Row* RowById(int32_t id) {
@@ -532,8 +533,14 @@ std::string Message(int32_t category) {
       if (row.category == kModsCategory) {
         const int32_t now = CurrentChoice(row);
         if (now > 0) {
-          const std::string text = fmt::format("Playing {}", g_mod_names[now]);
-          return text.size() <= 55 ? text : "Playing a mod, with its own saves";
+          // Credit the author when it fits the line.
+          for (const auto& name : {g_mod_credits[now], g_mod_names[now]}) {
+            const std::string text = fmt::format("Playing {}", name);
+            if (text.size() <= 55) {
+              return text;
+            }
+          }
+          return "Playing a mod, with its own saves";
         }
       }
     }
@@ -606,6 +613,7 @@ static void AddModRow() {
   // The value field holds about 10 characters: the row shows the folder name, the tab's
   // message the mod's own name.
   g_mod_names.push_back("the base game");
+  g_mod_credits.push_back("the base game");
   for (const auto& mod : mods) {
     std::string label = mod.id;
     std::transform(label.begin(), label.end(), label.begin(),
@@ -616,6 +624,7 @@ static void AddModRow() {
     row.labels.push_back(label);
     row.values.push_back(mod.id);
     g_mod_names.push_back(mod.name);
+    g_mod_credits.push_back(ModCredit(mod));
   }
   g_rows.push_back(std::move(row));
   g_mods_tab = true;

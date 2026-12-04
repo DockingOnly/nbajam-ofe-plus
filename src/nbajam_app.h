@@ -91,15 +91,19 @@ class NbajamApp : public rex::ReXApp {
     nbajam::StartInputScript(runtime());
   }
 
-  // Log the achievements (loaded with the module), and name the running mod in the window title.
+  // The game's name in the title bar, without the SDK's build stamp (SDK patch 0024); a running
+  // mod is credited there instead.
+  std::string GetWindowTitle() const override { return nbajam::WindowTitle(); }
+
+  // Log the achievements (loaded with the module), and title the window again now the mod is
+  // known (the window can open before the mod is chosen).
   void OnPreLaunchModule() override {
     nbajam::StartAchievements();
-    const std::string mod = nbajam::ModTitle();
-    if (mod.empty() || !window()) {
+    if (!nbajam::ActiveMod() || !window()) {
       return;
     }
     auto* window = this->window();
-    const std::string title = std::string(GetName()) + " - " + mod;
+    const std::string title = nbajam::WindowTitle();
     window->app_context().CallInUIThread([window, title] { window->SetTitle(title); });
   }
 
