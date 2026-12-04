@@ -29,8 +29,8 @@ while ((Get-Date) -lt $deadline -and -not $p.HasExited) {
   if (-not $cpu0 -and $text -match 'bench: play') {
     $p.Refresh(); $cpu0 = $p.TotalProcessorTime; $t0 = Get-Date
     if ($Shots) {
-      $capture = Start-Job -ScriptBlock { param($c, $o) & $c -Out $o -Frames 8 -IntervalMs 10000 } `
-        -ArgumentList (Join-Path $PSScriptRoot 'screen_capture.ps1'), (Join-Path $dir "shots_$Name")
+      $capture = Start-Job -ScriptBlock { param($c, $o, $id) & $c -Out $o -Frames 8 -IntervalMs 10000 -ProcessId $id } `
+        -ArgumentList (Join-Path $PSScriptRoot 'screen_capture.ps1'), (Join-Path $dir "shots_$Name"), $p.Id
     }
   }
   if ($cpu0 -and $text -match 'bench: done') { $p.Refresh(); $cpu1 = $p.TotalProcessorTime; $t1 = Get-Date; break }

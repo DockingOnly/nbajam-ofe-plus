@@ -99,15 +99,15 @@ each mod keeps its own saves, in Documents\nbajam\mods\<name>. Removing a mod is
 deleting its folder; your game files are never changed.
 
 The published NBA JAM: On Fire Edition mods (johnz1's 1990s, 2020s and Legends
-editions) are PlayStation 3 packages. To convert one, with Python 3 installed
-(https://www.python.org/downloads/, nothing else needed):
-1. Install both of its .pkg files with RPCS3 (https://rpcs3.net): File > Install
-   Packages. They land in rpcs3\dev_hdd0\game\<title id>.
-2. In this folder, run:
-     python tools\mod_import.py <rpcs3>\dev_hdd0\game\NPUB19910 --id 1990s
-   It writes mods\1990s with only what the mod changes, converted for this version,
-   and mods\1990s\import_report.txt saying what it left out.
-3. Choose it in the launcher or the game.
+editions) are PlayStation 3 packages. To add one, open Mods in the launcher and
+click Add a mod, then pick the .zip you downloaded (or both of its .pkg files).
+You can also drop them on the launcher window. It takes about two minutes, nothing
+else needs installing, and the new mod is chosen for the next start. The launcher
+reads the packages itself, so RPCS3 isn't needed, and it writes mods\<name> with
+only what the mod changes, converted for this version, plus import_report.txt
+saying what it left out. Adding a mod again replaces it (for a newer version).
+From a command line it is the same tool:
+     python\python.exe tools\mod_import.py <the mod's .zip or .pkg files>
 Mods are made from your own downloads, in your own copy: none come with the port.
 
 Known issues

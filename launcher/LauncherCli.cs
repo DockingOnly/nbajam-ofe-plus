@@ -13,6 +13,9 @@ namespace NbaJamLauncher;
 ///   --play [game arguments...]
 ///       Starts nbajam.exe with the arguments that follow, waits for it and exits with its
 ///       exit code.
+///   --add-mod &lt;the mod's .zip, .pkg files or folder&gt;...
+///       Adds a PlayStation 3 mod like the Mods window's Add a mod (ModImport.cs), printing
+///       "progress 0.42 Text" lines, and chooses it. Exits with 0 when it was added.
 ///
 /// Without these arguments the launcher opens its window as before.</summary>
 static class LauncherCli
@@ -22,13 +25,18 @@ static class LauncherCli
 
     static readonly TextWriter Out = new StreamWriter(Console.OpenStandardOutput(), new UTF8Encoding(false)) { AutoFlush = true };
 
-    public static bool Handles(string[] args) => args.Length > 0 && args[0] is "--prepare" or "--play";
+    public static bool Handles(string[] args) => args.Length > 0 && args[0] is "--prepare" or "--play" or "--add-mod";
 
     public static int Run(string[] args)
     {
         try
         {
-            return args[0] == "--play" ? Play(args[1..]) : Task.Run(() => PrepareAsync(args[1..])).GetAwaiter().GetResult();
+            return args[0] switch
+            {
+                "--play" => Play(args[1..]),
+                "--add-mod" => Task.Run(() => AddModAsync(args[1..])).GetAwaiter().GetResult(),
+                _ => Task.Run(() => PrepareAsync(args[1..])).GetAwaiter().GetResult(),
+            };
         }
         catch (Exception ex)
         {
@@ -50,6 +58,26 @@ static class LauncherCli
         using var job = GameJob.Tie(game);  // closing this launcher closes the game
         game.WaitForExit();
         return game.ExitCode;
+    }
+
+    static async Task<int> AddModAsync(string[] sources)
+    {
+        if (sources.Length == 0)
+        {
+            Out.WriteLine("Name the mod's .zip or .pkg files after --add-mod.");
+            return 1;
+        }
+        Progress(0, "Opening the packages");
+        var result = await ModImport.RunAsync(sources, (pct, what) => Progress(pct / 100.0, what), CancellationToken.None);
+        if (!result.Ok)
+        {
+            Out.WriteLine(result.Message);
+            Out.WriteLine($"The full log is {ModImport.Log}");
+            return 1;
+        }
+        Mods.Choose(result.ModId!);
+        Progress(1, $"Added mods\\{result.ModId}; it plays from the next start");
+        return 0;
     }
 
     static async Task<int> PrepareAsync(string[] args)

@@ -37,8 +37,12 @@ The launcher is a .NET 8 application. The self-contained build includes Microsof
 runtime, redistributed under the Microsoft .NET Library License (`dotnet-LICENSE.txt`), with its
 third-party notices in `dotnet-ThirdPartyNotices.txt`.
 
-The mod tools in the release's `tools` folder (`mod_import.py`, `bgfa.py`, `xenos_tex.py`) are
-this project's own and use only Python's standard library.
+The mod tools in the release's `tools` folder (`mod_import.py`, `ps3_pkg.py`, `bgfa.py`,
+`xenos_tex.py`) are this project's own and use only Python's standard library. They run on the
+release's `python` folder, [Python](https://www.python.org)'s official embeddable build for
+Windows (3.14.10), redistributed unchanged under the PSF License Agreement; its license, with
+the notices of the libraries it bundles (OpenSSL, libffi, SQLite, zlib and others), is
+`python\LICENSE.txt`.
 
 ## LGPL components
 

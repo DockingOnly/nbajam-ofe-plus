@@ -10,7 +10,8 @@
       buildkit\kit.json         kit version and commit; the launcher offers a rebuild when it changes
       buildkit\source\          this repository's sources (CMakeLists.txt, src\, *.toml, patch notes)
       buildkit\sdk\             the installed, patched ReXGlue SDK, Release files only
-      tools\                    the mod tools (mod_import.py, bgfa.py, xenos_tex.py), plain Python
+      tools\                    the mod tools (mod_import.py, ps3_pkg.py, bgfa.py, xenos_tex.py), plain Python
+      python\                   Python's official embeddable build, which runs them ("Add a mod")
       mods\                     empty: the player's own mods go here
       recomplauncher.json       setup, Play and settings for RecompLauncher (recomplauncher.com)
       README.txt, licenses\
@@ -64,7 +65,11 @@ if ($srcXex -ne $lockXex) { throw "launcher\GameSource.cs expects default.xex $s
 $sourceFiles = 'CMakeLists.txt', 'nbajam.toml', 'nbajam_functions.toml', 'nbajam_manifest.toml',
     'patch_notes.txt', 'LICENSE', 'generated/rexglue.cmake'
 $sourceDirs = 'src'
-$modTools = 'tools/mod_import.py', 'tools/bgfa.py', 'tools/xenos_tex.py'
+$modTools = 'tools/mod_import.py', 'tools/ps3_pkg.py', 'tools/bgfa.py', 'tools/xenos_tex.py'
+# Python for the mod tools: python.org's embeddable build, checked against the SHA-256 in its
+# SPDX file (python-<version>-embed-amd64.zip.spdx.json), downloaded once into out\cache.
+$pythonVersion = '3.14.10'
+$pythonSha256 = '90905e64a840557d8c1bc4f5b74db3d7ee85e3ffb217611cac1c7813acea4159'
 
 # A release must match a commit: the kit copies the working tree, not HEAD.
 $dirty = git -C $repo status --porcelain --untracked-files=no -- @($sourceFiles + $sourceDirs + $modTools +
@@ -166,12 +171,25 @@ $recomp | ConvertTo-Json -Depth 20 | Set-Content -Encoding utf8 (Join-Path $OutD
 Copy-Item -Recurse (Join-Path $repo 'dist\licenses') (Join-Path $OutDir 'licenses')
 Copy-Item (Join-Path $repo 'LICENSE') (Join-Path $OutDir 'licenses\nbajam-ofe-plus.txt')
 Copy-Tracked $modTools $OutDir | Out-Null
+$pyZip = Join-Path $repo "out\cache\python-$pythonVersion-embed-amd64.zip"
+if (-not (Test-Path $pyZip)) {
+    Write-Host "Downloading Python $pythonVersion (embeddable) from python.org..."
+    New-Item -ItemType Directory -Force (Split-Path $pyZip) | Out-Null
+    Invoke-WebRequest "https://www.python.org/ftp/python/$pythonVersion/python-$pythonVersion-embed-amd64.zip" -OutFile "$pyZip.part"
+    Move-Item -Force "$pyZip.part" $pyZip
+}
+if ((Get-FileHash -Algorithm SHA256 $pyZip).Hash -ne $pythonSha256) {
+    Remove-Item $pyZip
+    throw "$pyZip doesn't match the expected SHA-256; deleted it. Run again to download it again."
+}
+Expand-Archive $pyZip (Join-Path $OutDir 'python')
 New-Item -ItemType Directory -Force (Join-Path $OutDir 'mods') | Out-Null
 Set-Content (Join-Path $OutDir 'mods\README.txt') @'
 Your mods go here: one folder per mod, holding only the game files it changes
 (data\common\..., data\xenon\...) and optionally a mod.toml with its name.
 Choose one in the launcher or in the game (Help and Options > Settings > MODS).
-..\README.txt (Mods) says how to convert the published PlayStation 3 mods.
+To add a published PlayStation 3 mod, use Add a mod in the launcher's Mods window
+(or drop its .zip or .pkg files on the launcher); ..\README.txt (Mods) has more.
 '@
 
 # --- guard: nothing from the game, no prebuilt game, no recompiled code ------------------

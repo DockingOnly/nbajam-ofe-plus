@@ -31,7 +31,7 @@
 | ⚙️ **Settings in the game** | A new VIDEO tab in the game's own Settings menu, beside Audio and Gameplay |
 | 🏆 **Achievements** | All 12 (200G), with toasts as they unlock and a list on F7 |
 | 🎮 **Any controller** | Xbox or PlayStation pads, up to four. PlayStation button prompts appear on their own with a DualShock or DualSense. Per-player remapping, the keyboard as player 1, Steam Input friendly |
-| 🧩 **Mods** | The community's PS3 mods (johnz1's 1990s, 2020s and Legends) convert and play, each with its own saves |
+| 🧩 **Mods** | The community's PS3 mods (johnz1's 1990s, 2020s and Legends): drop the download on the launcher and play, each with its own saves |
 | 🚀 **A launcher** | Checks your copy, builds the game, picks mods and saves a problem report for bug reports |
 
 <p align="center">

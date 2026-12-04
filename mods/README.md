@@ -24,20 +24,20 @@ Each mod keeps its own progress in `Documents\nbajam\mods\<name>`, apart from th
 ## Importing a PlayStation 3 mod
 
 The published NBA JAM: On Fire Edition mods (johnz1's 1990s, 2020s and Legends editions) are PS3
-packages. To use one:
+packages. Players add one in the launcher (Mods > Add a mod, or drop the files on the window). From
+the repository folder it is:
 
-1. Install both of its `.pkg` files with [RPCS3](https://rpcs3.net) (File > Install Packages,
-   or `rpcs3.exe --installpkg <file>`). They land in `rpcs3/dev_hdd0/game/<title id>`.
-2. Convert it, from the repository folder:
+```
+python tools/mod_import.py NBA_JAM_1990s_On_Fire_Edition_v1.1_by_johnz1.zip
+```
 
-   ```
-   python tools/mod_import.py <rpcs3>/dev_hdd0/game/NPUB19910 --id 1990s
-   ```
-
-   This writes `mods/1990s` with only what the mod changes, converted for this version
-   (textures re-laid for the Xbox 360's GPU), and `mods/1990s/import_report.txt` saying what was
-   left out (the PS3's own audio, shaders and icons).
-3. Play it with `mod = "1990s"`.
+The download's `.zip` as it is, its two `.pkg` files, or a folder holding them: `tools/ps3_pkg.py`
+reads the packages directly (no RPCS3; an installed RPCS3 game folder still works too). This
+writes `mods/1990s` with only what the mod changes, converted for this version (textures re-laid
+for the Xbox 360's GPU), and `mods/1990s/import_report.txt` saying what was left out (the PS3's
+own audio, shaders and icons). The folder name, title, version and author come from the package
+(`--id`, `--name`, `--author` to choose them); `--force` replaces a mod already there. Play it with
+`mod = "1990s"`.
 
 ## Making a mod
 

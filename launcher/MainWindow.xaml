@@ -304,7 +304,8 @@
             </Grid>
 
             <!-- ============ READY ============ -->
-            <Grid Grid.Row="2" x:Name="ReadyPanel" Margin="44,10,44,26" Visibility="Collapsed">
+            <Grid Grid.Row="2" x:Name="ReadyPanel" Margin="44,10,44,26" Visibility="Collapsed" AllowDrop="True" Background="Transparent"
+                  DragEnter="Mods_DragOver" DragOver="Mods_DragOver" Drop="Mods_Drop">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="Auto"/>
@@ -437,7 +438,8 @@
         </Grid>
 
         <!-- Mods -->
-        <Grid x:Name="ModsOverlay" Visibility="Collapsed" Background="#C0080406">
+        <Grid x:Name="ModsOverlay" Visibility="Collapsed" Background="#C0080406" AllowDrop="True"
+              DragEnter="Mods_DragOver" DragOver="Mods_DragOver" Drop="Mods_Drop">
             <Border Style="{StaticResource Card}" Background="#1E1519" Width="480" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="26,22">
                 <Border.Effect><DropShadowEffect BlurRadius="40" ShadowDepth="8" Opacity="0.6" Color="Black"/></Border.Effect>
                 <StackPanel>
@@ -451,14 +453,27 @@
                         <StackPanel x:Name="ModList"/>
                     </ScrollViewer>
                     <TextBlock x:Name="ModsEmpty" Style="{StaticResource Muted}" FontSize="12.5" TextWrapping="Wrap" Margin="0,10,0,0" Visibility="Collapsed"
-                               Text="No mods yet. A mod is a folder in the mods folder; README.txt says how to convert the published PlayStation 3 mods."/>
+                               Text="No mods yet. Add a PlayStation 3 mod as you downloaded it: its .zip or its two .pkg files. Drop them here or use Add a mod."/>
+                    <StackPanel x:Name="ImportPanel" Margin="0,12,0,0" Visibility="Collapsed">
+                        <TextBlock x:Name="ImportStatus" FontSize="12.5" TextWrapping="Wrap" Margin="0,0,0,8" Foreground="{StaticResource TextBrush}"/>
+                        <ProgressBar x:Name="ImportBar" Style="{StaticResource SlimProgress}" Maximum="100"/>
+                    </StackPanel>
                     <Grid Margin="0,20,0,0">
-                        <Button Style="{StaticResource LinkButton}" HorizontalAlignment="Left" VerticalAlignment="Center" Click="ModsFolder_Click">
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Style="{StaticResource Icon}" Text="&#xE838;" FontSize="13" Margin="0,1,7,0" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
-                                <TextBlock Text="Mods folder" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
-                            </StackPanel>
-                        </Button>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center">
+                            <Button x:Name="AddModButton" AutomationProperties.Name="Add a mod" Style="{StaticResource LinkButton}" Click="AddMod_Click"
+                                    ToolTip="A PlayStation 3 mod's .zip or .pkg files, as downloaded">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Style="{StaticResource Icon}" Text="&#xE710;" FontSize="13" Margin="0,1,7,0" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+                                    <TextBlock Text="Add a mod" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+                                </StackPanel>
+                            </Button>
+                            <Button Style="{StaticResource LinkButton}" Margin="18,0,0,0" Click="ModsFolder_Click">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Style="{StaticResource Icon}" Text="&#xE838;" FontSize="13" Margin="0,1,7,0" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+                                    <TextBlock Text="Mods folder" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
                         <Button x:Name="ModsDoneButton" AutomationProperties.Name="Mods done" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Right" Padding="22,10" FontSize="14" Content="Done" Click="ModsDone_Click"/>
                     </Grid>
                 </StackPanel>

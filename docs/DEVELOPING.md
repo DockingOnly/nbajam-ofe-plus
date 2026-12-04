@@ -55,9 +55,11 @@ Ninja and Python 3.
 a look of its own: an arena at night, the ball on fire. It verifies the copy (title `584111EC`
 and the `default.xex` hash), unpacks it, finds or installs the build tools, runs ReXGlue's
 codegen and the compile from the release's `buildkit/`, installs `nbajam.exe` next to itself,
-and offers Play, a mod picker, video reset, rebuild and a problem report.
-`--prepare --game=<path>` and `--play` run it without a window (for RecompLauncher,
-[recomplauncher.json](../recomplauncher.json)).
+and offers Play, a mod picker that adds PS3 mods from their downloads (Add a mod, or a drop on the
+window; `ModImport.cs` runs `tools/mod_import.py` on the release's bundled Python), video reset,
+rebuild and a problem report. `--prepare --game=<path>` and `--play` run it without a window (for
+RecompLauncher, [recomplauncher.json](../recomplauncher.json)); `--add-mod <zip or pkgs>` adds a
+mod the same way. `NBAJAM_LAUNCHER_SCREEN=modimport` shows the Mods window mid-import.
 
 - Build it: `dotnet build launcher -c Release` (needs the .NET 8 SDK or newer).
 - Its look: `launcher/App.xaml` (palette, fonts, buttons) and `launcher/MainWindow.xaml`.
@@ -145,7 +147,8 @@ The plugins this repo uses (clangd and Pyright language servers, Context7) are e
 | `tools/audio_meter.ps1` | Prints the peak level and clipped samples per 200 ms of the game's own audio (`-Game`, process loopback) or of everything the PC plays; `-Wav` saves it |
 | `tools/bgfa.py` | Lists, extracts, checks and rebuilds the game's `.ast` archives (`rebuild ARCHIVE DIR -o OUT` puts changed entries back, compressed as before) |
 | `tools/xenos_tex.py` | Xbox 360 textures (XPR2): `export` to PNG, `import` a PNG back laid out like the original (DXT1/3/5 or ARGB8, mips made), `info`; also converts PS3 textures for `mod_import.py`. How to change a texture: [mods/README.md](../mods/README.md) |
-| `tools/mod_import.py` | Converts a PS3 mod (installed with RPCS3) into a mod folder for this version |
+| `tools/mod_import.py` | Converts a PS3 mod (its downloaded `.zip` or `.pkg` files) into a mod folder for this version; the launcher's Add a mod and `--add-mod` run it |
+| `tools/ps3_pkg.py` | Lists or extracts retail PS3 `.pkg` files (no RPCS3), also from inside a `.zip` |
 | `tools/make_test_mod.py` | Makes a throwaway mod that changes what JAM NOW plays, from your extracted game: settings (`--onfire`: on fire after one basket; `--set GameClock_TimeLimit=2`) or another mode (`--mode fgm_rx_2v2`); `--roadtrip` changes every Road Trip challenge instead |
 | `tools/button_prompts.py` | Lists the front-end movies the game patches for PlayStation prompts and what changes in each; `mod OUT_DIR` writes them as a mod folder for testing |
 | `tools/make_release.ps1` | Assembles a release (launcher, build kit, mod tools, README, licences) and refuses game files or recompiled code in it |

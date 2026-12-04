@@ -7,7 +7,9 @@
 # -FullSize keeps the window's own size (for judging sharpness at higher resolution_scale).
 # Each file is named f<index>_<ms since start>ms.png.
 param([Parameter(Mandatory)][string]$Out, [int]$Frames = 32, [int]$IntervalMs = 200, [switch]$Launch, [switch]$FullSize, [string]$GameArgs = '',
-      [string]$Exe = (Join-Path $PSScriptRoot '..\out\build\win-amd64-release\nbajam.exe'))
+      [string]$Exe = (Join-Path $PSScriptRoot '..\out\build\win-amd64-release\nbajam.exe'),
+      # Which running game to capture when more than one is open (another copy, a test build).
+      [int]$ProcessId = 0)
 Add-Type -AssemblyName System.Drawing
 Add-Type -TypeDefinition @'
 using System;
@@ -27,7 +29,8 @@ if ($Launch) {
   if ($GameArgs) { $startArgs.ArgumentList = $GameArgs }
   $proc = Start-Process @startArgs
 } else {
-  $proc = Get-Process nbajam -ErrorAction SilentlyContinue | Select-Object -First 1
+  $proc = if ($ProcessId) { Get-Process -Id $ProcessId -ErrorAction SilentlyContinue }
+          else { Get-Process nbajam -ErrorAction SilentlyContinue | Select-Object -First 1 }
   if (-not $proc) { throw "nbajam.exe isn't running (add -Launch to start it)" }
 }
 $sw = [Diagnostics.Stopwatch]::StartNew()

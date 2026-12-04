@@ -92,6 +92,8 @@ static class Mods
             if (!Directory.Exists(AppPaths.ModsDir)) return mods;
             foreach (var dir in new DirectoryInfo(AppPaths.ModsDir).EnumerateDirectories().OrderBy(d => d.Name, StringComparer.OrdinalIgnoreCase))
             {
+                // A mod being added (mod_import.py's .unpacking-<pid> and <id>.importing) isn't one yet.
+                if (dir.Name.StartsWith('.') || dir.Name.EndsWith(".importing", StringComparison.OrdinalIgnoreCase)) continue;
                 string toml = Path.Combine(dir.FullName, "mod.toml");
                 bool hasData = Directory.Exists(Path.Combine(dir.FullName, "data"));
                 if (!hasData && !File.Exists(toml)) continue;

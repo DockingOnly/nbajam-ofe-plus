@@ -75,7 +75,8 @@ public partial class MainWindow : Window, IBuildReporter
 
     /// <summary>For working on the launcher's look: NBAJAM_LAUNCHER_SHOT=&lt;file.png&gt; saves the
     /// window as a picture a moment after it opens, then closes it. NBAJAM_LAUNCHER_SCREEN=mods,
-    /// =build or =install shows that screen or dialog first (the build screen with sample progress).</summary>
+    /// =modimport, =build or =install shows that screen or dialog first (the build screen and the
+    /// mod import with sample progress).</summary>
     async Task SnapshotIfAskedAsync()
     {
         string? shot = Environment.GetEnvironmentVariable("NBAJAM_LAUNCHER_SHOT");
@@ -85,6 +86,15 @@ public partial class MainWindow : Window, IBuildReporter
         {
             case "mods":
                 ModButton_Click(this, new RoutedEventArgs());
+                break;
+            case "modimport":
+                ModButton_Click(this, new RoutedEventArgs());
+                ModsEmpty.Visibility = Visibility.Collapsed;
+                ImportPanel.Visibility = Visibility.Visible;
+                ImportBar.Value = 63;
+                ImportStatus.Text = "Converting it for this version · 63%";
+                AddModButton.IsEnabled = false;
+                ModsDoneButton.Content = "Stop";
                 break;
             case "install":
                 _ = ConfirmToolsInstallAsync();
@@ -693,9 +703,99 @@ public partial class MainWindow : Window, IBuildReporter
         Shell("explorer.exe", AppPaths.ModsDir);
     }
 
-    void ModsDone_Click(object sender, RoutedEventArgs e)
+    async void ModsDone_Click(object sender, RoutedEventArgs e)
     {
+        if (_importCancel != null)
+        {
+            bool stop = await ShowDialogAsync("", "Stop adding the mod?",
+                "The mod isn't finished yet. Adding it again starts from the beginning.", "Stop", "Keep going");
+            if (stop) _importCancel?.Cancel();
+            return;
+        }
         ModsOverlay.Visibility = Visibility.Collapsed;
+        RefreshModButton();
+    }
+
+    CancellationTokenSource? _importCancel;
+
+    async void AddMod_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new Microsoft.Win32.OpenFileDialog
+        {
+            Title = "Add a mod: its .zip, or both of its .pkg files",
+            Filter = "PlayStation 3 mods (*.zip;*.pkg)|*.zip;*.pkg|All files (*.*)|*.*",
+            Multiselect = true,
+        };
+        if (dialog.ShowDialog(this) == true) await ImportModAsync(dialog.FileNames);
+    }
+
+    void Mods_DragOver(object sender, DragEventArgs e)
+    {
+        bool ok = _importCancel == null && _buildTask == null && AppPaths.GameUnpacked
+                  && e.Data.GetData(DataFormats.FileDrop) is string[] { Length: > 0 } paths && paths.All(ModImport.Accepts);
+        e.Effects = ok ? DragDropEffects.Copy : DragDropEffects.None;
+        e.Handled = true;
+    }
+
+    async void Mods_Drop(object sender, DragEventArgs e)
+    {
+        e.Handled = true;
+        if (_importCancel != null || _buildTask != null) return;
+        if (e.Data.GetData(DataFormats.FileDrop) is not string[] { Length: > 0 } paths || !paths.All(ModImport.Accepts)) return;
+        await ImportModAsync(paths);
+    }
+
+    async Task ImportModAsync(IReadOnlyList<string> sources)
+    {
+        if (_importCancel != null) return;
+        if (ModsOverlay.Visibility != Visibility.Visible) ModButton_Click(this, new RoutedEventArgs());
+        _importCancel = new CancellationTokenSource();
+        AddModButton.IsEnabled = false;
+        ModsEmpty.Visibility = Visibility.Collapsed;
+        ImportPanel.Visibility = Visibility.Visible;
+        ImportBar.Value = 0;
+        ImportBar.IsIndeterminate = true;
+        ImportStatus.Foreground = (Brush)FindResource("TextBrush");
+        ImportStatus.Text = "Opening " + IOPath.GetFileName(sources[0].TrimEnd('\\', '/')) + "…";
+        ModsDoneButton.Content = "Stop";
+        TaskbarItemInfo.ProgressState = TaskbarItemProgressState.Normal;
+        ModImport.Result result;
+        try
+        {
+            result = await ModImport.RunAsync(sources, (pct, what) => Dispatcher.BeginInvoke(() =>
+            {
+                ImportBar.IsIndeterminate = false;
+                ImportBar.Value = pct;
+                TaskbarItemInfo.ProgressValue = pct / 100.0;
+                ImportStatus.Text = (pct < 40 ? "Unpacking the packages" : "Converting it for this version")
+                                    + $" · {pct}%";
+            }), _importCancel.Token);
+        }
+        finally
+        {
+            _importCancel.Dispose();
+            _importCancel = null;
+            AddModButton.IsEnabled = true;
+            ModsDoneButton.Content = "Done";
+            ImportBar.IsIndeterminate = false;
+            TaskbarItemInfo.ProgressState = TaskbarItemProgressState.None;
+        }
+        if (result.Ok)
+        {
+            // Play what was just added: that's why it was added.
+            try { Mods.Choose(result.ModId!); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+            var mod = Mods.List().FirstOrDefault(m => string.Equals(m.Id, result.ModId, StringComparison.OrdinalIgnoreCase));
+            ImportBar.Value = 100;
+            ImportStatus.Text = $"Added {mod?.Name ?? result.ModId}. It plays from the next start.";
+        }
+        else
+        {
+            ImportPanel.Visibility = Visibility.Visible;
+            ImportBar.Value = 0;
+            ImportStatus.Foreground = (Brush)FindResource("ErrorBrush");
+            ImportStatus.Text = result.Message == "Stopped." ? "Stopped. Nothing was added." : "Couldn't add the mod: " + result.Message;
+        }
+        BuildModList();
         RefreshModButton();
     }
 
@@ -893,6 +993,7 @@ public partial class MainWindow : Window, IBuildReporter
 
     async void OnClosing(object? sender, System.ComponentModel.CancelEventArgs e)
     {
+        _importCancel?.Cancel();   // stops mod_import.py with the window; nothing half-made is kept
         if (_buildTask == null || _allowClose) return;
         e.Cancel = true;
         bool stop = await ShowDialogAsync("", "Stop building and close?",

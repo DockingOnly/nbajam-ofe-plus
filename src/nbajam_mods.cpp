@@ -362,6 +362,10 @@ std::vector<ModInfo> InstalledMods() {
     if (!entry.is_directory(ec) || !IsValidId(id)) {
       continue;
     }
+    // A mod being added (mod_import.py's .unpacking-<pid> and <id>.importing) isn't one yet.
+    if (id.front() == '.' || id.ends_with(".importing")) {
+      continue;
+    }
     ModInfo mod{id, id, {}, {}, entry.path()};
     if (std::filesystem::exists(mod.root / "mod.toml", ec)) {
       try {

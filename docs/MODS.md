@@ -110,9 +110,22 @@ kept apart from the base game's, and switching back to the base game shows the b
 Tested 2026-12-02 with johnz1's 1990s v1.1, 2020s v6.0 and Legends v2.0.
 
 **Getting the files.** The mods come as retail PS3 `.pkg` files: `Part_1` holds only the license
-(`.edat`), `Part_2` the game (a full `USRDIR` of about 860 MB, not a delta). We still don't carry
-the package key: install both parts with RPCS3 (`rpcs3.exe --installpkg <pkg>` works headless)
-and point the importer at `dev_hdd0/game/<TITLE ID>`.
+(`.edat`), `Part_2` the game (a full `USRDIR` of about 860 MB, not a delta). **Read directly since
+2026-12-03** (`tools/ps3_pkg.py`, which carries the console's public package key): AES-128-CTR
+over the item table, names and data, counter from the header's IV; Windows' CNG does the AES, so
+900 MB unpacks in about 6 s with the standard library only. A big package is stored uncompressed in
+the download's zip and is read in place. Its output matches RPCS3's install byte for byte (1990s
+v1.1), and imports from the zips match the earlier RPCS3-based ones file for file.
+
+**Two problems openjam lists, checked here (2026-12-03).** *1990s: missing effects and
+commentary* — not here. The three mods ship the PS3 game's audio unchanged (identical across
+them), so the 360's own banks play. In a 75 s scripted 1990s match (Rockets v Bulls) the game read
+the commentary bank (`speech/samples/commentary/eng/samples.sbs`, counted from `--log_noisy`
+traces) 72 times, spread over the whole match, against 52 in the base game's; screenshots show
+the mod's court, boards, scoreboards and turbo trails. *Legends: Cleveland* — plays here. Legends
+has two Cleveland teams on its first page (the default cursor is the "NEW!" one, James and Irving;
+James and Ilgauskas at the end of row 1); a match of one against the other loaded and played, with
+the Cavaliers court and a player going On Fire.
 
 **`tools/bgfa.py`** reads and writes `BGFA1.05` archives; every archive of the 360 game and of the
 mods rebuilds byte for byte (`bgfa.py check`). The format, little-endian: a 0x40 header (entry
@@ -139,7 +152,7 @@ doesn't mind.
   255 for edited ones, measured over all of them; padded ones match once cropped;
 - the console's own: shaders, audio banks and streams, `options.viv`, boot and save icons.
 
-**`tools/mod_import.py <RPCS3 game folder> --id 1990s`** writes `mods/<id>/`: changed loose files
+**`tools/mod_import.py <the mod's .zip, .pkg files or RPCS3 game folder>`** writes `mods/<id>/`: changed loose files
 (game modes, credits, intro videos, databases, strings, the converted loading screens), every
 archive the mod changed rebuilt from the 360 one with only the mod's changes in it, the root
 roster-update archive converted, `mod.toml` from `PARAM.SFO`, and `import_report.txt` listing

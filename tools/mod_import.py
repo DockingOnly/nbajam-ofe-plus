@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
 """Import a PlayStation 3 NBA JAM: On Fire Edition mod into a mod folder for this port.
 
-Input is the mod's installed PS3 game folder (the one holding USRDIR and PARAM.SFO), e.g. after
-installing its .pkg with RPCS3: rpcs3/dev_hdd0/game/<TITLE ID>. Output is mods/<id>/ holding only
-what the mod changes, in the 360 game's layout, ready to choose with `mod = "<id>"`.
+Input is the mod as downloaded: its .zip, its .pkg files (Part_1 and Part_2), or a folder holding
+them, read directly with tools/ps3_pkg.py (no RPCS3). An installed PS3 game folder (the one
+holding USRDIR and PARAM.SFO, e.g. rpcs3/dev_hdd0/game/<TITLE ID>) works too. Output is
+mods/<id>/ holding only what the mod changes, in the 360 game's layout, ready to choose with
+`mod = "<id>"`. The id, name, version and author come from the package (PARAM.SFO, and
+"..._by_<author>" in the file name) unless given.
 
 What happens to each file of the mod's data/ (PS3 data/ps3/... maps to data/xenon/...):
 
@@ -23,8 +26,11 @@ What happens to each file of the mod's data/ (PS3 data/ps3/... maps to data/xeno
 
 Everything left out or kept is listed in mods/<id>/import_report.txt.
 
-    python tools/mod_import.py RPCS3_GAME_FOLDER --id 1990s
-    python tools/mod_import.py RPCS3_GAME_FOLDER --id 1990s --name "1990s On Fire Edition" --force
+    python tools/mod_import.py NBA_JAM_1990s_On_Fire_Edition_v1.1_by_johnz1.zip
+    python tools/mod_import.py Part_1.pkg Part_2.pkg --id 1990s --force
+    python tools/mod_import.py RPCS3_GAME_FOLDER --id 1990s --name "1990s On Fire Edition"
+
+--progress prints "progress: <percent> <what>" lines, for the launcher.
 """
 import argparse
 import os
@@ -36,6 +42,7 @@ import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bgfa  # noqa: E402
+import ps3_pkg  # noqa: E402
 import xenos_tex as xt  # noqa: E402
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -216,9 +223,121 @@ def merge_archive(base_path, mod_path, rel, report):
     return out, changed, added, textures
 
 
+# ---------------------------------------------------------------- packages
+
+class Progress:
+    """Plain prints, or "progress: <pct> <text>" lines (unpacking is the first 40%)."""
+
+    def __init__(self, lines):
+        self.lines = lines
+        self.last = None
+
+    def __call__(self, pct, text):
+        if not self.lines:
+            return
+        pct = max(0, min(100, int(pct)))
+        if (pct, text) != self.last:
+            self.last = (pct, text)
+            print("progress: %d %s" % (pct, text), flush=True)
+
+
+def find_packages(sources):
+    """[(label, opener)] for every .pkg among the sources (files, zips, folders), in install
+    order, or None when the only source is an installed game folder."""
+    found = []   # (sort key, label, open function)
+
+    def add_zip(zp):
+        import zipfile
+        try:
+            with zipfile.ZipFile(zp) as z:
+                names = [n for n in z.namelist() if n.lower().endswith(".pkg")]
+        except zipfile.BadZipFile:
+            raise SystemExit("%s is not a zip file (or is cut short: download it again)" % zp)
+        if not names:
+            raise SystemExit("%s holds no .pkg files" % zp)
+        for n in names:
+            found.append((os.path.basename(n).lower(), "%s:%s" % (os.path.basename(zp), os.path.basename(n)),
+                          lambda zp=zp, n=n: ps3_pkg.Pkg(n, *ps3_pkg.open_zip_member(zp, n))))
+
+    def add_pkg(pp):
+        found.append((os.path.basename(pp).lower(), os.path.basename(pp), lambda pp=pp: ps3_pkg.Pkg(pp)))
+
+    if len(sources) == 1 and os.path.isdir(sources[0]) and (
+            os.path.isfile(os.path.join(sources[0], "PARAM.SFO"))
+            or os.path.isdir(os.path.join(sources[0], "USRDIR"))):
+        return None
+    for src in sources:
+        low = src.lower()
+        if os.path.isdir(src):
+            n = len(found)
+            for dp, _ds, fs in os.walk(src):
+                for f in sorted(fs):
+                    if f.lower().endswith(".pkg"):
+                        add_pkg(os.path.join(dp, f))
+                    elif f.lower().endswith(".zip"):
+                        add_zip(os.path.join(dp, f))
+            if len(found) == n:
+                raise SystemExit("%s holds no .pkg or .zip files and isn't a PS3 game folder" % src)
+        elif low.endswith(".zip"):
+            add_zip(src)
+        elif low.endswith(".pkg"):
+            add_pkg(src)
+        elif not os.path.exists(src):
+            raise SystemExit("%s doesn't exist" % src)
+        else:
+            raise SystemExit("%s is not a .pkg, a .zip or a folder" % src)
+    found.sort(key=lambda t: t[0])
+    return [(label, opener) for _k, label, opener in found]
+
+
+def unpack_packages(pkgs, work, progress):
+    """Lay the packages down in work/ as a console installs them; the game folder."""
+    opened = []
+    try:
+        for label, opener in pkgs:
+            try:
+                opened.append(opener())
+            except ps3_pkg.PkgError as ex:
+                raise SystemExit("%s: %s" % (label, ex))
+        for p in opened:
+            print("  package %s: %s, %d items, %.0f MB" % (os.path.basename(p.path), p.content_id,
+                                                         p.item_count, p.data_size / 1e6))
+
+        def prog(done, total, name):
+            progress(done * 40 // max(total, 1), "Unpacking " + name.rsplit("/", 1)[-1])
+        try:
+            ps3_pkg.extract(opened, work, prog)
+        except ps3_pkg.PkgError as ex:
+            raise SystemExit(str(ex))
+    finally:
+        for p in opened:
+            p.close()
+    if not os.path.isdir(os.path.join(work, "USRDIR", "data")):
+        raise SystemExit("the packages hold no USRDIR/data: not an NBA JAM: On Fire Edition mod")
+    return work
+
+
+def guess_author(sources):
+    """"johnz1" from NBA_JAM_..._by_johnz1-Part_1.pkg or ..._by_johnz1.zip."""
+    for src in sources:
+        stem = os.path.splitext(os.path.basename(os.path.normpath(src)))[0]
+        m = re.search(r"(?:^|[_\s-])by[_\s-]+([A-Za-z0-9][A-Za-z0-9.]*?)(?:[_\s-]+part[_\s-]*\d+)?$", stem, re.I)
+        if m:
+            return m.group(1)
+    return ""
+
+
+def guess_id(title, title_id):
+    """"1990s" from "NBA JAM: 1990's On Fire Edition", "legends" from "NBA JAM: Legends ..."."""
+    t = re.sub(r"^\s*nba\s*jam\s*:?", "", title, flags=re.I)
+    t = re.sub(r"on\s*fire\s*edition.*$", "", t, flags=re.I)
+    t = re.sub(r"[^a-z0-9]+", "", t.lower())
+    return t[:24] or re.sub(r"[^a-z0-9]+", "", title_id.lower()) or "mod"
+
+
 # ---------------------------------------------------------------- the import
 
-def import_mod(src, base_root, out_dir, report, verbose=False):
+def import_mod(src, base_root, out_dir, report, verbose=False, progress=None):
     usr = os.path.join(src, "USRDIR") if os.path.isdir(os.path.join(src, "USRDIR")) else src
     if not os.path.isdir(os.path.join(usr, "data")):
         raise SystemExit("%s has no USRDIR/data: point at the mod's installed PS3 game folder" % src)
@@ -226,7 +345,10 @@ def import_mod(src, base_root, out_dir, report, verbose=False):
     mod_idx = index_files(usr)
     written = 0
     t0 = time.time()
-    for low, rel in sorted(mod_idx.items()):
+    items = sorted(mod_idx.items())
+    for i, (low, rel) in enumerate(items):
+        if progress:
+            progress(40 + i * 60 // max(len(items), 1), "Converting " + rel.rsplit("/", 1)[-1])
         src_path = os.path.join(usr, rel)
         if "/" not in rel:
             if low in ROOT_ARCHIVES:
@@ -300,11 +422,12 @@ def import_mod(src, base_root, out_dir, report, verbose=False):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0],
                                  formatter_class=argparse.RawDescriptionHelpFormatter, epilog=__doc__)
-    ap.add_argument("source", help="the mod's installed PS3 game folder (holding USRDIR)")
-    ap.add_argument("--id", required=True, help="mod folder name under mods/")
+    ap.add_argument("source", nargs="+",
+                    help="the mod's .zip, its .pkg files or a folder holding them; or its installed PS3 game folder")
+    ap.add_argument("--id", help="mod folder name under mods/ (default: from the package's title)")
     ap.add_argument("--name", help="display name (default: the package's title)")
     ap.add_argument("--version", help="version (default: the package's)")
-    ap.add_argument("--author", default="")
+    ap.add_argument("--author", help='author (default: from "..._by_<author>" in the file name)')
     # The repository keeps the game in game/extracted; a release folder has it in game/.
     release_game = os.path.join(REPO, "game")
     default_base = (release_game if os.path.isfile(os.path.join(release_game, "default.xex"))
@@ -313,28 +436,59 @@ def main():
                     help="the 360 game's extracted folder (default game/extracted, or game/ in a release)")
     ap.add_argument("--mods", default=os.path.join(REPO, "mods"), help="mods folder (default mods/)")
     ap.add_argument("--force", action="store_true", help="replace an existing mods/<id>")
+    ap.add_argument("--progress", action="store_true", help='print "progress: <percent> <what>" lines')
     ap.add_argument("-v", "--verbose", action="store_true")
     args = ap.parse_args()
 
-    if not args.id or any(c in args.id for c in '/\\:*?"<>|') or args.id in (".", ".."):
+    if args.id is not None and (not args.id or any(c in args.id for c in '/\\:*?"<>|')
+                                or args.id.startswith(".")):
         raise SystemExit("--id must be a plain folder name")
     if not os.path.isdir(os.path.join(args.base, "data", "xenon")):
-        raise SystemExit("%s doesn't look like the extracted 360 game (no data/xenon)" % args.base)
-    out_dir = os.path.join(args.mods, args.id)
+        raise SystemExit("%s doesn't look like the extracted 360 game (no data/xenon); build the game first"
+                         % args.base)
+    if args.id is not None and os.path.exists(os.path.join(args.mods, args.id)) and not args.force:
+        raise SystemExit("%s exists; use --force to replace it" % os.path.join(args.mods, args.id))
+    progress = Progress(args.progress)
+    pkgs = find_packages(args.source)
+    work = None
+    try:
+        if pkgs is None:
+            game = args.source[0]
+        else:
+            os.makedirs(args.mods, exist_ok=True)
+            for old in os.listdir(args.mods):   # left by an import that was stopped
+                if old.startswith(".unpacking-"):
+                    shutil.rmtree(os.path.join(args.mods, old), ignore_errors=True)
+            work = os.path.join(args.mods, ".unpacking-%d" % os.getpid())
+            progress(0, "Opening the packages")
+            game = unpack_packages(pkgs, work, progress)
+        return finish_import(args, game, progress)
+    finally:
+        if work and os.path.exists(work):
+            shutil.rmtree(work, ignore_errors=True)
+
+
+def finish_import(args, game, progress):
+    sfo = read_sfo(os.path.join(game, "PARAM.SFO"))
+    # C00 is the unlocked game: its title is the mod's own ("NBA JAM: Legends On Fire Edition")
+    # where the trial's can be the base game's ("NBA JAM: On Fire Edition - TRIAL").
+    full = read_sfo(os.path.join(game, "C00", "PARAM.SFO"))
+    title = re.sub(r"\s*-\s*trial$", "", full.get("TITLE") or sfo.get("TITLE", ""), flags=re.I)
+    mod_id = args.id or guess_id(title, sfo.get("TITLE_ID", ""))
+    out_dir = os.path.join(args.mods, mod_id)
     if os.path.exists(out_dir) and not args.force:
-        raise SystemExit("%s exists; use --force to replace it" % out_dir)
-    sfo = read_sfo(os.path.join(args.source, "PARAM.SFO"))
-    title = re.sub(r"\s*-\s*trial$", "", sfo.get("TITLE", ""), flags=re.I)
-    name = args.name or title or args.id
+        raise SystemExit("%s exists; use --force to replace it (or --id for another name)" % out_dir)
+    name = args.name or title or mod_id
     version = args.version or str(sfo.get("APP_VER") or sfo.get("VERSION") or "").lstrip("0") or ""
+    author = args.author if args.author is not None else guess_author(args.source)
 
     tmp = out_dir + ".importing"
     if os.path.exists(tmp):
         shutil.rmtree(tmp)
     os.makedirs(tmp)
     report = Report()
-    print("importing %s -> %s" % (args.source, out_dir))
-    written, secs = import_mod(args.source, args.base, tmp, report, args.verbose)
+    print("importing %s -> %s" % (", ".join(args.source), out_dir))
+    written, secs = import_mod(game, args.base, tmp, report, args.verbose, progress)
 
     def q(s):
         return '"%s"' % s.replace("\\", "\\\\").replace('"', '\\"')
@@ -342,12 +496,13 @@ def main():
         f.write("name = %s\n" % q(name))
         if version:
             f.write("version = %s\n" % q(version))
-        if args.author:
-            f.write("author = %s\n" % q(args.author))
+        if author:
+            f.write("author = %s\n" % q(author))
         f.write("made_from = %s\n" % q(("PS3 %s %s" % (sfo.get("TITLE_ID", ""), sfo.get("APP_VER", ""))).strip()))
     report.write(os.path.join(tmp, "import_report.txt"),
                  "Imported %s (%s) with tools/mod_import.py in %.0f s, %.1f MB written." % (
-                     args.source, name, secs, written / 1e6))
+                     ", ".join(os.path.basename(os.path.normpath(x)) for x in args.source), name, secs,
+                     written / 1e6))
     if os.path.exists(out_dir):
         shutil.rmtree(out_dir)
     os.replace(tmp, out_dir)
@@ -355,6 +510,8 @@ def main():
     for k in sorted(report.counts):
         print("  %-14s %d" % (k, report.counts[k]))
     print("see %s" % os.path.join(out_dir, "import_report.txt"))
+    progress(100, "Done")
+    print("mod id: %s" % mod_id, flush=True)
     return 0
 
 
