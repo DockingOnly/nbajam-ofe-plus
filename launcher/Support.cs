@@ -7,9 +7,13 @@ namespace NbaJamLauncher;
 
 static class Project
 {
-    /// <summary>The GitHub repository releases come from ("owner/name"). Empty until the port
-    /// is published: then the update check and the "new issue" link stay off.</summary>
-    public const string Repo = "";
+    /// <summary>The GitHub repository releases come from ("owner/name"), stamped in at build time
+    /// (the Repo property in NbaJamLauncher.csproj, set by tools/make_release.ps1). Empty in a
+    /// build without one: then the update check and the "new issue" link stay off.</summary>
+    public static readonly string Repo = typeof(Project).Assembly
+        .GetCustomAttributes(typeof(System.Reflection.AssemblyMetadataAttribute), false)
+        .OfType<System.Reflection.AssemblyMetadataAttribute>()
+        .FirstOrDefault(a => a.Key == "Repo")?.Value is { } r && r.Contains('/') ? r.Trim() : "";
     public static string RepoUrl => Repo.Length > 0 ? "https://github.com/" + Repo : "";
     public static string? NewIssueUrl => Repo.Length > 0 ? RepoUrl + "/issues/new" : null;
     static string LatestReleaseApi => $"https://api.github.com/repos/{Repo}/releases/latest";

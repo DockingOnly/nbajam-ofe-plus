@@ -15,8 +15,15 @@
     <Description>Builds and starts the NBA JAM: On Fire Edition PC port from your own copy of the game</Description>
   </PropertyGroup>
 
+  <PropertyGroup>
+    <!-- The GitHub repository releases come from ("owner/name"), stamped in by
+         tools/make_release.ps1 (-p:Repo=...). Empty: no update check, no "new issue" link. -->
+    <Repo Condition="'$(Repo)' == ''"></Repo>
+  </PropertyGroup>
+
   <ItemGroup>
     <Resource Include="launcher.ico" />
+    <AssemblyMetadata Include="Repo" Value="$(Repo)" />
   </ItemGroup>
 
 </Project>

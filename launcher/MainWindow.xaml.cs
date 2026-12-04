@@ -74,8 +74,8 @@ public partial class MainWindow : Window, IBuildReporter
     }
 
     /// <summary>For working on the launcher's look: NBAJAM_LAUNCHER_SHOT=&lt;file.png&gt; saves the
-    /// window as a picture a moment after it opens, then closes it. NBAJAM_LAUNCHER_SCREEN=mods
-    /// or =build shows that screen first (the build screen with sample progress).</summary>
+    /// window as a picture a moment after it opens, then closes it. NBAJAM_LAUNCHER_SCREEN=mods,
+    /// =build or =install shows that screen or dialog first (the build screen with sample progress).</summary>
     async Task SnapshotIfAskedAsync()
     {
         string? shot = Environment.GetEnvironmentVariable("NBAJAM_LAUNCHER_SHOT");
@@ -85,6 +85,9 @@ public partial class MainWindow : Window, IBuildReporter
         {
             case "mods":
                 ModButton_Click(this, new RoutedEventArgs());
+                break;
+            case "install":
+                _ = ConfirmToolsInstallAsync();
                 break;
             case "build":
                 ShowPanel(BuildPanel, 1);
@@ -328,16 +331,7 @@ public partial class MainWindow : Window, IBuildReporter
     async void Build_Click(object sender, RoutedEventArgs e)
     {
         if (_source == null || _kit == null || _tools == null) return;
-        if (_tools.Ready == null)
-        {
-            bool install = await ShowDialogAsync("", "Install Microsoft C++ Build Tools?",
-                "The game is compiled with Microsoft's free C++ Build Tools (Visual Studio Build Tools 2026 with Clang). " +
-                $"The launcher downloads Microsoft's installer and sets them up: {ToolchainLocator.ApproxDownload}, about 10–20 minutes.\n\n" +
-                "Windows will ask for permission, and Microsoft's installer window shows its progress. " +
-                "By continuing you accept the Visual Studio Build Tools license terms.",
-                "Install and build", "Not now", "Build Tools and license terms", ToolchainLocator.InfoUrl);
-            if (!install) return;
-        }
+        if (_tools.Ready == null && !await ConfirmToolsInstallAsync()) return;
         if (!_source.IsKnownVersion)
         {
             bool go = await ShowDialogAsync("", "Build an unrecognized version?",
@@ -348,6 +342,13 @@ public partial class MainWindow : Window, IBuildReporter
         }
         StartBuild();
     }
+
+    Task<bool> ConfirmToolsInstallAsync() => ShowDialogAsync("", "Install Microsoft C++ Build Tools?",
+        "The game is compiled with Microsoft's free C++ Build Tools (Visual Studio Build Tools 2026 with Clang). " +
+        $"The launcher downloads Microsoft's installer and sets them up: {ToolchainLocator.ApproxDownload}, about 10–20 minutes.\n\n" +
+        "Windows will ask for permission, and Microsoft's installer window shows its progress. " +
+        "By continuing you accept the Visual Studio Build Tools license terms.",
+        "Install and build", "Not now", "Build Tools and license terms", ToolchainLocator.InfoUrl);
 
     // ------------------------------------------------------------------ build
 
@@ -669,6 +670,7 @@ public partial class MainWindow : Window, IBuildReporter
             Style = (Style)FindResource("SecondaryButton"), Content = row, Margin = new Thickness(0, 0, 0, 8),
             HorizontalContentAlignment = HorizontalAlignment.Left, Padding = new Thickness(12, 9, 12, 9),
         };
+        System.Windows.Automation.AutomationProperties.SetName(button, chosen ? name + " (chosen)" : name);
         if (chosen) button.BorderBrush = accent;
         button.Click += (_, _) =>
         {

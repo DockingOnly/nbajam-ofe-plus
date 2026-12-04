@@ -388,7 +388,7 @@
                             </TextBlock>
                         </StackPanel>
                     </Button>
-                    <Button x:Name="ModButton" Style="{StaticResource SecondaryButton}" HorizontalAlignment="Center" Margin="0,16,0,0"
+                    <Button x:Name="ModButton" AutomationProperties.Name="Choose mod" Style="{StaticResource SecondaryButton}" HorizontalAlignment="Center" Margin="0,16,0,0"
                             Click="ModButton_Click" ToolTip="Choose a mod to play, or the base game">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Style="{StaticResource Icon}" Text="&#xE74C;" FontSize="13" Margin="0,1,8,0"/>
@@ -461,7 +461,7 @@
                                 <TextBlock Text="Mods folder" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
                             </StackPanel>
                         </Button>
-                        <Button Style="{StaticResource PrimaryButton}" HorizontalAlignment="Right" Padding="22,10" FontSize="14" Content="Done" Click="ModsDone_Click"/>
+                        <Button x:Name="ModsDoneButton" AutomationProperties.Name="Mods done" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Right" Padding="22,10" FontSize="14" Content="Done" Click="ModsDone_Click"/>
                     </Grid>
                 </StackPanel>
             </Border>

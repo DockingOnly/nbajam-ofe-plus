@@ -34,7 +34,11 @@ param(
     [string]$OutDir = (Join-Path $PSScriptRoot '..\out\release'),
     [switch]$Zip,
     # Build from uncommitted changes (for testing the kit; never for a published release).
-    [switch]$AllowDirty
+    [switch]$AllowDirty,
+    # The GitHub repository releases come from, "owner/name". Defaults to the origin remote's.
+    # (Not -Repo: PowerShell names ignore case, and $repo is this repository's folder.)
+    # The launcher checks it for new releases and links its issues; recomplauncher.json names it.
+    [string]$GitHubRepo
 )
 
 $ErrorActionPreference = 'Stop'
@@ -43,6 +47,18 @@ $SdkDir = (Resolve-Path $SdkDir).Path
 if (-not (Test-Path (Join-Path $SdkDir 'lib\cmake\rexglue\rexglueConfig.cmake'))) {
     throw "$SdkDir is not an installed ReXGlue SDK (lib\cmake\rexglue\rexglueConfig.cmake is missing)."
 }
+
+# The launcher checks the player's copy against constants in GameSource.cs; they must be the
+# version this repository is locked to (game.lock.toml), or every player sees a warning.
+$lock = Get-Content (Join-Path $repo 'game.lock.toml') -Raw
+$gameSource = Get-Content (Join-Path $repo 'launcher\GameSource.cs') -Raw
+$lockTitle = [regex]::Match($lock, '(?m)^title_id\s*=\s*"([0-9A-Fa-f]{8})"').Groups[1].Value
+$lockXex = [regex]::Match($lock, '(?ms)^\[xex\].*?^sha256\s*=\s*"([0-9a-f]{64})"').Groups[1].Value
+$srcTitle = [regex]::Match($gameSource, 'TitleId\s*=\s*0x([0-9A-Fa-f]{8})').Groups[1].Value
+$srcXex = [regex]::Match($gameSource, 'KnownXexSha256\s*=\s*"([0-9a-f]{64})"').Groups[1].Value
+if (-not $lockTitle -or -not $lockXex) { throw 'game.lock.toml has no title_id or [xex] sha256.' }
+if ($srcTitle -ne $lockTitle) { throw "launcher\GameSource.cs checks title $srcTitle; game.lock.toml says $lockTitle." }
+if ($srcXex -ne $lockXex) { throw "launcher\GameSource.cs expects default.xex $srcXex; game.lock.toml says $lockXex." }
 
 # What the build kit's source is made of. Only tracked files ship.
 $sourceFiles = 'CMakeLists.txt', 'nbajam.toml', 'nbajam_functions.toml', 'nbajam_manifest.toml',
@@ -61,6 +77,14 @@ if (-not $Version) {
         Select-Object -First 1
 }
 
+if (-not $GitHubRepo) {
+    $origin = git -C $repo remote get-url origin 2>$null
+    if ($origin -match 'github\.com[:/]([^/]+)/([^/]+?)(\.git)?$') { $GitHubRepo = "$($Matches[1])/$($Matches[2])" }
+}
+if ($GitHubRepo -and $GitHubRepo -notmatch '^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$') { throw "-GitHubRepo must be owner/name, not '$GitHubRepo'." }
+if ($GitHubRepo) { Write-Host "GitHub repository: $GitHubRepo" }
+else { Write-Warning 'No GitHub repository (-GitHubRepo or an origin remote): the launcher won''t check for updates.' }
+
 if (Test-Path $OutDir) { Remove-Item -Recurse -Force $OutDir }
 New-Item -ItemType Directory -Force $OutDir | Out-Null
 $OutDir = (Resolve-Path $OutDir).Path
@@ -69,7 +93,7 @@ Write-Host "Publishing the launcher (unsigned)..."
 dotnet publish (Join-Path $repo 'launcher') -c Release -r win-x64 --self-contained `
     -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true `
     -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=none `
-    -p:Version=$Version -o $OutDir --nologo -v q
+    -p:Version=$Version "-p:Repo=$GitHubRepo" -o $OutDir --nologo -v q
 if ($LASTEXITCODE -ne 0) { throw 'dotnet publish failed' }
 
 function Copy-Tracked([string[]]$paths, [string]$destRoot) {
@@ -136,7 +160,9 @@ if ($dirty) { $commit += '-dirty' }
 
 # --- player files --------------------------------------------------------------------
 Copy-Item (Join-Path $repo 'dist\README.txt') $OutDir
-Copy-Item (Join-Path $repo 'recomplauncher.json') $OutDir
+$recomp = Get-Content (Join-Path $repo 'recomplauncher.json') -Raw | ConvertFrom-Json
+$recomp.repo = $GitHubRepo
+$recomp | ConvertTo-Json -Depth 20 | Set-Content -Encoding utf8 (Join-Path $OutDir 'recomplauncher.json')
 Copy-Item -Recurse (Join-Path $repo 'dist\licenses') (Join-Path $OutDir 'licenses')
 Copy-Item (Join-Path $repo 'LICENSE') (Join-Path $OutDir 'licenses\nbajam-recomp.txt')
 Copy-Tracked $modTools $OutDir | Out-Null

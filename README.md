@@ -29,13 +29,21 @@ and offers Play, a mod picker, video reset, rebuild and a problem report.
 - Build it: `dotnet build launcher -c Release` (needs the .NET 8 SDK or newer).
 - Its look: `launcher/App.xaml` (palette, fonts, buttons) and `launcher/MainWindow.xaml`.
   `NBAJAM_LAUNCHER_SHOT=shot.png` saves the window as a picture and closes it;
-  `NBAJAM_LAUNCHER_SCREEN=mods` or `=build` shows that screen first. The icon is drawn by
+  `NBAJAM_LAUNCHER_SCREEN=mods`, `=build` or `=install` shows that screen or dialog first. The icon is drawn by
   `python tools/make_icon.py`.
 - A release: `pwsh tools/make_release.ps1 -Zip` writes `out/release` and a zip: the launcher,
   the build kit (this repository's sources and the patched SDK), the mod tools, the player's
   README and the licences. It refuses to package game files (`.xex`, `.ast`, `.viv`, ...),
   a built `nbajam.exe` or recompiled code, and refuses uncommitted changes (`-AllowDirty` to
-  test). Third-party notices: [THIRD_PARTY.md](THIRD_PARTY.md).
+  test). It also checks the launcher's title ID and `default.xex` hash against
+  [game.lock.toml](game.lock.toml), and stamps the GitHub repository (`-GitHubRepo owner/name`, or the
+  `origin` remote's) into the launcher's update check and `recomplauncher.json`. Release notes go
+  in [docs/releases/](docs/releases). Third-party notices: [THIRD_PARTY.md](THIRD_PARTY.md).
+- Test a release: `pwsh tools/launcher_smoke.ps1 -Release <copy of out\release> -Game <package>`
+  drives the window through UI Automation (no mouse taken over): Build game, the Mods dialog,
+  TIP OFF, and checks that `nbajam.exe` starts and keeps running.
+  `NBAJAM_LAUNCHER_PRETEND_NO_TOOLS=1` makes the launcher act as if the Build Tools were missing,
+  for the setup card, the install dialog and `--prepare`'s refusal.
 
 ## Building from source
 

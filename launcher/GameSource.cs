@@ -19,7 +19,7 @@ public sealed class GameSource
     public const uint TitleId = 0x584111EC;
 
     /// <summary>SHA-256 of the default.xex this port's function list was made for.</summary>
-    public const string KnownXexSha256 = "3ece385503278a11bc32dd38eb738a0cab7904f37dc6bf5682c918e7c510a71b";
+    public const string KnownXexSha256 = "2f7de14989b9e7811163317203771f15b00b286a23bb3c8cb9090f9e406b5f1a";
 
     public required SourceKind Kind { get; init; }
     public required string Path { get; init; }

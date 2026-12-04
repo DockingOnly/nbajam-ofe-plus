@@ -81,6 +81,9 @@ static class ToolchainLocator
 
     public static async Task<ToolchainStatus> DetectAsync()
     {
+        // For testing the setup screen and --prepare on a PC that has the tools.
+        if (Environment.GetEnvironmentVariable("NBAJAM_LAUNCHER_PRETEND_NO_TOOLS") == "1")
+            return new ToolchainStatus { Missing = ["Microsoft C++ Build Tools"] };
         var instances = await QueryInstancesAsync();
         bool sdk = HasWindowsSdk();
         VsInstance? modify = null;
