@@ -3,11 +3,13 @@
 <p align="center">
   <b>NBA JAM: On Fire Edition, running natively on Windows.</b><br>
   The 2011 Xbox Live Arcade game, recompiled from its Xbox 360 code into a PC program,<br>
-  with the sharpness, smoothness and PC features it never had.
+  with the sharpness, smoothness and PC features it never had.<br>
+  <b>Now at up to 240 fps: the smoothest NBA Jam ever.</b>
 </p>
 
 <p align="center">
   <a href="https://github.com/DockingOnly/nbajam-ofe-plus/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/DockingOnly/nbajam-ofe-plus?style=for-the-badge&color=e8541c&label=download"></a>
+  <img alt="60, 120, 144 or 240 fps" src="https://img.shields.io/badge/fps-60%20%7C%20120%20%7C%20144%20%7C%20240-f5b400?style=for-the-badge">
   <img alt="Windows 10 and 11, x64" src="https://img.shields.io/badge/windows-10%20%7C%2011%20x64-2e6bff?style=for-the-badge">
   <a href="LICENSE"><img alt="MIT licence" src="https://img.shields.io/badge/license-MIT-444?style=for-the-badge"></a>
 </p>
@@ -21,13 +23,31 @@
 > `584111EC`). The launcher builds the PC version from it, on your PC. This is an unofficial fan
 > project, not affiliated with or endorsed by Electronic Arts, the NBA or Microsoft.
 
+## 🔥 The smoothest NBA Jam ever
+
+The console drew NBA Jam at 60 frames a second. Since 1.0, OFE+ draws it at **120, 144, 240 fps
+or your display's own refresh rate**, so every crossover, alley-oop and on-fire dunk is shown two to
+four times as often. The game itself still runs at its normal speed: a match lasts as
+long and plays the same at 240 fps as at 60.
+
+- **Every screen, not just the court.** Menus, matches, instant replays and the post-match
+  highlight reel all run at the high rate.
+- **Even frames.** A precise frame clock spaces the frames out evenly instead of letting them
+  bunch up, the same clock that holds 60 fps to within 2 ms on 99% of frames.
+- **One setting.** Pick Frame Rate in the game's Settings > VIDEO tab (60, 120, 144 or Display),
+  on the game's page in RecompLauncher, or set `frame_rate` in `nbajam.toml` (20 to 240, 0 for
+  the display's rate). Press F3 in the game to see it.
+
+60 stays the default, as on the console. The higher rates need a faster PC and a high
+refresh rate display to show off.
+
 ## What you get
 
 | Feature | |
 |---|---|
 | 🏀 **The whole offline game** | JAM NOW, every Road Trip challenge, and JAM Central's badges and store, for up to four players, with saves and unlocks that carry over |
 | 🔥 **Sharp** | Internal resolution up to 4K, up to 4x anti-aliasing, anisotropic filtering, widescreen or letterboxed |
-| ⏱️ **Smooth** | A locked 60 fps with even frame pacing (99% of frames within 2 ms of 16.7 ms) and no shader stutter in play, or **120, 144, 240 fps or your display's rate**, at the game's normal speed, every screen included |
+| ⏱️ **Smooth** | **[120, 144, 240 fps or your display's rate](#-the-smoothest-nba-jam-ever)** at the game's normal speed, or a locked 60 with even frame pacing (99% of frames within 2 ms of 16.7 ms), and no shader stutter in play |
 | ⚙️ **Settings in the game** | A new VIDEO tab in the game's own Settings menu, beside Audio and Gameplay |
 | 🏆 **Achievements** | All 12 (200G), with toasts as they unlock and a list on F7 |
 | 🎮 **Any controller** | Xbox or PlayStation pads, up to four. PlayStation button prompts appear on their own with a DualShock or DualSense. Per-player remapping, the keyboard as player 1, Steam Input friendly |
