@@ -106,7 +106,25 @@ static class GameConfig
         if (!done) lines.Add($"{key} = {tomlValue}");
         string tmp = path + ".tmp";
         File.WriteAllText(tmp, string.Join(newline, lines) + newline);
-        File.Move(tmp, path, overwrite: true);
+        Replace(tmp, path);
+    }
+
+    /// <summary>Puts the new file in place. Anything reading nbajam.toml at that moment (the game,
+    /// a virus scanner) makes the move fail, so it tries again for about a second.</summary>
+    static void Replace(string tmp, string path)
+    {
+        for (int attempt = 1; ; attempt++)
+        {
+            try
+            {
+                File.Move(tmp, path, overwrite: true);
+                return;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException && attempt < 20)
+            {
+                Thread.Sleep(50);
+            }
+        }
     }
 
     /// <summary>Removes every line that sets key, so the game uses its default. Every other
@@ -120,7 +138,7 @@ static class GameConfig
         if (lines.RemoveAll(line => IsKey(line, key)) == 0) return;
         string tmp = path + ".tmp";
         File.WriteAllText(tmp, string.Join('\n', lines));
-        File.Move(tmp, path, overwrite: true);
+        Replace(tmp, path);
     }
 }
 
