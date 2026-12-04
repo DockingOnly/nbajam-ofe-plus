@@ -32,6 +32,7 @@ set(NBAJAM_SOURCES
     src/nbajam_guest_log.cpp
     src/nbajam_input_script.cpp
     src/nbajam_mods.cpp
+    src/nbajam_patch_notes.cpp
     src/nbajam_screens.cpp
     src/nbajam_video_settings.cpp
 )
@@ -47,11 +48,15 @@ if(WIN32)
     target_link_libraries(nbajam PRIVATE dxgi)  # the frame clock watches the display's refresh
 endif()
 
-# Default settings, read by the runtime from the executable's folder.
+# Default settings, read by the runtime from the executable's folder, and the patch notes the
+# JAMnet panel shows.
 add_custom_command(TARGET nbajam POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_if_different
         ${CMAKE_CURRENT_SOURCE_DIR}/nbajam.toml
         $<TARGET_FILE_DIR:nbajam>/nbajam.toml
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        ${CMAKE_CURRENT_SOURCE_DIR}/patch_notes.txt
+        $<TARGET_FILE_DIR:nbajam>/patch_notes.txt
     VERBATIM
 )
 

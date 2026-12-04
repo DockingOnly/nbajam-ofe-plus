@@ -1,0 +1,29 @@
+; Patch notes for the main menu's JAMnet panel (src/nbajam_patch_notes.cpp), newest first.
+; Plain ASCII. Lines starting with ';' are comments; blank lines are left out.
+; A line starting with "- " is an item, any other line a section header (a date or version).
+; The panel shows 4 lines a page, about 36 characters each before it wraps a line: keep
+; items short. A section that runs onto another page repeats its header there; a line
+; "---" starts a new page. The game reads this file again whenever it changes.
+
+2026-12-03: PC features
+- Patch notes in the JAMnet panel
+- VIDEO tab in Settings
+- Achievements saved, listed on F7
+- PlayStation prompts for DualShock
+- skip_intro goes straight to title
+
+2026-12-03: Frame rate
+- Steadier 60 fps: precise clock
+- 120/144 fps (experimental)
+- No 20 fps on fixed-refresh screens
+- F3 shows the game's frame rate
+
+2026-12-02: Graphics, audio, saves
+- 1440p and 2160p rendering
+- 4:3 layouts on 4:3 displays
+- Saves carry over between starts
+- Mods laid over the game's files
+
+2026-12-02: First playable
+- All offline menus and modes
+- Xbox and PlayStation controllers
