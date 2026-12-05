@@ -89,6 +89,11 @@ Resolution 2X renders at 2560x1440 instead of 1280x720, and 3X at 3840x2160.
 Frame Rate runs the game at 60 (the console's), 120, 144 or your display's refresh
 rate, at the game's normal speed: a match lasts as long at 144 fps as at 60.
 Press F3 in-game to show the frame rate.
+VSync On (the default) never tears: each frame waits for the display. Off shows
+frames the moment they're ready, which can tear on a display without G-Sync or
+FreeSync.
+On a display without G-Sync or FreeSync, display_frame_sync = true in nbajam.toml
+also starts each frame on the display's own refresh, for the evenest motion.
 
 If a video setting stops the game from starting: if the game doesn't reach its main
 menu after you change a restart setting, the next start goes back to the previous

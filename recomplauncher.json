@@ -243,6 +243,7 @@
       "id": "vsync",
       "label": "VSync",
       "group": "Video",
+      "help": "On never tears: each frame waits for the display. Off shows each frame as soon as it's ready, which can tear on a display without G-Sync or FreeSync.",
       "choices": [
         {
           "label": "On",
