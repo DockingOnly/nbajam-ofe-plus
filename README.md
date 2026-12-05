@@ -72,9 +72,30 @@ refresh rate display to show off.
 Using [RecompLauncher](https://recomplauncher.com)? The release works there too: Easy Setup takes
 your package, builds the game, and keeps its saves and settings with it.
 
-You need Windows 10 or 11 (64-bit), a DirectX 12 graphics card, and about 12 GB free for the
-build tools and the build. The release's [README.txt](dist/README.txt) covers controls,
-settings, achievements and mods.
+The release's [README.txt](dist/README.txt) covers controls, settings, achievements and mods.
+
+## System requirements
+
+| | Minimum | Recommended | High frame rate |
+|---|---|---|---|
+| **Plays at** | 60 fps, 720p to 1440p | 60 fps at 4K, 4x AA | 120 to 240 fps |
+| **OS** | Windows 10 64-bit | Windows 11 64-bit | Windows 11 64-bit |
+| **CPU** | 4 cores, 8 threads (Ryzen 3 3100, Core i3-10100) | 6 cores (Ryzen 5 3600, Core i5-10400) | 8 fast cores (Ryzen 7 7700, Core i7-12700) |
+| **Graphics** | DirectX 12 (GTX 1050 Ti, RX 570, Arc A380) | RTX 3070, RTX 4060 Ti or RX 6700 XT | RTX 3070 for 1440p at 144 fps, RTX 4080 for 4K at 144 fps |
+| **Memory** | 8 GB | 16 GB | 16 GB |
+| **Storage** | 14 GB free: the C++ Build Tools (8.3 GB), the game (1.1 GB) and 4 GB on the system drive while it builds | The same, on an SSD | The same, on an SSD |
+| **Display** | Any | Any | A 120, 144 or 240 Hz display, ideally G-Sync or FreeSync |
+
+**What these are based on:** 4K at 60 fps with 4x AA was confirmed by testers on an RTX 4070
+and on an RTX 3070 with an i9-10850K. On an RTX 4080 with a Ryzen 7 9800X3D, a match takes 11%
+of the GPU at 720p and 30% at 4K, and 71–76% at 4K and 144 fps. The game uses 1.7 GB of memory
+at 720p and 3.2 GB at 4K. An Intel Arc tester plays at 60 fps. The minimum column is worked
+out from those numbers and hasn't been tried on a PC that slow yet, so
+[reports](https://github.com/DockingOnly/nbajam-ofe-plus/issues) from older hardware are very
+welcome.
+
+The graphics card needs DirectX 12 at feature level 11_0 or later. Building the game the first
+time takes 5–30 minutes depending on the CPU. After that, it starts in seconds.
 
 ## Play with friends over the internet
 
