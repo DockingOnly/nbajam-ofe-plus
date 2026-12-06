@@ -1,2 +1,6 @@
 # Patches must keep LF line endings to apply cleanly
 *.patch text eol=lf
+
+# systemd reads these on Linux; a CR at the end of a line breaks their values
+server/deploy/*.service text eol=lf
+server/deploy/*.timer text eol=lf
