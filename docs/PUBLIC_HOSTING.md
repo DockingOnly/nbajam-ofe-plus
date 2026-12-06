@@ -27,6 +27,7 @@ challenges and the Arena Noob achievement. Everything below is still to do.
    build friends lists (Blaze association lists) or decide the challenge stays solo at launch.
 6. **"Jammers Online Now" reads 0.** Answer the census data request with the real count of
    players online: it's the first thing a player sees, and an empty-looking lobby puts people off.
+   Not from `getRegionCounts` (its CNOU map is ignored by that counter; tried 2026-12-06).
 7. **Arena Vet** (10 medals) is untested; it needs weeks of wins, or test data.
 
 ### C. Decide the launch scope
@@ -61,7 +62,8 @@ challenges and the Arena Noob achievement. Everything below is still to do.
     second per endpoint, registrations per second): connections per IP, idle and login
     timeouts, requests per second per connection, a cap on players and games, and a bad request
     must never crash the server or touch other players. Only players in the same game may reach
-    each other through the tunnel.
+    each other through the tunnel. Done so far: an error in a request handler drops only that
+    connection, still taking its player out of their game.
 16. **Cheating:** the lockstep only carries inputs, so the match itself is fair. Results come
     from both copies' reports, which the server compares; reports that disagree should not
     count.
@@ -69,10 +71,11 @@ challenges and the Arena Noob achievement. Everything below is still to do.
     gamertag.
 
 ### F. The server as a service
-18. **Production settings:** a config file for host name, ports, data folder and log level, with
-    logs at warnings by default (today every packet is logged in full).
-19. **A status line:** players online, games, matches today, in the log every few minutes and,
-    later, on a small status page.
+18. **Production settings:** done on the command line: `--host`, `--db`, `--log-level warning`
+    (warnings, errors and the status line only; requests the game sends that an empty reply
+    serves don't warn). A config file can come later if the options grow.
+19. **A status line:** done: players online, games (in a match), searches, matches reported,
+    tunnel players and desyncs, every 5 minutes (`--status-every`). A small status page later.
 20. **A load test:** many simulated players against a test server, to know how many one machine
     holds before it matters.
 
@@ -86,7 +89,8 @@ challenges and the Arena Noob achievement. Everything below is still to do.
 ### H. Words and release
 25. **README section:** how to play online, how to self-host, what the server stores (gamertag,
     match stats, the address while connected), house rules.
-26. **Self-host scripts** for a PC, a VPS and Docker.
+26. **Self-host scripts** for a PC, a VPS and Docker. The VPS part is in `server/deploy/`: a
+    systemd service, a nightly database backup (tested) and step-by-step setup notes.
 27. **The release** through the usual process, with the online commits, once A to G are done.
 
 ## Part 2: hosting plan
@@ -120,6 +124,8 @@ Prices change; check the providers' pricing pages when buying.
   raw game ports on its free plan.
 
 ### The machine
+Step by step in `server/deploy/README.md`.
+
 - **OS:** Ubuntu LTS or Debian stable, with automatic security updates.
 - **Access:** SSH keys only, no root or password login, fail2ban.
 - **Firewall:** only SSH and the three game ports open.

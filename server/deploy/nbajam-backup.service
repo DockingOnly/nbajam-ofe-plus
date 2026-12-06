@@ -1,0 +1,13 @@
+# One backup of the server's database (run nightly by nbajam-backup.timer).
+[Unit]
+Description=NBA Jam OFE+ database backup
+
+[Service]
+Type=oneshot
+User=nbajam
+Group=nbajam
+ExecStart=/usr/bin/python3 /opt/nbajam/server/deploy/backup_db.py /var/lib/nbajam/nbajam.db /var/backups/nbajam --keep 14
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/backups/nbajam

@@ -99,6 +99,14 @@ NOTIFICATION_NAMES = {(GAME_MANAGER, k): v for k, v in game_manager.NOTIFICATION
 NOTIFICATION_NAMES.update({key: name for key, name in COMMANDS.items()
                            if key[0] != GAME_MANAGER and name[0].isupper()})
 
+# Requests the game sends that an empty reply serves (seen in full matches): they log at info,
+# so a "no handler" warning means something new.
+EMPTY_REPLY_OK = {
+    (AUTHENTICATION, 0x1E), (PLAYGROUPS, 0x2), (PLAYGROUPS, 0x9), (UTIL, 0x5),
+    (MESSAGING, 0x1), (MESSAGING, 0x2), (0x15, 0xA), (0x15, 0xB), (0x15, 0x96),
+    (USER_SESSIONS, 0x8), (USER_SESSIONS, 0x14),
+}
+
 # Blaze error codes: (code << 16) | component; the reply's header carries the code.
 ERRORS = {"GAMEMANAGER_ERR_INVALID_GAME_ID": 0x20004, "GAMEMANAGER_ERR_GAME_FULL": 0x40004}
 
@@ -140,6 +148,7 @@ INTEGER_SETTINGS: dict[str, int] = {
 SERVICE_NAME = "nbajam-2012-xbl2"
 
 log = logging.getLogger("server")
+status_log = logging.getLogger("status")
 
 
 def component_name(component: int) -> str:
@@ -275,7 +284,8 @@ class BlazeConnection:
         log.info("blaze <- %s\n%s", describe(packet), tdf.dump(packet.fields))
         handler = self.handlers.get((packet.component, packet.command))
         if handler is None:
-            log.warning("blaze: no handler for %s; sending an empty reply", describe(packet))
+            level = logging.INFO if (packet.component, packet.command) in EMPTY_REPLY_OK                 else logging.WARNING
+            log.log(level, "blaze: no handler for %s; sending an empty reply", describe(packet))
             self.send(packet.component, packet.command, [], id=packet.id)
         else:
             fields = handler(packet.fields)
@@ -547,6 +557,8 @@ class BlazeConnection:
                          number(values, "timePlayed"), pid in stayed)
                    for pid, values in reports.items()}
         first = self.server.game_reports.setdefault(game_id, results)
+        while len(self.server.game_reports) > game_manager.MATCHES_KEPT:
+            self.server.game_reports.pop(next(iter(self.server.game_reports)))
         if first is not results:
             if first != results:
                 log.warning("blaze: game %d: %s's report differs from the first: %s, %s",
@@ -641,9 +653,11 @@ class Server:
         self.qos_sites = qos_sites
         self.storage = storage
         self.last_playgroup_id = 0
+        self.connections: set[BlazeConnection] = set()
         self.game_manager = GameManager()
         self.arena_stats = stats.ArenaStats(storage.db, INTEGER_SETTINGS)
-        # Each match's first game report: game id -> player id -> (won, seconds, played out).
+        # Each match's first game report: game id -> player id -> (won, seconds, played out);
+        # the last game_manager.MATCHES_KEPT.
         self.game_reports: dict[int, dict[int, tuple[bool, int, bool]]] = {}
         # Util config the game reads after preAuth (Blaze's names; times as Blaze writes them).
         self.client_config = {
@@ -654,6 +668,16 @@ class Server:
             "voipHeadsetUpdateRate": "1000",
             "xlspConnectionIdleTimeout": "300",
         }
+
+    def status(self, tunnel: Tunnel) -> str:
+        """One line on what the server is doing, for the log every few minutes."""
+        games = self.game_manager.games.values()
+        players = sum(1 for c in self.connections if c.user is not None)
+        in_match = sum(1 for g in games if g.state == game_manager.IN_GAME)
+        t = tunnel.status()
+        return (f"status: {players} players online, {len(games)} games ({in_match} in a match), "
+                f"{len(self.game_manager.searches)} searching, {len(self.game_reports)} matches "
+                f"reported, {t['tunnel_peers']} on the tunnel, {t['desyncs']} desyncs")
 
     def new_playgroup_id(self) -> int:
         self.last_playgroup_id += 1
@@ -690,14 +714,19 @@ class Server:
         peer = "%s:%d" % writer.get_extra_info("peername")[:2]
         log.info("blaze: %s connected", peer)
         connection = BlazeConnection(self, writer, peer)
+        self.connections.add(connection)
         try:
             async for packet in read_packets(reader):
                 await connection.handle(packet)
         except (ConnectionError, ValueError) as error:
             log.info("blaze: %s: %s", peer, error)
-        log.info("blaze: %s closed", peer)
-        self.game_manager.disconnected(connection)
-        writer.close()
+        except Exception:  # a bug in a handler: drop this connection, never the server
+            log.exception("blaze: %s: error handling a request", peer)
+        finally:
+            log.info("blaze: %s closed", peer)
+            self.connections.discard(connection)
+            self.game_manager.disconnected(connection)
+            writer.close()
 
 
 def impaired(base: type[Tunnel]) -> type[Tunnel]:
@@ -731,6 +760,12 @@ def impaired(base: type[Tunnel]) -> type[Tunnel]:
     return ImpairedTunnel
 
 
+async def log_status(server: Server, tunnel: Tunnel, every: float) -> None:
+    while True:
+        await asyncio.sleep(every)
+        status_log.info("%s", server.status(tunnel))
+
+
 async def main() -> None:
     parser = argparse.ArgumentParser(description="NBA Jam OFE+ online server")
     parser.add_argument("--host", default="127.0.0.1",
@@ -742,7 +777,13 @@ async def main() -> None:
                         help="send no QoS ping sites in preAuth (experiment)")
     parser.add_argument("--db", default=str(Path(__file__).parent / "data" / "nbajam.db"),
                         help="SQLite file for players and their settings")
-    parser.add_argument("--verbose", action="store_true", help="also log every reply's fields")
+    parser.add_argument("--log-level", default="info", choices=["debug", "info", "warning"],
+                        help="info logs every request (for development); a public server "
+                             "runs at warning, with the status line still logged")
+    parser.add_argument("--status-every", type=float, default=300, metavar="SECONDS",
+                        help="log a status line (players, games, matches) this often; 0 = never")
+    parser.add_argument("--verbose", action="store_true",
+                        help="also log every reply's fields (the same as --log-level debug)")
     parser.add_argument("--trace-tunnel", action="store_true",
                         help="log the datagrams between each pair of players every second")
     parser.add_argument("--sim-latency", type=float, default=0, metavar="MS",
@@ -753,8 +794,10 @@ async def main() -> None:
     parser.add_argument("--sim-loss", type=float, default=0, metavar="PERCENT",
                         help="drop this share of the datagrams between players")
     args = parser.parse_args()
-    logging.basicConfig(level=logging.DEBUG if args.verbose else logging.INFO,
-                        format="%(asctime)s %(message)s", datefmt="%H:%M:%S")
+    level = logging.DEBUG if args.verbose else getattr(logging, args.log_level.upper())
+    logging.basicConfig(level=level, format="%(asctime)s %(message)s",
+                        datefmt="%Y-%m-%d %H:%M:%S" if level >= logging.WARNING else "%H:%M:%S")
+    status_log.setLevel(logging.INFO)  # the status line shows at any log level
     server = Server(args.host, args.blaze_port, args.qos_port, Storage(args.db),
                     not args.no_qos_sites)
     redirector = await asyncio.start_server(server.redirector, "0.0.0.0", REDIRECTOR_PORT)
@@ -772,6 +815,8 @@ async def main() -> None:
     await asyncio.get_running_loop().create_datagram_endpoint(
         lambda: tunnel, local_addr=("0.0.0.0", TUNNEL_PORT))
     asyncio.ensure_future(tunnel.run())
+    if args.status_every > 0:
+        asyncio.ensure_future(log_status(server, tunnel, args.status_every))
     log.info("redirector on TCP %d, Blaze on TCP %d, tunnel on UDP %d, telling the game %s",
              REDIRECTOR_PORT, args.blaze_port, TUNNEL_PORT, args.host)
     await asyncio.gather(redirector.serve_forever(), blaze.serve_forever())

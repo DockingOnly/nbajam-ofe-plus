@@ -1,0 +1,25 @@
+# The online server as a systemd service (deploy/README.md has the steps).
+# Replace play.example.com with the server's host name.
+[Unit]
+Description=NBA Jam OFE+ online server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=nbajam
+Group=nbajam
+WorkingDirectory=/opt/nbajam/server
+ExecStart=/usr/bin/python3 /opt/nbajam/server/nbajam_server.py --host play.example.com --log-level warning --db /var/lib/nbajam/nbajam.db
+Restart=always
+RestartSec=5
+# Ports 42124, 10041 and 3670 are above 1024, so no special rights are needed.
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ReadWritePaths=/var/lib/nbajam
+LimitNOFILE=8192
+
+[Install]
+WantedBy=multi-user.target

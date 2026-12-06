@@ -1,0 +1,10 @@
+# Backs up the server's database every night at a quiet hour (UTC), even after downtime.
+[Unit]
+Description=Nightly NBA Jam OFE+ database backup
+
+[Timer]
+OnCalendar=*-*-* 09:17:00 UTC
+Persistent=true
+
+[Install]
+WantedBy=timers.target
