@@ -441,6 +441,10 @@ carries on. Friends lists for the FRIENDS challenge; Arena Vet untried. Test:
 mode lists once the flow works), Jam Party, four separate PCs, and direct PC-to-PC links with the
 tunnel as a fallback to cut latency.
 
+**Phase 5 and hosting:** `docs/PUBLIC_HOSTING.md` lists everything left before online play goes
+public and the plan for the public server (a VPS in Chicago). Nothing from online play is pushed
+or released until all of it is done.
+
 **Testing:** two copies on one PC, each with its own virtual address, driven by the input scripts;
 then a second PC; then a long-distance player.
 
@@ -452,7 +456,9 @@ lockstep stays (about 70–85 ms of input delay each from Indiana to the UK, aga
 
 **Open risks:** the login takes the XUID and gamertag on trust (no Xbox LIVE tickets), so a
 public server needs its own way to stop one player from claiming another's identity and stats
-before phase 5; and how much of the setup leans on Xbox LIVE party features (`XPARTY`).
+before phase 5 (worse: the default XUID comes from the PC's local IP, which players behind
+home routers share; see `docs/PUBLIC_HOSTING.md` items 13 and 14); and how much of the setup
+leans on Xbox LIVE party features (`XPARTY`).
 
 **Tools:** [PocketRelay](https://github.com/PocketRelay/Server), a Mass Effect 3 server on
 BlazeSDK 3.x from the same year. It has a redirector, a TDF codec, SSLv3 for Blaze's old TLS and a
