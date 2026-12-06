@@ -259,6 +259,11 @@ void LogGuestMessage(const char* source, PPCContext& ctx, uint8_t* base) {
 
 }  // namespace
 
+// The guest call stack as return addresses, for the online layer's logs (nbajam_net.cpp).
+std::string NbajamGuestBacktrace(const PPCContext& ctx, const uint8_t* base) {
+  return Backtrace(ctx, base);
+}
+
 extern "C" REX_FUNC(sub_829B90A0) {
   LogGuestMessage("game", ctx, base);
 }

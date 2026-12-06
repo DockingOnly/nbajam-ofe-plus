@@ -1,0 +1,15 @@
+# From launch to Online Arena (online play, POST_LAUNCH_ROADMAP.md section 7). Run with
+#   nbajam.exe --online=true --online_tunnel=false --online_server=127.0.0.1
+#              --input_script=tests\input\to_online_arena.txt --input_inbox=true
+# and a server on 127.0.0.1 (server/probe.py logs what the game sends).
+log to_online_arena: waiting for the title
+waitscreen bootflow/titlescreen
+until menus/mainmenu press start a
+wait 1500
+# The menu is JAM NOW, ROAD TRIP, ONLINE ARENA, HOW TO PLAY.
+press down
+wait 400
+press down
+wait 400
+press a
+log to_online_arena: chose Online Arena

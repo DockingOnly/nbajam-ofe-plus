@@ -61,7 +61,7 @@ quadrantChart
 | 5 | [120 fps](#5-120-fps) | Medium: a strong release-note line | **Done in 1.0** | — |
 | 6 | [Smaller Clang](#6-a-smaller-clang) | Medium: the biggest part of the setup left | Days | Fill-in |
 | 1b | [Linux and Steam Deck: the build](#1-linux-and-steam-deck) | High | 2–4 weeks, if the first look is good | Big bet |
-| 7 | [Online play (M8)](#7-online-play-m8) | Highest overall | 6–8 weeks | Big bet |
+| 7 | [Online play (M8)](#7-online-play-m8) | Highest overall | 5–7 weeks, in progress | Big bet |
 | 8a | [Commentary says modded names](#8a-commentary-says-modded-names) | High: the complaint repeated most across the three mods | **Done 2026-12-09** | — |
 | 8b | [Two-man teams without blank players](#8b-two-man-teams-without-blank-players) | Medium: removes a workaround players can see | 1–2 weeks | Fill-in |
 | 8c | [More teams, arenas and players](#8c-more-teams-arenas-and-players) | Highest for mod makers: nothing else lifts it | 2–3 weeks (teams, players and jerseys done) | Big bet |
@@ -173,13 +173,71 @@ the redirector through Xbox LIVE's LSP. It uses Blaze's game manager (create, fi
 matchmaking, start, end), rooms, playgroups, leaderboards and game reporting. Details are in
 ROADMAP.md's M8.
 
-**The plan (6–8 weeks):**
-1. Port NHL's signed-in profile, XNet addressing and DNS/LSP redirection (`nhl3on3_net.cpp`), so
-   the game connects to our server. Log its first bytes to learn whether it starts with TLS.
-2. A redirector and Blaze login, until Online Arena's lobby opens.
-3. The game manager: create, join and matchmaking for two PCs.
-4. The match itself over NHL's UDP tunnel (`tunnel.py`), which gives each PC a virtual address.
-5. Game reporting, so a match ends cleanly.
+**The goal: public online play.** In the end anyone with the game should be able to choose Online
+Arena and find a match on a public server we run, with no Tailscale or port forwarding. Self-hosting
+stays possible (one server program, as in NHL), but it's the fallback, not the main way. Every step
+below is built so it can face the internet: the server has rate limits and per-address tokens (as
+NHL's tunnel has), no secret ships in the client, and nothing assumes a friends-only network.
+
+**What changed the plan (2026-12-05):**
+- **The match itself is NHL's.** NBA Jam's match code is the same EA DirtySDK as NHL's: `ConnApi`,
+  `NetGameDist` (inputs shared in lockstep) and `PeerConnectionManager`, plus a "rebroadcaster"
+  peer that suggests the game can already run a match through a server. NHL's UDP tunnel
+  (`server/tunnel.py`), lockstep relay (`nhl3on3_lockstep_relay.cpp`) and Xbox LIVE emulation
+  (`nhl3on3_net.cpp`) already make that work, so the new work is mostly the Blaze lobby.
+- **High frame rates and lockstep conflict.** Above 60 fps the logic loop steps 1/N of a second
+  (M6), and lockstep needs both PCs to take identical steps. An online match locks the logic to
+  60 on both PCs, at least at first.
+
+**How it fits together:**
+- **The game:** NHL's net layer ported as `src/nbajam_net.cpp`: a signed-in profile, a working
+  XNet, and EA's server lookups sent to our server.
+- **One server program** (Python, like NHL's): EA's redirector, the Blaze lobby (login, game
+  manager, game reports, stats in SQLite) and NHL's UDP tunnel, which gives each PC a virtual
+  address so nobody opens ports.
+- **Hosting:** a public instance we run (the default `online_server`), plus self-hosting on a PC,
+  a VPS or Docker.
+
+**The plan (5–7 weeks):**
+
+| # | Phase | Done when | Time |
+|---|---|---|---|
+| 0 | **Recon.** Port NHL's sign-in, XNet and DNS/LSP redirection; point them at a server that only logs. In Ghidra, read Blaze's component and command IDs, the fields for creating a game and matchmaking, and which match topology the game asks for (peer mesh or rebroadcaster). | We know whether the first connection is TLS or plain, and the order of the login calls | 3–4 days |
+| 1 | **Redirector and Blaze login** (PocketRelay as the wire-format reference) | Online Arena's lobby opens on one PC | 1–2 weeks |
+| 2 | **Game manager:** a private game by name first, then quick match | Two copies reach pre-game together | 2 weeks |
+| 3 | **The match over the tunnel:** logic locked to 60, desync hashes, matching only the same build and mod set | A 2v2 Online Arena match plays to the end, first on one PC, then across the internet | 1–2 weeks |
+| 4 | **End of match:** game reports, stats and leaderboards kept by the server, the two Arena achievements | A match ends cleanly back in the lobby | 1 week |
+| 5 | **Public release:** the public server deployed and hardened, README section, launcher settings (server and gamertag), self-host scripts, a self-test like NHL's | A stranger plays a match on the public server from the README alone | 1 week |
+
+**Phase 0 results (2026-12-05):** NHL's XNet layer is ported (`src/nbajam_net.cpp`, `--online`).
+With it the game signs in, and on Online Arena it looks up two Xbox LIVE title servers (LSP),
+`digaprod` and `gos-core` (`XTitleServerCreateEnumerator`, which the SDK doesn't have; ours
+answers with `online_server`), then connects to `gos-core` port **42124 in plain TCP: no SSL**.
+The first packet is Redirector `getServerInstance` (service `nbajam-2012-xbl2`, profile
+`xbox360Secure_v3`, BlazeSDK 3.9.4.1, DirtySDK 8.8.5.0). Answered with an `IpAddress` (union
+member 0), the game connects to that Blaze port and sends Util `preAuth` (component 9, command
+7): the same opening as Mass Effect 3, so PocketRelay's sequence applies. Two more stubs had to
+go on the way (`XNetLogonGetTitleID`, `XNetLogonGetMachineID`). The tools: `server/blaze/tdf.py`
+(TDF decode and encode, round-trips the game's packets), `server/nbajam_server.py` (redirector
+plus a Blaze logger), `server/probe.py`, `tests/input/to_online_arena.txt`, and the TDF member
+tags of any class can be read from the recompiled visitor functions (e.g. `ServerInstanceInfo`
+is ADDR, AMAP, MSGS, NMAP, SECU, XDNS in `sub_826E2B90`).
+
+**After that:** Remix 2v2, 21, Domination, Elimination and Smash online (Online Arena modes, mostly
+mode lists once the flow works), Jam Party, four separate PCs, and direct PC-to-PC links with the
+tunnel as a fallback to cut latency.
+
+**Testing:** two copies on one PC, each with its own virtual address, driven by the input scripts;
+then a second PC; then a long-distance player.
+
+**Decided:** the first release is Online Arena 2v2 between two PCs, each with up to two local
+players. The server is Python, reusing NHL's tunnel; PocketRelay is read for the wire format, not
+forked. No rollback: saving the whole guest state every frame isn't practical, so the game's own
+lockstep stays (about 70–85 ms of input delay each from Indiana to the UK, against Parsec's
+~120 ms for guests).
+
+**Open risks:** whether Blaze's login wants real Xbox LIVE tickets (PocketRelay got around the
+same for Mass Effect 3), and how much of the setup leans on Xbox LIVE party features (`XPARTY`).
 
 **Tools:** [PocketRelay](https://github.com/PocketRelay/Server), a Mass Effect 3 server on
 BlazeSDK 3.x from the same year. It has a redirector, a TDF codec, SSLv3 for Blaze's old TLS and a

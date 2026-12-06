@@ -20,6 +20,7 @@ The release contains code from these projects. Their license texts are in
 | [UTF8-CPP](https://github.com/nemtrif/utfcpp) | Boost Software License 1.0 | header-only, used by the ReXGlue runtime |
 | [Recomp Achievements](https://github.com/elripalda/RecompAchievements) (rl-achievements), commit `ba51afd`, with [rcheevos](https://github.com/RetroAchievements/rcheevos) (MIT) and [cJSON](https://github.com/DaveGamble/cJSON) (MIT) | Recomp Achievements License 1.0 (see below) | `nbajam.exe` (source in `buildkit/source/thirdparty/rl-achievements`) |
 | [3on3NHL-recomp](https://github.com/Wndwsqrrl/3on3NHL-recomp) by Sage Grohs and DockingOnly (the launcher this one grew from, the kernel stub pattern, the guest logger, the 14 generic SDK patches) | MIT | `NBA Jam OFE+ Launcher.exe`, `nbajam.exe` |
+| [3on3ArcadeRecomp](https://github.com/startupandhold/3on3ArcadeRecomp) by startupandhold (online play: Xbox LIVE/XNet emulation and the tunnel client, through 3on3NHL-recomp) | MIT | `nbajam.exe` |
 
 The SDK patches in [`patches/rexglue`](patches/rexglue/README.md) build on 3on3NHL-recomp's;
 its patch `0004` ports the `resolve_downscale` shader from

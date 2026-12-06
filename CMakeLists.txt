@@ -38,6 +38,7 @@ set(NBAJAM_SOURCES
     src/nbajam_input_script.cpp
     src/nbajam_jerseys.cpp
     src/nbajam_mods.cpp
+    src/nbajam_net.cpp
     src/nbajam_patch_notes.cpp
     src/nbajam_player_name.cpp
     src/nbajam_recomp_achievements.cpp
@@ -63,6 +64,7 @@ target_compile_definitions(rl_achievements PRIVATE _CRT_SECURE_NO_WARNINGS)
 target_link_libraries(nbajam PRIVATE rl_achievements)
 if(WIN32)
     target_link_libraries(nbajam PRIVATE dxgi)  # the frame clock watches the display's refresh
+    target_link_libraries(nbajam PRIVATE ws2_32)  # online play's sockets (nbajam_net.cpp)
 endif()
 
 # Default settings, read by the runtime from the executable's folder, and the patch notes the
