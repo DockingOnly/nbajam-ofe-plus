@@ -76,8 +76,9 @@ What to look for:
   round trip of delay.
 - **The end:** after the final buzzer both copies go through the rewards and stats screens back
   to the lobby, whose Arena panel then shows the match (SESSION RECORD 1-0 for the winner, 0-1
-  for the loser, and the winner's first win of the week earns a bronze medal and the Arena Noob
-  achievement). The server log has `game N report: ... won, ... lost`. Records are kept in
+  for the loser; the medal bar counts the week's wins towards the next medal, BRONZE 1/5 after a
+  first win, and five wins in a week earn a bronze medal and the Arena Noob achievement). The
+  server log has `game N report: ... won, ... lost`. Records are kept in
   `server/data/nbajam.db`.
 
 Keep both copies' logs and the server's output for anything that goes wrong.

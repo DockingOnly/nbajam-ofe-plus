@@ -116,18 +116,19 @@ CLIENT_CONFIG: dict[str, dict[str, str]] = {
 
 # OSDK's settings component: integer settings the game reads by name. The Arena ones crash
 # the game when missing (a null setting on reaching Online Arena). EA's values aren't in the
-# game; these are ours. Medal thresholds are wins within the Arena week (server/stats.py);
+# game; these are ours. Medal thresholds are wins within the Arena week (server/stats.py), a
+# medal every 5, the game's own step;
 # the rewards (JAM points for each medal, shown as NEXT REWARD in the lobby) rise steeply so
 # that a full week pays out well (3,850 for all five); to adjust once people play.
 OSDK_SETTINGS = 0x8C9
 INTEGER_SETTINGS: dict[str, int] = {
     "weeklyDay": 1,       # the Arena week ends on this day (0 = Sunday) ...
     "weeklyHour": 0,      # ... at this hour, UTC
-    "O_BRONZE_THRES": 1,
-    "O_SILVER_THRES": 3,
-    "O_GOLD_THRES": 6,
-    "O_PLATINUM_THRES": 10,
-    "O_DIAMOND_THRES": 15,
+    "O_BRONZE_THRES": 5,
+    "O_SILVER_THRES": 10,
+    "O_GOLD_THRES": 15,
+    "O_PLATINUM_THRES": 20,
+    "O_DIAMOND_THRES": 25,
     "O_BRONZE_RWD": 100,
     "O_SILVER_RWD": 250,
     "O_GOLD_RWD": 500,

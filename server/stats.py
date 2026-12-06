@@ -8,8 +8,9 @@ for all time or for an Arena week.
 
 The Arena week ends at weeklyDay/weeklyHour (UTC, an OSDK setting). A player's wins in a week
 reach the medal thresholds (O_BRONZE_THRES ... O_DIAMOND_THRES, also OSDK settings) one after
-another; each threshold reached counts as one medal of that colour. EA's own rules are lost;
-this is our reading of the panel.
+another; each threshold reached counts as one medal of that colour. The thresholds are 5, 10,
+15, 20 and 25 wins: the lobby's medal bar shows the week's wins / 5 as the medal being earned
+(sub_826629E8) and draws the wins against that medal's threshold (sub_82669A98).
 """
 
 from __future__ import annotations

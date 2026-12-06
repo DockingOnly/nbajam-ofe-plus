@@ -375,7 +375,8 @@ Still open: the test between two PCs and then across the internet (steps in
 on one copy checks the alarm.
 
 **Phase 4 results (2026-12-06):** on one PC, a match ends in the server's records and the lobby
-shows them: back in the lobby the winner's panel reads SESSION RECORD 1-0, BRONZE 1/1, one bronze
+shows them: back in the lobby the winner's panel reads SESSION RECORD 1-0 and (with a first
+threshold of one win, see ArenaStats below) BRONZE 1/1, one bronze
 medal in the Arena history and "BRONZE x1" on the player card, the loser's 0-1, and the winner's
 copy unlocks **Arena Noob** a few seconds later. The Arena challenges (FRIENDS, CO-OP, VERSUS) show
 each player's totals. The code is `server/stats.py` (the stat group, medals, the challenge
@@ -394,9 +395,13 @@ took:
   files the values under the notification's KEY and reads them back from `No_Scope_Defined`,
   Blaze's name for a group with no key scopes: any other key left it reading a null, which
   crashed both copies on reaching the lobby. The week ends at `weeklyDay`/`weeklyHour` (UTC); a
-  week's wins reach the medal thresholds (`O_BRONZE_THRES` ... `O_DIAMOND_THRES`, 1/3/6/10/15
-  wins) one after another, each a medal of that colour. The lobby's countdown matches the
-  server's week.
+  week's wins reach the medal thresholds (`O_BRONZE_THRES` ... `O_DIAMOND_THRES`) one after
+  another, each a medal of that colour. They are 5/10/15/20/25 wins, the game's own step: the
+  lobby's medal bar takes the week's wins / 5 as the medal being earned (`sub_826629E8`, plus one
+  in `sub_82659160`) and draws the wins against that medal's threshold (`sub_82669A98`; the
+  thresholds sit in the Arena object at +8, the rewards at +28, set by `sub_82659190`). The
+  first tests used 1/3/6/10/15, which left the bar on BRONZE 2/1 and 3/1. The lobby's
+  countdown matches the server's week.
 - **The two achievements come with it.** The client adds up the medal columns into the profile
   value `PROFILE_ARENA_MEDALS` (`sub_82663B18`) and its achievement code unlocks Arena Noob at 1
   and Arena Vet at 10 from that; the server only has to send the medals. Arena Vet needs ten
@@ -419,17 +424,15 @@ took:
   (20 lobby visits in a row leave one such game; a search removes it).
 
 Still open: medal rewards (`O_*_RWD`, JAM points per medal, shown as NEXT REWARD) are 100, 250,
-500, 1000 and 2000 (3,850 for a full week), but the game does not pay them yet: a third win in
-the week (a silver medal, "SILVER x1" on the player card) paid only the match rewards (won game 425, online
-completion bonus 125, plus the in-game bonuses; a lost game pays 75 and the same 125). Paying
-them likely goes with the medal bar below. The medal bar after a second win in a week reads BRONZE 2/1, not SILVER 2/3, and
-stays at bronze with three wins and a silver counted in the Arena history, so the client does
-not pick its medal from the week's medal columns; a lead: the game report's `currentArenaWins`
-comes back 0 from a player with a win that week, a count the server never fills. 'ReportStats',
-a stat group the game asks for when a match starts (`sub_82668560`, with "onl_2v2" and
-"quickmatch"), is answered with no columns and the game carries on. Friends lists for the
-FRIENDS challenge; Arena Vet untried. Test: `online_arena_full.txt` on both copies plays a match
-and returns to the lobby.
+500, 1000 and 2000 (3,850 for a full week), but the game has not paid one yet: the win that
+made five in the week (a bronze medal; the bar then moved on to SILVER 5/10, NEXT REWARD 250)
+paid only the match rewards (won game 425, online completion bonus 125 to 150, plus the in-game
+bonuses; a lost game pays 75 plus the bonus). Where the game pays them is not found; perhaps
+when the Arena week ends. A lead: the game report's `currentArenaWins` comes back 0 from a
+player with wins that week, a count the server never fills. 'ReportStats', a stat group the game
+asks for when a match starts (`sub_82668560`, with "onl_2v2" and "quickmatch"), is answered with
+no columns and the game carries on. Friends lists for the FRIENDS challenge; Arena Vet untried.
+Test: `online_arena_full.txt` on both copies plays a match and returns to the lobby.
 
 **After that:** Remix 2v2, 21, Domination, Elimination and Smash online (Online Arena modes, mostly
 mode lists once the flow works), Jam Party, four separate PCs, and direct PC-to-PC links with the
