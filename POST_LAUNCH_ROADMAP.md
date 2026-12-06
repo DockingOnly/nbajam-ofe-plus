@@ -413,15 +413,20 @@ took:
   the game's data (this week's FRIENDS challenge, "Razzle Dazzle shots", reads taunts).
 - **Leaving.** After the match each copy leaves the game (removePlayer) and the empty game goes;
   back in the lobby the copies can search again.
+- **The lobby game left behind** (phase 3) needs nothing more: a player is in one game at a
+  time, and the server takes them out of the old one when they search, make or join a game, or
+  disconnect, so the second visit's lobby game stays only while that player idles in the menus
+  (20 lobby visits in a row leave one such game; a search removes it).
 
-Still open: the lobby game a second lobby visit leaves behind (phase 3, above); medal rewards
-(`O_*_RWD`, JAM points per medal, shown as NEXT REWARD) are 0 until we pick values; the medal
-bar after a second win in a week reads BRONZE 2/1, not SILVER 2/3 (how the client picks the
-medal it shows is not worked out yet: it stays at bronze with three wins in the week and a
-silver counted in the Arena history, so it is not the week's medal columns); 'ReportStats', a stat group the game asks for when a match starts (career totals
-for the player cards, it seems), is answered empty; friends lists for the FRIENDS challenge;
-Arena Vet untried. Test: `online_arena_full.txt` on both copies plays a match and returns to the
-lobby.
+Still open: medal rewards (`O_*_RWD`, JAM points per medal, shown as NEXT REWARD) are 0 until we
+pick values. The medal bar after a second win in a week reads BRONZE 2/1, not SILVER 2/3, and
+stays at bronze with three wins and a silver counted in the Arena history, so the client does
+not pick its medal from the week's medal columns; a lead: the game report's `currentArenaWins`
+comes back 0 from a player with a win that week, a count the server never fills. 'ReportStats',
+a stat group the game asks for when a match starts (`sub_82668560`, with "onl_2v2" and
+"quickmatch"), is answered with no columns and the game carries on. Friends lists for the
+FRIENDS challenge; Arena Vet untried. Test: `online_arena_full.txt` on both copies plays a match
+and returns to the lobby.
 
 **After that:** Remix 2v2, 21, Domination, Elimination and Smash online (Online Arena modes, mostly
 mode lists once the flow works), Jam Party, four separate PCs, and direct PC-to-PC links with the

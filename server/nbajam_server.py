@@ -1,11 +1,11 @@
 """NBA Jam OFE+ online server (POST_LAUNCH_ROADMAP.md, section 7). Work in progress.
 
 One program: EA's redirector, which tells the game which Blaze server to use (this one); the
-Blaze lobby (login, playgroups, the game manager and matchmaking in game_manager.py); and NHL's
-UDP tunnel (tunnel.py), which gives every game a virtual address and carries the match's
-peer-to-peer traffic, so nobody opens ports. Every Blaze request is decoded and logged; ones
-without a handler get an empty reply and a "no handler" line, so the log shows what the game
-asks for next.
+Blaze lobby (login, playgroups, the game manager and matchmaking in game_manager.py, game
+reports and the Arena stats and leaderboards in stats.py); and NHL's UDP tunnel (tunnel.py),
+which gives every game a virtual address and carries the match's peer-to-peer traffic, so
+nobody opens ports. Every Blaze request is decoded and logged; ones without a handler get an
+empty reply and a "no handler" line, so the log shows what the game asks for next.
 
     python server/nbajam_server.py [--host ADDRESS] [--blaze-port 10041] [--trace-tunnel]
 
@@ -93,7 +93,11 @@ COMMANDS = {
     (CENSUS_DATA, 0x3): "getRegionCounts",
 }
 COMMANDS.update({(GAME_MANAGER, k): v for k, v in game_manager.COMMANDS.items()})
+# The game manager's notification ids overlap its command ids; the other components'
+# notifications are in COMMANDS (capitalised, where the commands are not).
 NOTIFICATION_NAMES = {(GAME_MANAGER, k): v for k, v in game_manager.NOTIFICATIONS.items()}
+NOTIFICATION_NAMES.update({key: name for key, name in COMMANDS.items()
+                           if key[0] != GAME_MANAGER and name[0].isupper()})
 
 # Blaze error codes: (code << 16) | component; the reply's header carries the code.
 ERRORS = {"GAMEMANAGER_ERR_INVALID_GAME_ID": 0x20004, "GAMEMANAGER_ERR_GAME_FULL": 0x40004}
