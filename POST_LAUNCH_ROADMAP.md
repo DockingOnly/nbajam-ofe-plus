@@ -418,8 +418,11 @@ took:
   disconnect, so the second visit's lobby game stays only while that player idles in the menus
   (20 lobby visits in a row leave one such game; a search removes it).
 
-Still open: medal rewards (`O_*_RWD`, JAM points per medal, shown as NEXT REWARD) are 0 until we
-pick values. The medal bar after a second win in a week reads BRONZE 2/1, not SILVER 2/3, and
+Still open: medal rewards (`O_*_RWD`, JAM points per medal, shown as NEXT REWARD) are 100, 200,
+300, 400 and 500, a first pick, but the game does not pay them yet: a third win in the week (a
+silver medal, "SILVER x1" on the player card) paid only the match rewards (won game 425, online
+completion bonus 125, plus the in-game bonuses; a lost game pays 75 and the same 125). Paying
+them likely goes with the medal bar below. The medal bar after a second win in a week reads BRONZE 2/1, not SILVER 2/3, and
 stays at bronze with three wins and a silver counted in the Arena history, so the client does
 not pick its medal from the week's medal columns; a lead: the game report's `currentArenaWins`
 comes back 0 from a player with a win that week, a count the server never fills. 'ReportStats',
