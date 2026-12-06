@@ -117,8 +117,8 @@ CLIENT_CONFIG: dict[str, dict[str, str]] = {
 # OSDK's settings component: integer settings the game reads by name. The Arena ones crash
 # the game when missing (a null setting on reaching Online Arena). EA's values aren't in the
 # game; these are ours. Medal thresholds are wins within the Arena week (server/stats.py);
-# the rewards (JAM points for each medal, shown as NEXT REWARD in the lobby) are about 100
-# per win it took since the last medal; a first pick, to adjust once people play.
+# the rewards (JAM points for each medal, shown as NEXT REWARD in the lobby) rise steeply so
+# that a full week pays out well (3,850 for all five); to adjust once people play.
 OSDK_SETTINGS = 0x8C9
 INTEGER_SETTINGS: dict[str, int] = {
     "weeklyDay": 1,       # the Arena week ends on this day (0 = Sunday) ...
@@ -129,10 +129,10 @@ INTEGER_SETTINGS: dict[str, int] = {
     "O_PLATINUM_THRES": 10,
     "O_DIAMOND_THRES": 15,
     "O_BRONZE_RWD": 100,
-    "O_SILVER_RWD": 200,
-    "O_GOLD_RWD": 300,
-    "O_PLATINUM_RWD": 400,
-    "O_DIAMOND_RWD": 500,
+    "O_SILVER_RWD": 250,
+    "O_GOLD_RWD": 500,
+    "O_PLATINUM_RWD": 1000,
+    "O_DIAMOND_RWD": 2000,
 }
 
 # Blaze's own name for the game; the redirector request carries it as NAME.
