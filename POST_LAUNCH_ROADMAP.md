@@ -258,6 +258,53 @@ leaderboard reads (commands 0xA, 0xC, 0xE). Tools: `tools/blaze_tags.py <class>`
 class's members and types from the recompiled visit functions; `--guest_log` logs OSDK's own
 messages as `[osdk]`; the server's TDF codec handles lists of unions (`HNET`).
 
+**Phase 2 results (2026-12-06):** two copies on one PC are matched into one game and reach
+Choose Teams together; with Advance pressed on both, the match loads and plays on both in step
+(same clock, score and positions, each copy's own player as P1). The game manager is
+`server/game_manager.py`; NHL's UDP tunnel (`server/tunnel.py`, copied) now runs inside the server,
+so each copy gets a virtual address (10.66.x.y) and no ports are opened. What it took:
+- **The Arena uses matchmaking, not private games.** Advance in the lobby leaves the lobby's own
+  game (removePlayer), then Start Search sends `startMatchmaking` (mode 3 = find or create, 20 s,
+  game mode, room, category and matchup hash as exact rules). The server pairs two searches with
+  the same exact rules and protocol version; the older one hosts. With nobody found in time it
+  sends `NotifyMatchmakingFailed` (timed out) and the game searches again.
+- **The setup sequence:** the host gets `NotifyGameSetup` (reason: MatchmakingSetupContext,
+  SUCCESS_CREATED_GAME) and answers with `finalizeGameCreation` (its XSession info, `XSES`/`XNNC`);
+  only then does the joiner get its `NotifyGameSetup` (SUCCESS_JOINED_NEW_GAME) and the host
+  `NotifyPlayerJoining`. Both connect through the tunnel and report it with
+  `updateMeshConnection`; the host moves the game to IN_GAME (`advanceGameState`) on Advance.
+- **A join completes only after both ends report the link.** Completing it on the first report
+  (`NotifyGamePlayerStateChange` ACTIVE_CONNECTED, `NotifyPlayerJoinCompleted`) reached the joiner
+  before its own end of the link was up, so OSDK never made its message stream to the host: the
+  host sat on "Synching AI Data" and the link timed out.
+- **DirtySDK's send-address remap** (`sub_82827F88`, NHL's `sub_82753958` with a context first)
+  sent peer traffic to 127.0.0.1 (the server); peers now keep their own address, as in NHL.
+- **XSession arbitration:** at the match start the host registers for arbitration
+  (`XSessionArbitrationRegister`, XGI 0xB001A) and waits for as many registrants as players,
+  retrying 5 times a second apart before failing (state 22), which makes ConnApi drop every peer
+  as the match loads. The runtime returns success without filling the results; `nbajam_net.cpp`
+  now fills them from the session's members (one registrant per machine).
+- **Ids and layouts** come from the game: GameManager command names from `sub_826A34F8`,
+  notification ids from `sub_826A4118`, error codes from `sub_826A37F0`, enum values from the
+  executable's name tables; they match PocketRelay's.
+- **A full match plays to the end.** With both copies passing and shooting, a four-quarter match
+  ran 9 minutes in step and ended on GAME COMPLETED (23-20) on both. The link held throughout, at
+  about 32 datagrams a second each way. At the buzzer the host moves the game to POST_GAME, then
+  each copy sends a game report (component 0xC command 1: `GRID` game id, `FNSH` 1, `ATRB` GTIME,
+  and an `RPRT` map of per-player stats by player id: SCORE, points, dunks, shots, USERRESULT,
+  network figures). The two reports agree. Then each copy leaves the game (removePlayer). The
+  empty reply the server sends now is accepted. With nobody pressing buttons, a match stays 0-0
+  and goes to overtime after overtime.
+
+Still open: the game report (component 0xC, above) and Stats `getStatGroup` ('ReportStats') and
+`getStatsByGroupAsync` (phase 4: records, Arena wins and leaderboards come from them), the
+XSession object pointer is the same (`DEADF00D`) for every session, and one copy crashed once
+on reaching the lobby (guest access violation at lr 0x82AAF56C, right after the leaderboard tree
+callback; not seen in the other runs). Tests: `tests/input/online_arena_search.txt` (to a search)
+and `online_arena_match.txt` (to the match), one per copy, each with its own
+`--online_gamertag`; `--trace-tunnel` on the server logs the datagrams between players each
+second.
+
 **After that:** Remix 2v2, 21, Domination, Elimination and Smash online (Online Arena modes, mostly
 mode lists once the flow works), Jam Party, four separate PCs, and direct PC-to-PC links with the
 tunnel as a fallback to cut latency.

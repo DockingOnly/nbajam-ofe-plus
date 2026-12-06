@@ -20,7 +20,8 @@ from pathlib import Path
 GENERATED = Path(__file__).resolve().parent.parent / "generated" / "default"
 
 # Visitor vtable offsets seen so far, by the member type they read (BlazeSDK 3.9 TdfVisitor).
-VISIT_TYPES: dict[int, str] = {16: "int list", 20: "union", 24: "struct", 28: "enum", 32: "blob",
+VISIT_TYPES: dict[int, str] = {8: "object id", 16: "int list", 20: "union", 24: "struct",
+                               28: "enum", 32: "blob",
                                36: "string", 40: "bitfield", 48: "uint64", 52: "int64", 56: "uint32",
                                60: "int32", 64: "uint16", 72: "uint8?", 76: "uint8", 80: "bool",
                                84: "map", 88: "list"}

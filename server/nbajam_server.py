@@ -1,15 +1,19 @@
 """NBA Jam OFE+ online server (POST_LAUNCH_ROADMAP.md, section 7). Work in progress.
 
-Phase 1: EA's redirector, which tells the game which Blaze server to use (this one), and the
-Blaze login. Every request is decoded and logged; ones without a handler get an empty reply
-and a "no handler" line, so the log shows what the game asks for next.
+One program: EA's redirector, which tells the game which Blaze server to use (this one); the
+Blaze lobby (login, playgroups, the game manager and matchmaking in game_manager.py); and NHL's
+UDP tunnel (tunnel.py), which gives every game a virtual address and carries the match's
+peer-to-peer traffic, so nobody opens ports. Every Blaze request is decoded and logged; ones
+without a handler get an empty reply and a "no handler" line, so the log shows what the game
+asks for next.
 
-    python server/nbajam_server.py [--host ADDRESS] [--blaze-port 10041]
+    python server/nbajam_server.py [--host ADDRESS] [--blaze-port 10041] [--trace-tunnel]
 
-Run the game with  --online=true --online_tunnel=false --online_server=<this PC's address>.
-The game reaches the redirector as an Xbox LIVE title server: our XNet layer
-(src/nbajam_net.cpp) answers the title server lookup with --online_server, and the game
-connects to its port 42124 in plain TCP (no SSL; on the Xbox, LIVE secured the link).
+Run the game with  --online=true --online_server=<this PC's address>  (two copies on one PC
+also need their own --online_gamertag). The game reaches the redirector as an Xbox LIVE title
+server: our XNet layer (src/nbajam_net.cpp) answers the title server lookup with
+--online_server, and the game connects to its port 42124 in plain TCP (no SSL; on the Xbox,
+LIVE secured the link).
 
 Reply layouts come from the game itself: `python tools/blaze_tags.py <ClassName>` lists the
 members a Blaze class decodes, in wire order.
@@ -28,7 +32,10 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from blaze import tdf
+import game_manager
+from game_manager import GameManager
 from storage import Storage
+from tunnel import Tunnel
 from blaze.tdf import INT, STRING, STRUCT, Field, blob, i, lst, mp, s, struct, union
 
 REDIRECTOR_PORT = 42124
@@ -72,6 +79,11 @@ COMMANDS = {
     (CENSUS_DATA, 0x1): "subscribeToCensusData", (CENSUS_DATA, 0x2): "unsubscribeFromCensusData",
     (CENSUS_DATA, 0x3): "getRegionCounts",
 }
+COMMANDS.update({(GAME_MANAGER, k): v for k, v in game_manager.COMMANDS.items()})
+NOTIFICATION_NAMES = {(GAME_MANAGER, k): v for k, v in game_manager.NOTIFICATIONS.items()}
+
+# Blaze error codes: (code << 16) | component; the reply's header carries the code.
+ERRORS = {"GAMEMANAGER_ERR_INVALID_GAME_ID": 0x20004, "GAMEMANAGER_ERR_GAME_FULL": 0x40004}
 
 # Config sections the game fetches after preAuth (Util fetchClientConfig, CFID). OSDK merges
 # them into one dictionary collection.
@@ -181,6 +193,8 @@ class BlazeConnection:
     def __init__(self, server: Server, writer: asyncio.StreamWriter, peer: str):
         self.server, self.writer, self.peer = server, writer, peer
         self.user: User | None = None
+        self.game = None  # the game_manager.Game this player is in
+        self.error_code = 0  # set by error(): the handler's reply goes out as that error
         # Notifications a handler wants sent after its reply.
         self.after_reply: list[tuple[int, int, list[Field]]] = []
         self.handlers = {
@@ -198,16 +212,29 @@ class BlazeConnection:
             (STATS, 0x11): self.get_leaderboard_tree,
             (CENSUS_DATA, 0x3): self.get_region_counts,
         }
+        self.handlers.update(server.game_manager.handlers(self))
 
     def notify(self, component: int, command: int, fields: list[Field]) -> None:
+        """A notification to this connection, sent after the reply being built."""
         self.after_reply.append((component, command, fields))
+
+    def push(self, component: int, command: int, fields: list[Field]) -> None:
+        """A notification to this connection, sent now (from another player's request)."""
+        self.send(component, command, fields, type=NOTIFY)
+
+    def error(self, component: int, name: str) -> list[Field]:
+        """Makes the current request's reply an error; returns its (empty) body."""
+        self.error_code = ERRORS[name] >> 16
+        log.info("blaze: replying with %s", name)
+        return []
 
     def send(self, component: int, command: int, fields: list[Field], *, type: int = REPLY,
              id: int = 0, error: int = 0) -> None:
         body = tdf.encode(fields)
         self.writer.write(tdf.encode_packet(component, command, body, error=error, type=type,
                                             id=id))
-        what = COMMANDS.get((component, command), f"command {command:#x}")
+        names = NOTIFICATION_NAMES if type == NOTIFY else COMMANDS
+        what = names.get((component, command), f"command {command:#x}")
         kind = {REPLY: "reply", NOTIFY: "notification", ERROR_REPLY: "error"}.get(type, hex(type))
         log.info("blaze -> %s %s %s%s", component_name(component), what, kind,
                  f" {error:#x}" if error else "")
@@ -221,7 +248,10 @@ class BlazeConnection:
             log.warning("blaze: no handler for %s; sending an empty reply", describe(packet))
             self.send(packet.component, packet.command, [], id=packet.id)
         else:
-            self.send(packet.component, packet.command, handler(packet.fields), id=packet.id)
+            fields = handler(packet.fields)
+            error, self.error_code = self.error_code, 0
+            self.send(packet.component, packet.command, fields, id=packet.id,
+                      type=ERROR_REPLY if error else REPLY, error=error)
         for component, command, fields in self.after_reply:
             self.send(component, command, fields, type=NOTIFY)
         self.after_reply.clear()
@@ -407,6 +437,53 @@ class BlazeConnection:
         ]
 
 
+class TunnelLobby:
+    """What NHL's tunnel (tunnel.py) expects of its lobby. NBA Jam's lobby is Blaze, which
+    doesn't use the tunnel's roster and version notes or its lockstep relay."""
+
+    def __init__(self) -> None:
+        self.rosters: dict[int, int] = {}
+        self.versions: dict[int, int] = {}
+        self.rtts: dict[int, int] = {}
+        self.draining = False
+        self.tunnel = None
+
+    def game_of_ip(self, ip: str):
+        return None
+
+    def tunnel_lost(self, vip: int) -> None:
+        pass
+
+
+TUNNEL_PORT = 3670  # the game's kTunnelPort
+
+
+class TracedTunnel(Tunnel):
+    """The tunnel, logging how many datagrams each pair of players sent each second
+    (--trace-tunnel): shows when a peer link goes quiet, e.g. while a match loads."""
+
+    def __init__(self, lobby: TunnelLobby) -> None:
+        super().__init__(lobby)
+        self.counts: dict[tuple[int, int, int], int] = {}
+        self.second = int(time.monotonic())
+
+    def datagram_received(self, data, addr):
+        peer = self.by_addr.get(addr)
+        if peer and len(data) >= 16 and data[4] == 4:  # K_DATA: dest address, ports
+            dest, dest_port = int.from_bytes(data[8:12], "little"), int.from_bytes(data[12:14], "little")
+            key = (peer.vip, dest, dest_port)
+            self.counts[key] = self.counts.get(key, 0) + 1
+        now = int(time.monotonic())
+        if now != self.second:
+            if self.counts:
+                log.info("tunnel: %s", ", ".join(
+                    f"{ipaddress.IPv4Address(a)}->{ipaddress.IPv4Address(b)}:{port} {n}"
+                    for (a, b, port), n in sorted(self.counts.items())))
+            self.counts.clear()
+            self.second = now
+        super().datagram_received(data, addr)
+
+
 class Server:
     def __init__(self, host: str, blaze_port: int, qos_port: int, storage: Storage,
                  qos_sites: bool = True):
@@ -417,6 +494,7 @@ class Server:
         self.qos_sites = qos_sites
         self.storage = storage
         self.last_playgroup_id = 0
+        self.game_manager = GameManager()
         # Util config the game reads after preAuth (Blaze's names; times as Blaze writes them).
         self.client_config = {
             "associationListSkipInitialSet": "1",
@@ -462,6 +540,7 @@ class Server:
         except (ConnectionError, ValueError) as error:
             log.info("blaze: %s: %s", peer, error)
         log.info("blaze: %s closed", peer)
+        self.game_manager.disconnected(connection)
         writer.close()
 
 
@@ -477,6 +556,8 @@ async def main() -> None:
     parser.add_argument("--db", default=str(Path(__file__).parent / "data" / "nbajam.db"),
                         help="SQLite file for players and their settings")
     parser.add_argument("--verbose", action="store_true", help="also log every reply's fields")
+    parser.add_argument("--trace-tunnel", action="store_true",
+                        help="log the datagrams between each pair of players every second")
     args = parser.parse_args()
     logging.basicConfig(level=logging.DEBUG if args.verbose else logging.INFO,
                         format="%(asctime)s %(message)s", datefmt="%H:%M:%S")
@@ -484,8 +565,14 @@ async def main() -> None:
                     not args.no_qos_sites)
     redirector = await asyncio.start_server(server.redirector, "0.0.0.0", REDIRECTOR_PORT)
     blaze = await asyncio.start_server(server.blaze, "0.0.0.0", args.blaze_port)
-    log.info("redirector on TCP %d, Blaze on TCP %d, telling the game %s", REDIRECTOR_PORT,
-             args.blaze_port, args.host)
+    # NHL's UDP tunnel: every game gets a virtual address (10.66.x.y) and its peer-to-peer
+    # traffic goes through here, so nobody opens ports and two copies can share one PC.
+    tunnel = (TracedTunnel if args.trace_tunnel else Tunnel)(TunnelLobby())
+    await asyncio.get_running_loop().create_datagram_endpoint(
+        lambda: tunnel, local_addr=("0.0.0.0", TUNNEL_PORT))
+    asyncio.ensure_future(tunnel.run())
+    log.info("redirector on TCP %d, Blaze on TCP %d, tunnel on UDP %d, telling the game %s",
+             REDIRECTOR_PORT, args.blaze_port, TUNNEL_PORT, args.host)
     await asyncio.gather(redirector.serve_forever(), blaze.serve_forever())
 
 

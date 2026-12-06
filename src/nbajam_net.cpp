@@ -134,6 +134,9 @@ void StoreBE64(uint8_t* p, uint64_t v) {
   StoreBE32(p, uint32_t(v >> 32));
   StoreBE32(p + 4, uint32_t(v));
 }
+uint64_t LoadBE64(const uint8_t* p) {
+  return (uint64_t(LoadBE32(p)) << 32) | LoadBE32(p + 4);
+}
 
 std::string FormatIp(uint32_t ip) {
   return std::to_string(ip >> 24) + "." + std::to_string((ip >> 16) & 0xFF) + "." +
@@ -1595,6 +1598,45 @@ extern "C" REX_FUNC(__imp__NetDll_sendto) {
   ctx.r3.u64 = uint32_t(n);
 }
 
+extern "C" REX_FUNC(__imp__sub_82827F88);
+
+// DirtySDK's send-address remap(context, out, in) -> the sockaddr to use (NHL's
+// sub_82753958, with a context first). It turns the lobby's 127.0.0.1 into the online
+// server's address, but also rewrites a peer's address to the server's (127.0.0.1 with a
+// local server), which sends peer traffic to the server instead of the peer, so peers keep
+// their own address (real, virtual or another instance's loopback).
+extern "C" REX_FUNC(sub_82827F88) {
+  const uint32_t in = ctx.r5.u32;
+  const uint32_t requested = in ? LoadBE32(base + in + 4) : 0;
+  __imp__sub_82827F88(ctx, base);
+  const uint32_t out = ctx.r3.u32;
+  if (!Online() || !out || out == in || !requested) {
+    return;
+  }
+  const uint32_t server = State().server_ip, local = State().local_ip;
+  const uint32_t remapped = LoadBE32(base + out + 4);
+  const bool peer = IsLoopback(requested)
+                        ? IsLoopback(local) && requested != kLoopbackIp
+                        : requested != server && requested != local;
+  if (peer && requested != remapped && (remapped == server || remapped == kLoopbackIp)) {
+    StoreBE32(base + out + 4, requested);
+  }
+}
+
+extern "C" REX_FUNC(__imp__sub_82859F60);
+
+// DirtySDK's XSession wrapper status(session, selector, ...). Its state is at +664: 0 idle,
+// 22 and up failed ('fail'), which makes ConnApi drop every peer. Logs each session's state
+// as it changes (ConnApi polls 'fail' every frame).
+extern "C" REX_FUNC(sub_82859F60) {
+  const uint32_t session = ctx.r3.u32;
+  __imp__sub_82859F60(ctx, base);
+  if (Online() && session) {
+    LogOnChange("xsession", session,
+                fmt::format("state {}", int32_t(LoadBE32(base + session + 664))));
+  }
+}
+
 // (caller, socket, WSABUF* buffers, count, DWORD* received, DWORD* flags,
 //  sockaddr* from, int* fromlen, [stack] OVERLAPPED*, completion routine)
 extern "C" REX_FUNC(__imp__NetDll_WSARecvFrom) {
@@ -1996,7 +2038,108 @@ NBAJAM_SAVE_TRACE(XamContentCreateEnumerator)
 NBAJAM_SAVE_TRACE(XamContentCreateEx)
 NBAJAM_SAVE_TRACE(XamContentClose)
 NBAJAM_SAVE_TRACE(XamContentDelete)
-NBAJAM_SAVE_TRACE(XMsgStartIORequest)
+
+namespace {
+
+// XSession members by session object, from XSessionJoinLocal/JoinRemote, for the
+// arbitration results below. The runtime keeps no session state.
+std::mutex g_session_mutex;
+std::unordered_map<uint32_t, std::vector<uint64_t>> g_session_members;
+
+constexpr uint32_t kXgiApp = 0xFB;
+constexpr uint32_t kXSessionDelete = 0xB0011, kXSessionJoin = 0xB0012,
+                   kXSessionArbitrationRegister = 0xB001A;
+
+void NoteSessionJoin(const uint8_t* base, uint32_t buffer) {
+  // (session, user count, XUID array or 0, user index array, private slot array)
+  const uint32_t session = LoadBE32(base + buffer), count = LoadBE32(base + buffer + 4),
+                 xuids = LoadBE32(base + buffer + 8), indices = LoadBE32(base + buffer + 12);
+  std::lock_guard lock(g_session_mutex);
+  auto& members = g_session_members[session];
+  for (uint32_t i = 0; i < std::min(count, 16u); ++i) {
+    const uint64_t xuid = xuids ? LoadBE64(base + xuids + 8 * i)
+                                : UserXuid(LoadBE32(base + indices + 4 * i));
+    if (std::find(members.begin(), members.end(), xuid) == members.end()) {
+      members.push_back(xuid);
+    }
+  }
+}
+
+// XSessionArbitrationRegister(session, flags, nonce, duration, results size, results).
+// The runtime succeeds without writing the results, and the match host waits for as many
+// registrants as players (DirtySDK's XSession wrapper retries 5 times a second apart,
+// then fails, and ConnApi drops every peer as the match loads). Every session member
+// registers, one registrant per machine (an XUID's low 32 bits are its machine's address).
+void FillArbitrationResults(uint8_t* base, uint32_t buffer) {
+  const uint32_t session = LoadBE32(base + buffer), size = LoadBE32(base + buffer + 20),
+                 results = LoadBE32(base + buffer + 24);
+  if (!results || size < 8) {
+    return;
+  }
+  std::vector<std::pair<uint64_t, std::vector<uint64_t>>> machines;
+  {
+    std::lock_guard lock(g_session_mutex);
+    for (const uint64_t xuid : g_session_members[session]) {
+      const uint64_t machine = 0xFA00000000000000ull | (xuid & 0xFFFFFFFFull);
+      auto it = std::find_if(machines.begin(), machines.end(),
+                             [&](const auto& m) { return m.first == machine; });
+      (it == machines.end() ? machines.emplace_back(machine, std::vector<uint64_t>{}).second
+                            : it->second)
+          .push_back(xuid);
+    }
+  }
+  // XSESSION_REGISTRATION_RESULTS { DWORD count; XSESSION_REGISTRANT* registrants; }, then
+  // XSESSION_REGISTRANT { u64 machine; DWORD trustworthiness; DWORD users; XUID* xuids; }
+  // (24 bytes with padding), then the XUIDs.
+  const uint32_t registrants = results + 8;
+  uint32_t xuids = registrants + 24 * uint32_t(machines.size());
+  size_t total = 0;
+  for (const auto& m : machines) total += m.second.size();
+  if (8 + 24 * machines.size() + 8 * total > size) {
+    REXLOG_WARN("[net] arbitration results don't fit ({} bytes)", size);
+    return;
+  }
+  StoreBE32(base + results, uint32_t(machines.size()));
+  StoreBE32(base + results + 4, registrants);
+  for (size_t i = 0; i < machines.size(); ++i) {
+    uint8_t* r = base + registrants + 24 * i;
+    std::memset(r, 0, 24);
+    StoreBE64(r, machines[i].first);
+    StoreBE32(r + 8, 1);
+    StoreBE32(r + 12, uint32_t(machines[i].second.size()));
+    StoreBE32(r + 16, xuids);
+    for (const uint64_t xuid : machines[i].second) {
+      StoreBE64(base + xuids, xuid);
+      xuids += 8;
+    }
+  }
+  REXLOG_INFO("[net] XSessionArbitrationRegister({:08X}): {} registrants, {} players", session,
+              machines.size(), total);
+}
+
+}  // namespace
+
+// (app, message, overlapped, buffer, size). Save data calls are logged; with --online,
+// XSession calls are tracked to answer arbitration (see FillArbitrationResults).
+extern "C" REX_FUNC(__imp__XMsgStartIORequest) {
+  NBAJAM_ORIGINAL(__imp__XMsgStartIORequest);
+  const uint32_t a[4] = {ctx.r3.u32, ctx.r4.u32, ctx.r5.u32, ctx.r6.u32};
+  const uint32_t app = a[0], message = a[1], buffer = a[3];
+  if (Online() && app == kXgiApp && buffer) {
+    if (message == kXSessionJoin) {
+      NoteSessionJoin(base, buffer);
+    } else if (message == kXSessionDelete) {
+      std::lock_guard lock(g_session_mutex);
+      g_session_members.erase(LoadBE32(base + buffer));
+    }
+  }
+  original(ctx, base);
+  if (Online() && app == kXgiApp && buffer && message == kXSessionArbitrationRegister) {
+    FillArbitrationResults(base, buffer);
+  }
+  REXLOG_INFO("[save] XMsgStartIORequest({:X}, {:X}, {:X}, {:X}) = {:X}", a[0], a[1], a[2],
+              a[3], ctx.r3.u32);
+}
 // The title ID the LIVE logon is for. The SDK's is a stub that returns its first argument.
 extern "C" REX_FUNC(__imp__XNetLogonGetTitleID) {
   NBAJAM_TRACE("XNetLogonGetTitleID");

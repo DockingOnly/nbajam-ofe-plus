@@ -1,0 +1,24 @@
+# From launch to an Online Arena search (online play, POST_LAUNCH_ROADMAP.md section 7, phase 2).
+# Two copies on one PC each run this, with their own gamertag and the tunnel on:
+#   nbajam.exe --online=true --online_server=127.0.0.1 --online_gamertag=PlayerA
+#              --input_script=tests\input\online_arena_search.txt
+# and server/nbajam_server.py on 127.0.0.1. The server pairs the two searches into one game.
+log online_arena_search: waiting for the title
+waitscreen bootflow/titlescreen 120
+until menus/mainmenu press start a
+wait 1500
+# The menu is JAM NOW, ROAD TRIP, ONLINE ARENA, HOW TO PLAY.
+press down
+wait 400
+press down
+wait 400
+press a
+log online_arena_search: chose Online Arena
+waitscreen Online/Lobby/OnlineLobby 120
+# The lobby makes its own game first (a "Please Wait" box), then takes input.
+wait 6000
+# Advance leaves the lobby's game; then Start Search.
+press a
+wait 4000
+press a
+log online_arena_search: searching
