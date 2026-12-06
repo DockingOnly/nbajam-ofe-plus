@@ -5,6 +5,9 @@
 ; that runs onto another page repeats its header there; a line "---" starts a new page.
 ; The game reads this file again whenever it changes.
 
+2026-12-06: 1.0.3
+- One controller seen twice (DS4Windows, Steam Input and the like) plays as one player, not two.
+
 2026-12-04: 1.0.2
 - VSync On no longer tears.
 - Each frame reaches the screen once: no more doubled frames from the overlays.

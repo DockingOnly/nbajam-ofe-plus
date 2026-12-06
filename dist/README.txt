@@ -75,6 +75,12 @@ The keyboard plays as controller 1 alongside the first pad: Return = START,
 Space = A, Backspace = B, L = X, P = Y, WASD = left stick (keybind_* settings in
 nbajam.toml change them).
 
+DS4Windows, DSX, reWASD and Steam Input can make Windows show one controller
+twice: the pad and a virtual copy. The game notices after a few button presses
+and plays both as one player (the log says "copies every press of"), instead of
+your pad playing as two. input_merge_mirrored_pads = false in nbajam.toml turns
+this off.
+
 To remap a controller's buttons, set remap_pad1 .. remap_pad4 in nbajam.toml, for
 example remap_pad1 = "a=b, b=a" swaps A and B on controller 1.
 

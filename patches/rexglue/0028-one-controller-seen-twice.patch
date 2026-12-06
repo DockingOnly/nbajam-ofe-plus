@@ -1,0 +1,406 @@
+diff --git a/include/rex/input/input_system.h b/include/rex/input/input_system.h
+--- a/include/rex/input/input_system.h
++++ b/include/rex/input/input_system.h
+@@ -54,6 +54,10 @@ class InputSystem : public system::IInputSystem {
+   void RefreshDevices();
+   InputDriver* DriverForDevice(DeviceId id);
+   const DeviceInfo* DeviceInfoFor(DeviceId id) const;
++  /// Feeds a physical device's poll to mirrors_ and, when it turns out to copy
++  /// another device, moves it onto that device's guest user.
++  void ObserveForMirrors(DeviceId id, uint16_t buttons);
++  bool IsFoldedMirror(DeviceId id) const;
+ 
+   rex::ui::Window* window_ = nullptr;
+ 
+@@ -67,6 +71,10 @@ class InputSystem : public system::IInputSystem {
+   std::vector<DeviceInfo> devices_;
+   std::vector<InputDriver*> device_owners_;
+ 
++  MirrorDetector mirrors_;
++  // (copy, original) pairs: the copy carries the original's ordinal.
++  std::vector<std::pair<DeviceId, DeviceId>> folded_;
++
+   // Guest threads poll input concurrently; RefreshDevices() rebuilds devices_.
+   std::recursive_mutex mutex_;
+ };
+diff --git a/src/input/input_system.cpp b/src/input/input_system.cpp
+--- a/src/input/input_system.cpp
++++ b/src/input/input_system.cpp
+@@ -28,6 +28,10 @@ REXCVAR_DEFINE_STRING(input_backend, "sdl", "Input", "Input backend: sdl, xinput
+     .allowed({"sdl", "xinput"});
+ 
+ REXCVAR_DEFINE_BOOL(guide_button, false, "Input", "Enable guide button pass-through");
++
++REXCVAR_DEFINE_BOOL(input_merge_mirrored_pads, true, "Input",
++                    "Play a controller that shows up twice (the pad plus a virtual copy from "
++                    "Steam Input, DS4Windows and the like) as one player");
+ namespace rex::input {
+ 
+ namespace {
+@@ -142,6 +146,11 @@ void InputSystem::RefreshDevices() {
+     if (std::none_of(seen.begin(), seen.end(),
+                      [&](const DeviceInfo& d) { return d.id == old.id; })) {
+       active_devices_.Forget(old.id);
++      mirrors_.Forget(old.id);
++      // If the original goes, its copy plays on alone in the same place.
++      std::erase_if(folded_, [&](const auto& pair) {
++        return pair.first == old.id || pair.second == old.id;
++      });
+       changed = true;
+     }
+   }
+@@ -185,6 +194,47 @@ const DeviceInfo* InputSystem::DeviceInfoFor(DeviceId id) const {
+   return nullptr;
+ }
+ 
++bool InputSystem::IsFoldedMirror(DeviceId id) const {
++  return std::any_of(folded_.begin(), folded_.end(),
++                     [&](const auto& pair) { return pair.first == id; });
++}
++
++void InputSystem::ObserveForMirrors(DeviceId id, uint16_t buttons) {
++  if (!REXCVAR_GET(input_merge_mirrored_pads)) {
++    return;
++  }
++  const DeviceInfo* info = DeviceInfoFor(id);
++  if (!info || info->synthetic || IsFoldedMirror(id)) {
++    return;
++  }
++  DeviceId other_id;
++  if (!mirrors_.Observe(id, buttons, MirrorDetector::Clock::now(), &other_id)) {
++    return;
++  }
++  auto find = [&](DeviceId wanted) {
++    return std::find_if(devices_.begin(), devices_.end(),
++                        [&](const DeviceInfo& d) { return d.id == wanted; });
++  };
++  auto self = find(id);
++  auto other = find(other_id);
++  if (self == devices_.end() || other == devices_.end()) {
++    return;
++  }
++  // Whichever connected first keeps its player; the other joins it there.
++  DeviceInfo& original = self->ordinal <= other->ordinal ? *self : *other;
++  DeviceInfo& copy = self->ordinal <= other->ordinal ? *other : *self;
++  REXLOG_INFO(
++      "Input: \"{}\" copies every press of \"{}\": one controller seen twice (Steam Input, "
++      "DS4Windows or the like). Both now play as player {}, and player {} is free.",
++      copy.name, original.name, original.ordinal + 1, copy.ordinal + 1);
++  copy.ordinal = original.ordinal;
++  folded_.emplace_back(copy.id, original.id);
++  mirrors_.Forget(copy.id);
++  if (assignment_) {
++    assignment_->OnDevicesChanged(devices_);
++  }
++}
++
+ X_RESULT InputSystem::GetCapabilities(uint32_t user_index, uint32_t flags,
+                                       X_INPUT_CAPABILITIES* out_caps) {
+   std::lock_guard<std::recursive_mutex> lock(mutex_);
+@@ -237,6 +287,7 @@ X_RESULT InputSystem::GetState(uint32_t user_index, X_INPUT_STATE* out_state) {
+       continue;
+     }
+     active_devices_.Observe(user_index, id, state.gamepad);
++    ObserveForMirrors(id, static_cast<uint16_t>(state.gamepad.buttons));
+     if (!any) {
+       merged = state;
+       any = true;
+@@ -314,6 +365,14 @@ X_RESULT InputSystem::GetKeystroke(uint32_t user_index, uint32_t flags,
+     if (!driver) {
+       continue;
+     }
++    if (IsFoldedMirror(id)) {
++      // Its presses are the original's; drained, so none arrives twice.
++      X_INPUT_KEYSTROKE discard = {};
++      for (int i = 0; i < 16 && driver->GetDeviceKeystroke(id, flags, &discard) == X_ERROR_SUCCESS;
++           i++) {
++      }
++      continue;
++    }
+     X_RESULT result = driver->GetDeviceKeystroke(id, flags, out_keystroke);
+     if (result == X_ERROR_SUCCESS) {
+       out_keystroke->user_index = static_cast<uint8_t>(user_index);
+diff --git a/include/rex/input/state_merge.h b/include/rex/input/state_merge.h
+--- a/include/rex/input/state_merge.h
++++ b/include/rex/input/state_merge.h
+@@ -11,6 +11,9 @@
+  */
+ 
+ #include <array>
++#include <chrono>
++#include <utility>
++#include <vector>
+ 
+ #include <rex/input/device.h>
+ #include <rex/input/input.h>
+@@ -43,4 +46,41 @@ class ActiveDeviceTracker {
+   std::array<DeviceId, kMaxGuestUsers> active_ = {};
+ };
+ 
++/// Spots one controller seen as two devices: a pad plus the virtual copy that
++/// Steam Input, DS4Windows, reWASD and the like make of it. Left alone, the copy
++/// takes the next guest user and the one pad plays as two players.
++///
++/// Every button change on either device must be met by the same change on the
++/// other within kWindow, kMatches times running; a change the other device
++/// doesn't make in time starts the count again. Two people don't press and let
++/// go of the same buttons within a few frames of each other that many times in
++/// a row; a copy does it within a few taps.
++class MirrorDetector {
++ public:
++  using Clock = std::chrono::steady_clock;
++  static constexpr Clock::duration kWindow = std::chrono::milliseconds(100);
++  static constexpr int kMatches = 8;
++
++  /// Feed every poll of a physical device. Returns true when this poll
++  /// completes a pair, with the device it mirrors in *out_other. The pair is
++  /// then dropped, so it is reported once.
++  bool Observe(DeviceId id, uint16_t buttons, Clock::time_point now, DeviceId* out_other);
++
++  void Forget(DeviceId id);
++
++ private:
++  struct Change {
++    uint16_t buttons;
++    Clock::time_point at;
++  };
++  struct Pair {
++    DeviceId a, b;
++    int matches = 0;
++    std::vector<Change> pending_a, pending_b;  // changes the other hasn't made yet
++  };
++
++  std::vector<std::pair<DeviceId, uint16_t>> last_;  // last buttons seen, per device
++  std::vector<Pair> pairs_;
++};
++
+ }  // namespace rex::input
+diff --git a/src/input/state_merge.cpp b/src/input/state_merge.cpp
+--- a/src/input/state_merge.cpp
++++ b/src/input/state_merge.cpp
+@@ -77,4 +77,66 @@ void ActiveDeviceTracker::Forget(DeviceId id) {
+   }
+ }
+ 
++bool MirrorDetector::Observe(DeviceId id, uint16_t buttons, Clock::time_point now,
++                             DeviceId* out_other) {
++  // A change the other device didn't make in time breaks the run.
++  auto stale = [&](const Change& change) { return now - change.at > kWindow; };
++  for (auto& pair : pairs_) {
++    if (std::any_of(pair.pending_a.begin(), pair.pending_a.end(), stale) ||
++        std::any_of(pair.pending_b.begin(), pair.pending_b.end(), stale)) {
++      pair.matches = 0;
++      pair.pending_a.clear();
++      pair.pending_b.clear();
++    }
++  }
++
++  auto last = std::find_if(last_.begin(), last_.end(),
++                           [&](const auto& entry) { return entry.first == id; });
++  if (last == last_.end()) {
++    // First poll: a baseline, not a change. Pair it with every device so far.
++    for (const auto& entry : last_) {
++      pairs_.push_back({entry.first, id});
++    }
++    last_.emplace_back(id, buttons);
++    return false;
++  }
++  if (last->second == buttons) {
++    return false;
++  }
++  last->second = buttons;
++
++  for (size_t i = 0; i < pairs_.size(); i++) {
++    Pair& pair = pairs_[i];
++    if (pair.a != id && pair.b != id) {
++      continue;
++    }
++    auto& mine = pair.a == id ? pair.pending_a : pair.pending_b;
++    auto& theirs = pair.a == id ? pair.pending_b : pair.pending_a;
++    if (theirs.empty()) {
++      mine.push_back({buttons, now});
++      continue;
++    }
++    // The other device is ahead: its oldest change must be this one.
++    if (theirs.front().buttons != buttons) {
++      pair.matches = 0;
++      theirs.clear();
++      mine.assign(1, {buttons, now});
++      continue;
++    }
++    theirs.erase(theirs.begin());
++    if (++pair.matches < kMatches) {
++      continue;
++    }
++    *out_other = pair.a == id ? pair.b : pair.a;
++    pairs_.erase(pairs_.begin() + static_cast<ptrdiff_t>(i));
++    return true;
++  }
++  return false;
++}
++
++void MirrorDetector::Forget(DeviceId id) {
++  std::erase_if(last_, [&](const auto& entry) { return entry.first == id; });
++  std::erase_if(pairs_, [&](const Pair& pair) { return pair.a == id || pair.b == id; });
++}
++
+ }  // namespace rex::input
+diff --git a/tests/unit/input/input_assignment_test.cpp b/tests/unit/input/input_assignment_test.cpp
+--- a/tests/unit/input/input_assignment_test.cpp
++++ b/tests/unit/input/input_assignment_test.cpp
+@@ -18,6 +18,7 @@ using rex::input::DeviceId;
+ using rex::input::DeviceInfo;
+ using rex::input::InputDriver;
+ using rex::input::InputSystem;
++using rex::input::MirrorDetector;
+ using rex::input::SharedAssignment;
+ using rex::input::SlotAssignment;
+ using rex::input::X_INPUT_CAPABILITIES;
+@@ -115,6 +116,27 @@ class FakeDriver final : public InputDriver {
+   std::map<DeviceId, X_INPUT_KEYSTROKE> keystrokes_;
+ };
+ 
++std::unique_ptr<InputSystem> SlotSystem(FakeDriver** out_driver) {
++  auto driver = std::make_unique<FakeDriver>();
++  *out_driver = driver.get();
++  auto system = std::make_unique<InputSystem>(nullptr);
++  system->AddDriver(std::move(driver));
++  system->SetDeviceAssignment(std::make_unique<SlotAssignment>());
++  return system;
++}
++
++/// The guest polls every user each frame; this is one frame.
++void PollAll(InputSystem& system) {
++  X_INPUT_STATE state = {};
++  for (uint32_t user = 0; user < rex::input::kMaxGuestUsers; user++) {
++    system.GetState(user, &state);
++  }
++}
++
++DeviceId Id(uint64_t id) {
++  return static_cast<DeviceId>(id);
++}
++
+ std::unique_ptr<InputSystem> SharedSystem(FakeDriver** out_driver) {
+   auto driver = std::make_unique<FakeDriver>();
+   *out_driver = driver.get();
+@@ -236,3 +258,119 @@ TEST_CASE("A synthetic device does not push the first pad off guest user 0", "[i
+   REQUIRE(static_cast<uint16_t>(state.gamepad.buttons) == X_INPUT_GAMEPAD_B);
+   REQUIRE(system->GetState(1, &state) == X_ERROR_DEVICE_NOT_CONNECTED);
+ }
++
++TEST_CASE("MirrorDetector pairs a device that copies every change of another", "[input]") {
++  MirrorDetector detector;
++  auto t = MirrorDetector::Clock::time_point{};
++  DeviceId other = DeviceId::kInvalid;
++  REQUIRE_FALSE(detector.Observe(Id(1), 0, t, &other));
++  REQUIRE_FALSE(detector.Observe(Id(2), 0, t, &other));
++
++  bool paired = false;
++  for (int i = 1; i <= MirrorDetector::kMatches; i++) {
++    const uint16_t buttons = (i % 2) ? X_INPUT_GAMEPAD_A : 0;
++    t += std::chrono::milliseconds(200);
++    REQUIRE_FALSE(detector.Observe(Id(1), buttons, t, &other));
++    // The copy lags a frame behind.
++    paired = detector.Observe(Id(2), buttons, t + std::chrono::milliseconds(16), &other);
++    REQUIRE(paired == (i == MirrorDetector::kMatches));
++  }
++  REQUIRE(other == Id(1));
++}
++
++TEST_CASE("MirrorDetector starts over when a change isn't copied in time", "[input]") {
++  MirrorDetector detector;
++  auto t = MirrorDetector::Clock::time_point{};
++  DeviceId other = DeviceId::kInvalid;
++  detector.Observe(Id(1), 0, t, &other);
++  detector.Observe(Id(2), 0, t, &other);
++
++  auto tap = [&](uint16_t buttons, bool copied) {
++    t += std::chrono::milliseconds(200);
++    bool paired = detector.Observe(Id(1), buttons, t, &other);
++    if (copied) {
++      paired |= detector.Observe(Id(2), buttons, t + std::chrono::milliseconds(16), &other);
++    }
++    return paired;
++  };
++  for (int i = 1; i < MirrorDetector::kMatches; i++) {
++    REQUIRE_FALSE(tap((i % 2) ? X_INPUT_GAMEPAD_A : 0, true));
++  }
++  // One press only device 1 makes; device 2 catches up much later.
++  const uint16_t last = (MirrorDetector::kMatches % 2) ? X_INPUT_GAMEPAD_A : 0;
++  REQUIRE_FALSE(tap(last, false));
++  t += std::chrono::milliseconds(200);
++  REQUIRE_FALSE(detector.Observe(Id(2), last, t, &other));
++}
++
++TEST_CASE("MirrorDetector leaves two players alone", "[input]") {
++  MirrorDetector detector;
++  auto t = MirrorDetector::Clock::time_point{};
++  DeviceId other = DeviceId::kInvalid;
++  detector.Observe(Id(1), 0, t, &other);
++  detector.Observe(Id(2), 0, t, &other);
++  // Mashing at the same moments, but not the same buttons.
++  for (int i = 1; i <= 4 * MirrorDetector::kMatches; i++) {
++    t += std::chrono::milliseconds(50);
++    REQUIRE_FALSE(detector.Observe(Id(1), (i % 2) ? X_INPUT_GAMEPAD_A : 0, t, &other));
++    REQUIRE_FALSE(detector.Observe(Id(2), (i % 2) ? X_INPUT_GAMEPAD_B : 0, t, &other));
++  }
++}
++
++TEST_CASE("A controller seen twice plays as one player", "[input]") {
++  FakeDriver* driver = nullptr;
++  auto system = SlotSystem(&driver);
++  driver->Add(1);  // the pad
++  driver->Add(2);  // its virtual copy
++  PollAll(*system);
++
++  X_INPUT_STATE state = {};
++  REQUIRE(system->GetState(1, &state) == X_ERROR_SUCCESS);  // the copy is player 2
++
++  for (int i = 1; i <= MirrorDetector::kMatches; i++) {
++    const uint16_t buttons = (i % 2) ? X_INPUT_GAMEPAD_A : 0;
++    driver->SetButtons(1, buttons);
++    driver->SetButtons(2, buttons);
++    PollAll(*system);
++  }
++
++  REQUIRE(system->GetState(1, &state) == X_ERROR_DEVICE_NOT_CONNECTED);
++  driver->SetButtons(1, X_INPUT_GAMEPAD_B);
++  driver->SetButtons(2, X_INPUT_GAMEPAD_B);
++  REQUIRE(system->GetState(0, &state) == X_ERROR_SUCCESS);
++  REQUIRE(static_cast<uint16_t>(state.gamepad.buttons) == X_INPUT_GAMEPAD_B);
++
++  SECTION("a new pad takes the free player 2") {
++    driver->Add(3);
++    driver->SetButtons(3, X_INPUT_GAMEPAD_A);
++    REQUIRE(system->GetState(1, &state) == X_ERROR_SUCCESS);
++    REQUIRE(static_cast<uint16_t>(state.gamepad.buttons) == X_INPUT_GAMEPAD_A);
++  }
++
++  SECTION("if the original goes, the copy carries on as player 1") {
++    driver->Remove(1);
++    driver->SetButtons(2, X_INPUT_GAMEPAD_A);
++    REQUIRE(system->GetState(0, &state) == X_ERROR_SUCCESS);
++    REQUIRE(static_cast<uint16_t>(state.gamepad.buttons) == X_INPUT_GAMEPAD_A);
++    REQUIRE(system->GetState(1, &state) == X_ERROR_DEVICE_NOT_CONNECTED);
++  }
++}
++
++TEST_CASE("Two players pressing together keep their own players", "[input]") {
++  FakeDriver* driver = nullptr;
++  auto system = SlotSystem(&driver);
++  driver->Add(1);
++  driver->Add(2);
++  PollAll(*system);
++
++  for (int i = 1; i <= 4 * MirrorDetector::kMatches; i++) {
++    driver->SetButtons(1, (i % 2) ? X_INPUT_GAMEPAD_A : 0);
++    driver->SetButtons(2, (i % 2) ? X_INPUT_GAMEPAD_B : 0);
++    PollAll(*system);
++  }
++
++  X_INPUT_STATE state = {};
++  driver->SetButtons(2, X_INPUT_GAMEPAD_B);
++  REQUIRE(system->GetState(1, &state) == X_ERROR_SUCCESS);
++  REQUIRE(static_cast<uint16_t>(state.gamepad.buttons) == X_INPUT_GAMEPAD_B);
++}
