@@ -417,7 +417,8 @@ took:
 Still open: the lobby game a second lobby visit leaves behind (phase 3, above); medal rewards
 (`O_*_RWD`, JAM points per medal, shown as NEXT REWARD) are 0 until we pick values; the medal
 bar after a second win in a week reads BRONZE 2/1, not SILVER 2/3 (how the client picks the
-medal it shows is not worked out yet); 'ReportStats', a stat group the game asks for when a match starts (career totals
+medal it shows is not worked out yet: it stays at bronze with three wins in the week and a
+silver counted in the Arena history, so it is not the week's medal columns); 'ReportStats', a stat group the game asks for when a match starts (career totals
 for the player cards, it seems), is answered empty; friends lists for the FRIENDS challenge;
 Arena Vet untried. Test: `online_arena_full.txt` on both copies plays a match and returns to the
 lobby.
