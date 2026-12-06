@@ -193,6 +193,8 @@ class BlazeConnection:
     def __init__(self, server: Server, writer: asyncio.StreamWriter, peer: str):
         self.server, self.writer, self.peer = server, writer, peer
         self.user: User | None = None
+        # The settings of this connection's last playgroup (createPlaygroup's PGRP).
+        self.playgroup_settings: list[Field] = []
         self.game = None  # the game_manager.Game this player is in
         self.error_code = 0  # set by error(): the handler's reply goes out as that error
         # Notifications a handler wants sent after its reply.
@@ -209,6 +211,7 @@ class BlazeConnection:
             (OSDK_SETTINGS, 0x1): self.fetch_settings,
             (OSDK_SETTINGS, 0x2): self.fetch_settings_groups,
             (PLAYGROUPS, 0x1): self.create_playgroup,
+            (PLAYGROUPS, 0x3): self.join_playgroup,
             (STATS, 0x11): self.get_leaderboard_tree,
             (CENSUS_DATA, 0x3): self.get_region_counts,
         }
@@ -393,7 +396,20 @@ class BlazeConnection:
         """Playgroups::JoinPlaygroupResponse, then NotifyJoinPlaygroup. On entering Online
         Arena the game makes a playgroup (a party) of its signed-in players; the server keeps
         the game's own settings and adds the id and the owner."""
-        info = {f.tag: f for f in field(request, "PGRP", [])}
+        self.playgroup_settings = field(request, "PGRP", [])
+        return self.new_playgroup(self.playgroup_settings)
+
+    def join_playgroup(self, request: list[Field]) -> list[Field]:
+        """Playgroups::JoinPlaygroupResponse, then NotifyJoinPlaygroup. From the third visit to
+        the lobby on, the game joins playgroup 0 instead of creating one (it also stops making
+        the lobby's own game); an empty reply left that visit on "Please Wait". Playgroups are
+        one player's own for now, so this makes a new one with the settings of the
+        connection's last."""
+        log.info("blaze: joinPlaygroup %d: a new playgroup instead", field(request, "PGID", 0))
+        return self.new_playgroup(self.playgroup_settings)
+
+    def new_playgroup(self, settings: list[Field]) -> list[Field]:
+        info = {f.tag: f for f in settings}
         info["PGID"] = i("PGID", self.server.new_playgroup_id())
         info["OWNR"] = i("OWNR", self.user.id if self.user else 0)
         info = sorted(info.values(), key=lambda f: f.tag)
@@ -413,10 +429,16 @@ class BlazeConnection:
 
     def get_leaderboard_tree(self, request: list[Field]) -> list[Field]:
         """Stats::getLeaderboardTreeAsync: the tree comes as notifications, one per node, the
-        last one flagged. No leaderboards yet (phase 4), so the tree is its root alone."""
+        last one flagged. No leaderboards yet (phase 4), so the tree is its root alone.
+
+        The client makes a node with CHDS 0 a leaderboard (a 28-byte leaf) and any other node a
+        folder whose children are the node ids CHDS <= id < CHDE (sub_826D8078). The root must
+        be a folder: the lobby reads its child list (node+48), and from a leaf that read runs
+        past the object into whatever the heap holds next, which crashed the lobby now and
+        then. So the root is a folder with the empty child range [2, 2)."""
         name = field(request, "NAME", "")
         self.notify(STATS, GET_LEADERBOARD_TREE_NOTIFICATION, [
-            i("CHDE", 0), i("CHDS", 0), i("LAST", 1), s("NAME", name), i("NDID", 1),
+            i("CHDE", 2), i("CHDS", 2), i("LAST", 1), s("NAME", name), i("NDID", 1),
             s("RTNM", name), s("SDES", "")])
         return []
 
@@ -439,9 +461,12 @@ class BlazeConnection:
 
 class TunnelLobby:
     """What NHL's tunnel (tunnel.py) expects of its lobby. NBA Jam's lobby is Blaze, which
-    doesn't use the tunnel's roster and version notes or its lockstep relay."""
+    doesn't use the lockstep relay. The tunnel's roster note is NBA Jam's compat id (the build
+    and mod set; matchmaking pairs equal ones), and desync hashes go to the game manager."""
 
-    def __init__(self) -> None:
+    def __init__(self, game_manager: GameManager) -> None:
+        self.game_manager = game_manager
+        game_manager.compat_of = lambda vip: self.rosters.get(vip, 0)
         self.rosters: dict[int, int] = {}
         self.versions: dict[int, int] = {}
         self.rtts: dict[int, int] = {}
@@ -453,6 +478,10 @@ class TunnelLobby:
 
     def tunnel_lost(self, vip: int) -> None:
         pass
+
+    def lockstep_hash(self, vip: int, match: int, frame: int,
+                      value: int) -> list[tuple[int, int, int]]:
+        return self.game_manager.lockstep_hash(vip, match, frame, value)
 
 
 TUNNEL_PORT = 3670  # the game's kTunnelPort
@@ -567,7 +596,7 @@ async def main() -> None:
     blaze = await asyncio.start_server(server.blaze, "0.0.0.0", args.blaze_port)
     # NHL's UDP tunnel: every game gets a virtual address (10.66.x.y) and its peer-to-peer
     # traffic goes through here, so nobody opens ports and two copies can share one PC.
-    tunnel = (TracedTunnel if args.trace_tunnel else Tunnel)(TunnelLobby())
+    tunnel = (TracedTunnel if args.trace_tunnel else Tunnel)(TunnelLobby(server.game_manager))
     await asyncio.get_running_loop().create_datagram_endpoint(
         lambda: tunnel, local_addr=("0.0.0.0", TUNNEL_PORT))
     asyncio.ensure_future(tunnel.run())

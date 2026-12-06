@@ -7,6 +7,10 @@ members from `tools/blaze_tags.py <Class>`.
 The match itself runs peer to peer (PEER_TO_PEER_FULL_MESH): the server only keeps the game's
 record, tells every member who is in it and each player's state, and the game's own net code
 (DirtySDK) connects the players to each other.
+
+Phase 3: matchmaking only pairs copies with the same compat id (a hash of the build and mod set,
+which each copy sends the tunnel), and the server compares the desync hashes the players of a
+game send through the tunnel during a match (see src/nbajam_lockstep.h).
 """
 
 from __future__ import annotations
@@ -16,7 +20,7 @@ import itertools
 import logging
 import time
 from dataclasses import dataclass, field as dataclass_field
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Callable
 
 from blaze import tdf
 from blaze.tdf import INT, STRING, STRUCT, Field, blob, i, lst, mp, s, struct, union
@@ -88,6 +92,18 @@ DATALESS_SETUP, MATCHMAKING_SETUP = 0, 3
 
 LOCALE_EN_US = 0x656E5553
 
+TUNNEL_NET, TUNNEL_MASK = 0x0A420000, 0xFFFF0000  # the tunnel's virtual addresses, 10.66.x.y
+HASHES_KEPT = 64  # desync hash frames kept per game for comparing
+
+
+def vip_of(network: tuple[int, list[Field] | None]) -> int:
+    """The tunnel address in a NetworkAddress (an XboxClientAddress's XNADDR starts with the
+    address the copy advertises, in network order), or 0."""
+    _member, fields = network
+    xnaddr = next((f.value for f in fields or [] if f.tag == "XDDR"), b"")
+    address = int.from_bytes(bytes(xnaddr[:4]), "big") if len(xnaddr) >= 4 else 0
+    return address if address & TUNNEL_MASK == TUNNEL_NET else 0
+
 
 @dataclass
 class Player:
@@ -120,6 +136,11 @@ class Game:
     waiting: list[MatchmakingSession] = dataclass_field(default_factory=list)
     # Peer links reported up (updateMeshConnection): (reporting player id, other player id).
     links: set[tuple[int, int]] = dataclass_field(default_factory=set)
+    # Desync hashes of the match being played: frame -> tunnel address -> hash, each address's
+    # own match count, and the frame of the first mismatch.
+    hashes: dict[int, dict[int, int]] = dataclass_field(default_factory=dict)
+    hash_matches: dict[int, int] = dataclass_field(default_factory=dict)
+    desync_frame: int | None = None
 
     def value(self, tag: str, default=None):
         f = self.request.get(tag)
@@ -144,6 +165,7 @@ class MatchmakingSession:
     id: int
     connection: BlazeConnection
     request: dict[str, Field]
+    compat: int = 0  # the copy's compat id (build and mod set), from the tunnel
     timer: asyncio.TimerHandle | None = None
 
     def value(self, tag: str, default=None):
@@ -163,10 +185,11 @@ class MatchmakingSession:
     @property
     def key(self) -> tuple:
         """What two searches must share to be paired: the exact-match rules (game mode, room,
-        category, matchup) and the game's protocol version."""
+        category, matchup), the game's protocol version and the compat id (the same build and
+        mod set, or the match would desync)."""
         exact = sorted((name, tuple(values)) for name, (threshold, values) in self.rules.items()
                        if threshold == "OSDK_matchExact")
-        return (self.value("GVER", ""), self.value("NTOP", 0), tuple(exact))
+        return (self.value("GVER", ""), self.value("NTOP", 0), tuple(exact), self.compat)
 
     def game_attributes(self) -> list[tuple[str, str]]:
         """Game attributes for a game made from this search: its rules' wanted values."""
@@ -191,6 +214,9 @@ class GameManager:
         self.ids = itertools.count(1)
         self.searches: dict[int, MatchmakingSession] = {}
         self.search_ids = itertools.count(1)
+        # A tunnel address's compat id (set by the server to read the tunnel's notes).
+        self.compat_of: Callable[[int], int] = lambda vip: 0
+        self.desyncs = 0
 
     def handlers(self, connection: BlazeConnection) -> dict:
         def bound(method):
@@ -310,6 +336,9 @@ class GameManager:
         log.info("game %d: %s -> %s", game.id, STATE_NAMES.get(game.state, game.state),
                  STATE_NAMES.get(state, state))
         game.state = state
+        if state == IN_GAME:  # a new match: its lockstep frames count from 0
+            game.hashes.clear()
+            game.desync_frame = None
         self.broadcast(game, NOTIFY_GAME_STATE_CHANGE, [i("GID", game.id), i("GSTA", state)])
 
     def set_player_state(self, game: Game, player: Player, state: int) -> None:
@@ -400,10 +429,11 @@ class GameManager:
         then usually searches again)."""
         self.cancel_searches(connection)
         self.leave_all(connection, PLAYER_LEFT)
-        search = MatchmakingSession(next(self.search_ids), connection,
-                                    {f.tag: f for f in request})
-        log.info("matchmaking %d: %s searching (key %s, %d ms)", search.id,
-                 connection.user.gamertag, search.key, search.value("DUR", 0))
+        fields = {f.tag: f for f in request}
+        search = MatchmakingSession(next(self.search_ids), connection, fields,
+                                    compat=self.compat_of(vip_of(self.network_of(fields))))
+        log.info("matchmaking %d: %s searching (compat %08x, key %s, %d ms)", search.id,
+                 connection.user.gamertag, search.compat, search.key[:3], search.value("DUR", 0))
         other = next((o for o in self.searches.values() if o.key == search.key
                       and o.connection.user.id != connection.user.id), None)
         if other is None:
@@ -619,3 +649,38 @@ class GameManager:
             player = game.player(connection.user.id)
             if player:
                 self.remove(game, player, reason)
+
+    # --- desync hashes -----------------------------------------------------------------
+
+    def game_of_vip(self, vip: int) -> Game | None:
+        return next((g for g in self.games.values()
+                     if any(vip_of(p.network) == vip for p in g.players)), None)
+
+    def lockstep_hash(self, vip: int, match: int, frame: int,
+                      value: int) -> list[tuple[int, int, int]]:
+        """A player's desync hash for a lockstep frame (from the tunnel). Returns the
+        (address, match, frame) of every player to tell about a mismatch, the first time a
+        game's hashes differ."""
+        game = self.game_of_vip(vip)
+        if game is None:
+            return []
+        if game.hash_matches.get(vip) != match:  # this copy started another match
+            game.hash_matches[vip] = match
+            for by_vip in game.hashes.values():
+                by_vip.pop(vip, None)
+        by_vip = game.hashes.setdefault(frame, {})
+        by_vip[vip] = value
+        while len(game.hashes) > HASHES_KEPT:
+            del game.hashes[min(game.hashes)]
+        if len(set(by_vip.values())) < 2 or game.desync_frame is not None:
+            return []
+        game.desync_frame = frame
+        self.desyncs += 1
+        log.warning("game %d: DESYNC at lockstep frame %d (about %d s in): %s", game.id, frame,
+                    frame // 60, ", ".join(f"{ipaddress_text(v)} {h:016x}"
+                                           for v, h in sorted(by_vip.items())))
+        return [(v, game.hash_matches.get(v, 0), frame) for v in by_vip]
+
+
+def ipaddress_text(address: int) -> str:
+    return ".".join(str((address >> shift) & 0xFF) for shift in (24, 16, 8, 0))

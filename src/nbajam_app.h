@@ -25,6 +25,7 @@
 #include "nbajam_frame_rate.h"
 #include "nbajam_input_script.h"
 #include "nbajam_jerseys.h"
+#include "nbajam_lockstep.h"
 #include "nbajam_mods.h"
 #include "nbajam_prompts.h"
 #include "nbajam_recomp_achievements.h"
@@ -106,6 +107,7 @@ class NbajamApp : public rex::ReXApp {
       });
     });
     nbajam::StartFrameClock();
+    nbajam::StartOnline();  // with --online: the compat id for matchmaking
     // The game's Achievements items open the achievements list and the controller closes it,
     // through its hotkey (bind_achievements, F7 by default), which toggles it.
     nbajam::SetAchievementsShower([this](bool show) {

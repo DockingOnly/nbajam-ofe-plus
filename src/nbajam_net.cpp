@@ -25,6 +25,9 @@
 #include <cstdlib>
 #include <cstring>
 #include <deque>
+#include <filesystem>
+#include <fstream>
+#include <future>
 #include <mutex>
 #include <set>
 #include <random>
@@ -51,6 +54,8 @@
 #endif
 
 #include <rex/cvar.h>
+#include <rex/filesystem.h>
+#include <rex/hash.h>
 #include <rex/kernel/xboxkrnl/threading.h>
 #include <rex/logging.h>
 #include <rex/ppc/func.h>
@@ -61,6 +66,8 @@
 #include <rex/system/xsocket.h>
 #include <rex/system/xmemory.h>
 
+#include "nbajam_lockstep.h"
+#include "nbajam_mods.h"
 #include "nbajam_runtime_export.h"
 
 REXCVAR_DEFINE_BOOL(online, false, "nbajam/Online",
@@ -235,11 +242,14 @@ bool Online() {
 //   kHello     u32 nonce, u32 wanted address, u32 game id
 //                                               kWelcome  u32 nonce, u32 address
 //   kKeepalive u32 address, u32 game id
-//              game id: 0 for the stock game (NHL's roster pack field); quick
-//              match only pairs games with the same one
+//              game id: the compat id (NHL's roster pack field, 0 there for the
+//              stock game); quick match only pairs games with the same one
 //   kData      out: u32 dest ip, u16 dest port, u16 source port, payload
 //              in:  u32 source ip, u16 source port, u16 dest port, payload
 //   kRelay     one lockstep relay packet (NHL's team play; not used yet)
+//   kHash      out: u32 address, u32 match, u32 frame, u64 hash: a desync hash
+//   kDesync    in:  u32 match, u32 frame: another player's hash for that frame
+//              differed (see nbajam_lockstep.h)
 //----------------------------------------------------------------------------
 
 #ifdef _WIN32
@@ -253,7 +263,7 @@ constexpr TunnelSocket kNoTunnelSocket = -1;
 constexpr uint16_t kTunnelPort = 3670;
 constexpr uint32_t kTunnelMagic = 0x3154484E;  // "NHT1"
 constexpr uint8_t kTunnelHello = 1, kTunnelWelcome = 2, kTunnelKeepalive = 3, kTunnelData = 4,
-                  kTunnelRelay = 5;
+                  kTunnelRelay = 5, kTunnelHash = 7, kTunnelDesync = 8;
 constexpr uint32_t kTunnelNet = 0x0A420000, kTunnelMask = 0xFFFF0000;
 constexpr size_t kTunnelHeader = 8;
 constexpr size_t kTunnelQueueLimit = 256;
@@ -320,10 +330,74 @@ std::vector<uint8_t> TunnelPacket(uint8_t kind, size_t reserve = 0) {
   return packet;
 }
 
-// Quick match only pairs games with the same id: 0 for the stock game. A mod set's own id
-// comes with phase 3 (matching the same build and mods).
+// The compat id: XXH3 of this executable, the SDK runtime it runs on and the running mod's
+// files (path, size and contents, in path order). Quick match only pairs copies with the same
+// one, since any other build or mod set would play a different game and desync in lockstep.
+// Never 0, NHL's id for its stock roster.
+uint32_t ComputeCompatId() {
+  namespace fs = std::filesystem;
+  const auto start = std::chrono::steady_clock::now();
+  XXH3_state_t state;
+  XXH3_64bits_reset(&state);
+  size_t files = 0, bytes = 0;
+  std::vector<char> buffer(1 << 20);
+  const auto add = [&](const fs::path& path, const std::string& name) {
+    std::ifstream in(path, std::ios::binary);
+    if (!in) {
+      return;
+    }
+    XXH3_64bits_update(&state, name.c_str(), name.size() + 1);
+    while (in.read(buffer.data(), std::streamsize(buffer.size())) || in.gcount() > 0) {
+      XXH3_64bits_update(&state, buffer.data(), size_t(in.gcount()));
+      bytes += size_t(in.gcount());
+    }
+    ++files;
+  };
+  add(rex::filesystem::GetExecutablePath(), "exe");
+#if defined(_WIN32)
+  for (const wchar_t* module : {L"rexruntime.dll", L"rexruntimerd.dll", L"rexruntimed.dll"}) {
+    if (HMODULE handle = GetModuleHandleW(module)) {
+      wchar_t path[MAX_PATH];
+      if (GetModuleFileNameW(handle, path, MAX_PATH)) {
+        add(fs::path(path), "runtime");
+      }
+    }
+  }
+#endif
+  std::string mod_name = "none";
+  if (const nbajam::ModInfo* mod = nbajam::ActiveMod()) {
+    mod_name = mod->id;
+    std::vector<std::pair<std::string, fs::path>> list;
+    std::error_code ec;
+    for (auto it = fs::recursive_directory_iterator(mod->root, ec);
+         !ec && it != fs::recursive_directory_iterator(); it.increment(ec)) {
+      if (it->is_regular_file(ec)) {
+        list.emplace_back(fs::relative(it->path(), mod->root, ec).generic_string(), it->path());
+      }
+    }
+    std::sort(list.begin(), list.end());
+    for (const auto& [name, path] : list) {
+      add(path, "mod/" + name);
+    }
+  }
+  const uint64_t hash = XXH3_64bits_digest(&state);
+  const uint32_t id = std::max<uint32_t>(uint32_t(hash ^ (hash >> 32)), 1);
+  REXLOG_INFO("[net] compat id {:08X} (mod {}): {} files, {} MB, {} ms", id, mod_name, files,
+              bytes >> 20,
+              std::chrono::duration_cast<std::chrono::milliseconds>(
+                  std::chrono::steady_clock::now() - start)
+                  .count());
+  return id;
+}
+
+std::shared_future<uint32_t>& CompatFuture() {
+  static std::shared_future<uint32_t> future =
+      std::async(std::launch::async, ComputeCompatId).share();
+  return future;
+}
+
 uint32_t TunnelRosterId() {
-  return 0;
+  return CompatFuture().get();
 }
 
 int TunnelSend(const std::vector<uint8_t>& packet) {
@@ -364,6 +438,8 @@ void TunnelReceiveOne() {
       queue.push_back(std::move(d));
     }
     WakeTunnelReceivers(dest_port);
+  } else if (kind == kTunnelDesync && size >= 8) {
+    nbajam::NoteDesync(GetLE32(body), GetLE32(body + 4));
   } else if (kind == kTunnelRelay) {
     std::lock_guard lock(g_tunnel.mutex);
     if (g_tunnel.relay_inbox.size() >= kTunnelQueueLimit * 2) {
@@ -2045,6 +2121,8 @@ namespace {
 // arbitration results below. The runtime keeps no session state.
 std::mutex g_session_mutex;
 std::unordered_map<uint32_t, std::vector<uint64_t>> g_session_members;
+// Sessions with members, for nbajam::OnlineSessionActive (read on every frame clock check).
+std::atomic<size_t> g_sessions_live{0};
 
 constexpr uint32_t kXgiApp = 0xFB;
 constexpr uint32_t kXSessionDelete = 0xB0011, kXSessionJoin = 0xB0012,
@@ -2125,12 +2203,18 @@ extern "C" REX_FUNC(__imp__XMsgStartIORequest) {
   NBAJAM_ORIGINAL(__imp__XMsgStartIORequest);
   const uint32_t a[4] = {ctx.r3.u32, ctx.r4.u32, ctx.r5.u32, ctx.r6.u32};
   const uint32_t app = a[0], message = a[1], buffer = a[3];
-  if (Online() && app == kXgiApp && buffer) {
+  if (Online() && app == kXgiApp && buffer &&
+      (message == kXSessionJoin || message == kXSessionDelete)) {
     if (message == kXSessionJoin) {
       NoteSessionJoin(base, buffer);
-    } else if (message == kXSessionDelete) {
-      std::lock_guard lock(g_session_mutex);
+    }
+    std::lock_guard lock(g_session_mutex);
+    if (message == kXSessionDelete) {
       g_session_members.erase(LoadBE32(base + buffer));
+    }
+    const size_t live = g_session_members.size();
+    if (g_sessions_live.exchange(live) != live) {
+      REXLOG_INFO("[net] {} XSession(s) with members", live);
     }
   }
   original(ctx, base);
@@ -2198,3 +2282,30 @@ extern "C" REX_FUNC(__imp__NetDll_XNetQosLookup) {
   SignalEvent(event);
   ctx.r3.u64 = 0;
 }
+
+namespace nbajam {
+
+void StartOnline() {
+  if (Online()) {
+    CompatFuture();  // hashing the build and mod takes a moment; start it before the tunnel
+  }
+}
+
+bool OnlineSessionActive() {
+  return g_sessions_live.load(std::memory_order_relaxed) != 0;
+}
+
+void SendLockstepHash(uint32_t match, uint32_t frame, uint64_t hash) {
+  if (!TunnelActive()) {
+    return;
+  }
+  auto packet = TunnelPacket(kTunnelHash, 20);
+  PutLE32(packet, g_tunnel.vip.load());
+  PutLE32(packet, match);
+  PutLE32(packet, frame);
+  PutLE32(packet, uint32_t(hash));
+  PutLE32(packet, uint32_t(hash >> 32));
+  TunnelSend(packet);
+}
+
+}  // namespace nbajam

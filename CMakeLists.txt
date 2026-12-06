@@ -37,6 +37,7 @@ set(NBAJAM_SOURCES
     src/nbajam_inbound.cpp
     src/nbajam_input_script.cpp
     src/nbajam_jerseys.cpp
+    src/nbajam_lockstep.cpp
     src/nbajam_mods.cpp
     src/nbajam_net.cpp
     src/nbajam_patch_notes.cpp

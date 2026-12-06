@@ -1,0 +1,176 @@
+# Into the Online Arena lobby and back out, 20 times: each visit asks the server for the
+# 'ArenaChallenges' leaderboard tree, whose reply used to crash the lobby now and then (online
+# play, POST_LAUNCH_ROADMAP.md section 7, phase 3). One copy, with server/nbajam_server.py on
+# 127.0.0.1. B leaves the lobby for the main menu with ONLINE ARENA still chosen.
+log online_arena_lobby_loop: waiting for the title
+waitscreen bootflow/titlescreen 120
+until menus/mainmenu press start a
+wait 1500
+# The menu is JAM NOW, ROAD TRIP, ONLINE ARENA, HOW TO PLAY.
+press down
+wait 400
+press down
+wait 400
+press a
+waitscreen Online/Lobby/OnlineLobby 60
+log online_arena_lobby_loop: visit 1
+# The lobby makes its own game first (a "Please Wait" box).
+wait 7000
+press b
+waitscreen menus/mainmenu 30
+wait 2500
+press a
+waitscreen Online/Lobby/OnlineLobby 60
+log online_arena_lobby_loop: visit 2
+# The lobby makes its own game first (a "Please Wait" box).
+wait 7000
+press b
+waitscreen menus/mainmenu 30
+wait 2500
+press a
+waitscreen Online/Lobby/OnlineLobby 60
+log online_arena_lobby_loop: visit 3
+# The lobby makes its own game first (a "Please Wait" box).
+wait 7000
+press b
+waitscreen menus/mainmenu 30
+wait 2500
+press a
+waitscreen Online/Lobby/OnlineLobby 60
+log online_arena_lobby_loop: visit 4
+# The lobby makes its own game first (a "Please Wait" box).
+wait 7000
+press b
+waitscreen menus/mainmenu 30
+wait 2500
+press a
+waitscreen Online/Lobby/OnlineLobby 60
+log online_arena_lobby_loop: visit 5
+# The lobby makes its own game first (a "Please Wait" box).
+wait 7000
+press b
+waitscreen menus/mainmenu 30
+wait 2500
+press a
+waitscreen Online/Lobby/OnlineLobby 60
+log online_arena_lobby_loop: visit 6
+# The lobby makes its own game first (a "Please Wait" box).
+wait 7000
+press b
+waitscreen menus/mainmenu 30
+wait 2500
+press a
+waitscreen Online/Lobby/OnlineLobby 60
+log online_arena_lobby_loop: visit 7
+# The lobby makes its own game first (a "Please Wait" box).
+wait 7000
+press b
+waitscreen menus/mainmenu 30
+wait 2500
+press a
+waitscreen Online/Lobby/OnlineLobby 60
+log online_arena_lobby_loop: visit 8
+# The lobby makes its own game first (a "Please Wait" box).
+wait 7000
+press b
+waitscreen menus/mainmenu 30
+wait 2500
+press a
+waitscreen Online/Lobby/OnlineLobby 60
+log online_arena_lobby_loop: visit 9
+# The lobby makes its own game first (a "Please Wait" box).
+wait 7000
+press b
+waitscreen menus/mainmenu 30
+wait 2500
+press a
+waitscreen Online/Lobby/OnlineLobby 60
+log online_arena_lobby_loop: visit 10
+# The lobby makes its own game first (a "Please Wait" box).
+wait 7000
+press b
+waitscreen menus/mainmenu 30
+wait 2500
+press a
+waitscreen Online/Lobby/OnlineLobby 60
+log online_arena_lobby_loop: visit 11
+# The lobby makes its own game first (a "Please Wait" box).
+wait 7000
+press b
+waitscreen menus/mainmenu 30
+wait 2500
+press a
+waitscreen Online/Lobby/OnlineLobby 60
+log online_arena_lobby_loop: visit 12
+# The lobby makes its own game first (a "Please Wait" box).
+wait 7000
+press b
+waitscreen menus/mainmenu 30
+wait 2500
+press a
+waitscreen Online/Lobby/OnlineLobby 60
+log online_arena_lobby_loop: visit 13
+# The lobby makes its own game first (a "Please Wait" box).
+wait 7000
+press b
+waitscreen menus/mainmenu 30
+wait 2500
+press a
+waitscreen Online/Lobby/OnlineLobby 60
+log online_arena_lobby_loop: visit 14
+# The lobby makes its own game first (a "Please Wait" box).
+wait 7000
+press b
+waitscreen menus/mainmenu 30
+wait 2500
+press a
+waitscreen Online/Lobby/OnlineLobby 60
+log online_arena_lobby_loop: visit 15
+# The lobby makes its own game first (a "Please Wait" box).
+wait 7000
+press b
+waitscreen menus/mainmenu 30
+wait 2500
+press a
+waitscreen Online/Lobby/OnlineLobby 60
+log online_arena_lobby_loop: visit 16
+# The lobby makes its own game first (a "Please Wait" box).
+wait 7000
+press b
+waitscreen menus/mainmenu 30
+wait 2500
+press a
+waitscreen Online/Lobby/OnlineLobby 60
+log online_arena_lobby_loop: visit 17
+# The lobby makes its own game first (a "Please Wait" box).
+wait 7000
+press b
+waitscreen menus/mainmenu 30
+wait 2500
+press a
+waitscreen Online/Lobby/OnlineLobby 60
+log online_arena_lobby_loop: visit 18
+# The lobby makes its own game first (a "Please Wait" box).
+wait 7000
+press b
+waitscreen menus/mainmenu 30
+wait 2500
+press a
+waitscreen Online/Lobby/OnlineLobby 60
+log online_arena_lobby_loop: visit 19
+# The lobby makes its own game first (a "Please Wait" box).
+wait 7000
+press b
+waitscreen menus/mainmenu 30
+wait 2500
+press a
+waitscreen Online/Lobby/OnlineLobby 60
+log online_arena_lobby_loop: visit 20
+# The lobby makes its own game first (a "Please Wait" box).
+wait 7000
+press b
+waitscreen menus/mainmenu 30
+wait 2500
+press a
+waitscreen Online/Lobby/OnlineLobby 60
+log online_arena_lobby_loop: done, 20 visits

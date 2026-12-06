@@ -8,6 +8,7 @@
 // sub_823CCCF0 is the clock both use: (kernel tick count + 1) * 1,000,000 ns.
 
 #include "nbajam_frame_clock.h"
+#include "nbajam_lockstep.h"
 
 #include <algorithm>
 #include <atomic>
@@ -124,9 +125,21 @@ bool DisplayFresh() {
   return last && SteadyNs() - last < 100000000;  // a refresh in the last 100 ms
 }
 
+// Online, lockstep needs every PC to step the logic alike: 60 fps (nbajam_lockstep.h).
+bool HeldAt60() {
+  static std::atomic<bool> held{false};
+  const bool now = nbajam::OnlineLogicLocked();
+  if (held.exchange(now) != now && REXCVAR_GET(frame_rate) != 60) {
+    REXLOG_INFO("[frame clock] {}", now ? "online game: holding the logic at 60 fps"
+                                        : fmt::format("back to frame rate {}",
+                                                      REXCVAR_GET(frame_rate)));
+  }
+  return now;
+}
+
 int64_t TargetNs() {
   const int32_t rate = REXCVAR_GET(frame_rate);
-  if (rate == 60) {
+  if (rate == 60 || HeldAt60()) {
     return kGameTargetNs;
   }
   if (rate <= 0) {

@@ -299,11 +299,68 @@ so each copy gets a virtual address (10.66.x.y) and no ports are opened. What it
 Still open: the game report (component 0xC, above) and Stats `getStatGroup` ('ReportStats') and
 `getStatsByGroupAsync` (phase 4: records, Arena wins and leaderboards come from them), the
 XSession object pointer is the same (`DEADF00D`) for every session, and one copy crashed once
-on reaching the lobby (guest access violation at lr 0x82AAF56C, right after the leaderboard tree
-callback; not seen in the other runs). Tests: `tests/input/online_arena_search.txt` (to a search)
+on reaching the lobby (found and fixed in phase 3, below). Tests: `tests/input/online_arena_search.txt` (to a search)
 and `online_arena_match.txt` (to the match), one per copy, each with its own
 `--online_gamertag`; `--trace-tunnel` on the server logs the datagrams between players each
 second.
+
+**Phase 3 results (2026-12-06):** on one PC, a 2v2 Online Arena match plays to the end with
+the desync hashes on: 31,200 lockstep frames (about 9 minutes, halftime included), a hash a second
+on each copy, all equal, and both copies reached the final buzzer in the same second. A deliberately
+changed word on one copy was caught by the server within that second. Across the internet is
+still to do: it needs a second PC and a player elsewhere. The code is `src/nbajam_lockstep.cpp`
+(hashes and the 60 fps lock), `src/nbajam_net.cpp` (compat id, hash packets) and
+`server/game_manager.py` (matching and comparing). What it took:
+- **Where the lockstep is.** DirtySDK's NetGameDist (`NetGameDistInputQuery` `sub_8282FB38`,
+  wrapping `NetGameDistInputQueryMulti` `sub_8282EF60`, which returns the frame number). The game
+  has two input managers: a two-PC one (`sub_825B5350`, which returns 1 when it hands out a
+  frame; its dist is at `*(manager+9768)+8`) and a many-PC one (`sub_825B4E00` pumps,
+  `sub_825B51B0` hands out; dist at `manager+9744`). The Online Arena uses the two-PC one. Both
+  are hooked: each frame handed out is a lockstep frame. A new dist is a new match.
+- **The logic is held at 60 fps while online.** Above 60 the logic loop steps 1/N of a second,
+  so two PCs at different rates would drift. `OnlineLogicLocked()` holds both game loops at 60
+  from joining an XSession (the lobby's game or a match) until two seconds after the last
+  lockstep frame; `frame_rate` is left as set and comes back on its own.
+- **Only the same build and mod set are matched.** Each copy hashes (XXH3) the exe, the loaded
+  `rexruntime*.dll` and every file of the running mod (path and contents) at startup, in the
+  background, about 35 ms. The 32-bit result, the compat id, goes to the server in the tunnel's
+  hello (the field NHL used for its roster) and is part of the matchmaking key, so copies that
+  differ never meet. The server log shows it for each search.
+- **Desync hashes.** Every 60 lockstep frames each copy hashes the frame number plus the game
+  state and sends it through the tunnel (kind 7: vip, match, frame, 64-bit hash). The server
+  pairs hashes by game and frame; when they differ it logs `game N: DESYNC at lockstep frame F`
+  and sends kind 8 to both copies, which log `[lockstep] DESYNC` once a match. The state hashed is
+  the first 0x80000 bytes of the 16 MB guest arena at 0xBB5E0000 (a pool of 0x23AC-byte
+  animation blend objects, vtable 0x820283E8, tag 'VBR2'; every player's pose and position) plus
+  24 bytes at 0x82B618A8 (a random-number block). They were found by dumping all committed guest
+  memory of both copies at three frames (`lockstep_state_dump`) and keeping what is equal on both
+  and changes between frames. Thread stacks (0x70xxxxxx), the dists
+  themselves and most heap pointers differ between copies and are left out. Before hashing, each
+  copy checks the ranges are committed and the pool's signature is in place, so a game version
+  with a different layout sends nothing rather than false alarms. A copy that took a detour
+  through JAM NOW first (a different heap history) still hashed equal to the other.
+- **The lobby crash** was the server's leaderboard tree. The client makes a node with CHDS 0 a
+  leaderboard (a 28-byte leaf) and any other node a folder whose children are the node ids
+  CHDS <= id < CHDE (`sub_826D8078`). The tree's root came as a leaf, but the lobby reads the
+  root's child list (`node+48`, through `sub_82AAE2D8` and `sub_82AAF530`), so it read past the
+  object into whatever the heap held next: harmless until the heap was reused, which made the
+  crash come and go (once in five lobby visits in one run). The root is now a folder with the
+  empty child range [2, 2). 20 lobby visits in a row (`online_arena_lobby_loop.txt`) pass.
+- **Later lobby visits join a playgroup.** Leaving the lobby with B and coming back works the
+  first time; from the third visit on the game sends `joinPlaygroup` (playgroup 0) instead of
+  `createPlaygroup`, and an empty reply left it on "Please Wait". The server now answers it like
+  a create. The second visit also leaves without `removePlayer`, so its lobby game stays on the
+  server and the game makes no new one after that; searching still works (phase 4 looks at
+  leaving games cleanly).
+- **Debug settings** (nbajam/Online): `lockstep_state_dump` (frames to dump guest memory at, to
+  `lockstep_<frame>_<pid>.bin`), `lockstep_hash_ranges` (hash other `addr:len` ranges),
+  `lockstep_test_desync` (change one hashed word at a frame, to test the alarm) and
+  `lockstep_free_logic` (no 60 fps hold; with it a 120 fps copy lost the link within 300 frames).
+
+Still open: a notice on screen when a desync happens (now only the logs), and the internet test.
+Tests: `online_arena_play.txt` on both copies plays a match; `online_arena_detour.txt` against
+`online_arena_wait.txt` gives one copy a different memory history; `--lockstep_test_desync=3000`
+on one copy checks the alarm.
 
 **After that:** Remix 2v2, 21, Domination, Elimination and Smash online (Online Arena modes, mostly
 mode lists once the flow works), Jam Party, four separate PCs, and direct PC-to-PC links with the

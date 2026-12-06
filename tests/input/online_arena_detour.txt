@@ -1,0 +1,482 @@
+# online_arena_play.txt with a detour first: into JAM NOW and back out, so this copy's memory
+# history differs from the other's (checks that the desync hashes don't depend on it).
+# From launch to an Online Arena match that both copies play for about four minutes:
+# online_arena_match.txt plus moving, shooting and passing (online play,
+# POST_LAUNCH_ROADMAP.md section 7, phase 3). Two copies on one PC each run it, as
+# online_arena_match.txt says, with server/nbajam_server.py on 127.0.0.1.
+log online_arena_play: waiting for the title
+waitscreen bootflow/titlescreen 120
+until menus/mainmenu press start a
+wait 1500
+log online_arena_play: detour into JAM NOW
+press a
+wait 5000
+press b
+wait 3000
+press b
+wait 3000
+waitscreen menus/mainmenu 30
+wait 1500
+# The menu is JAM NOW, ROAD TRIP, ONLINE ARENA, HOW TO PLAY.
+press down
+wait 400
+press down
+wait 400
+press a
+log online_arena_search: chose Online Arena
+waitscreen Online/Lobby/OnlineLobby 120
+# The lobby makes its own game first (a "Please Wait" box), then takes input.
+wait 6000
+# Advance leaves the lobby's game; then Start Search.
+press a
+wait 4000
+press a
+log online_arena_search: searching
+# Matched: team select. Advance until the match starts.
+wait 12000
+log online_arena_match: team select
+repeat 6 press a 2500
+log online_arena_play: advanced; playing
+# Move, shoot and pass for about four minutes, so the state the desync hashes cover keeps
+# changing (with nobody pressing buttons a match stays 0-0).
+stick left 1 0.3
+press RB 300
+press A 700
+wait 600
+stick left -0.5 -1
+press X 200
+wait 900
+stick left 0 1
+press A 900
+wait 800
+stick left 0 0
+stick left 1 0.3
+press RB 300
+press A 700
+wait 600
+stick left -0.5 -1
+press X 200
+wait 900
+stick left 0 1
+press A 900
+wait 800
+stick left 0 0
+stick left 1 0.3
+press RB 300
+press A 700
+wait 600
+stick left -0.5 -1
+press X 200
+wait 900
+stick left 0 1
+press A 900
+wait 800
+stick left 0 0
+stick left 1 0.3
+press RB 300
+press A 700
+wait 600
+stick left -0.5 -1
+press X 200
+wait 900
+stick left 0 1
+press A 900
+wait 800
+stick left 0 0
+stick left 1 0.3
+press RB 300
+press A 700
+wait 600
+stick left -0.5 -1
+press X 200
+wait 900
+stick left 0 1
+press A 900
+wait 800
+stick left 0 0
+stick left 1 0.3
+press RB 300
+press A 700
+wait 600
+stick left -0.5 -1
+press X 200
+wait 900
+stick left 0 1
+press A 900
+wait 800
+stick left 0 0
+stick left 1 0.3
+press RB 300
+press A 700
+wait 600
+stick left -0.5 -1
+press X 200
+wait 900
+stick left 0 1
+press A 900
+wait 800
+stick left 0 0
+stick left 1 0.3
+press RB 300
+press A 700
+wait 600
+stick left -0.5 -1
+press X 200
+wait 900
+stick left 0 1
+press A 900
+wait 800
+stick left 0 0
+stick left 1 0.3
+press RB 300
+press A 700
+wait 600
+stick left -0.5 -1
+press X 200
+wait 900
+stick left 0 1
+press A 900
+wait 800
+stick left 0 0
+stick left 1 0.3
+press RB 300
+press A 700
+wait 600
+stick left -0.5 -1
+press X 200
+wait 900
+stick left 0 1
+press A 900
+wait 800
+stick left 0 0
+stick left 1 0.3
+press RB 300
+press A 700
+wait 600
+stick left -0.5 -1
+press X 200
+wait 900
+stick left 0 1
+press A 900
+wait 800
+stick left 0 0
+stick left 1 0.3
+press RB 300
+press A 700
+wait 600
+stick left -0.5 -1
+press X 200
+wait 900
+stick left 0 1
+press A 900
+wait 800
+stick left 0 0
+stick left 1 0.3
+press RB 300
+press A 700
+wait 600
+stick left -0.5 -1
+press X 200
+wait 900
+stick left 0 1
+press A 900
+wait 800
+stick left 0 0
+stick left 1 0.3
+press RB 300
+press A 700
+wait 600
+stick left -0.5 -1
+press X 200
+wait 900
+stick left 0 1
+press A 900
+wait 800
+stick left 0 0
+stick left 1 0.3
+press RB 300
+press A 700
+wait 600
+stick left -0.5 -1
+press X 200
+wait 900
+stick left 0 1
+press A 900
+wait 800
+stick left 0 0
+stick left 1 0.3
+press RB 300
+press A 700
+wait 600
+stick left -0.5 -1
+press X 200
+wait 900
+stick left 0 1
+press A 900
+wait 800
+stick left 0 0
+stick left 1 0.3
+press RB 300
+press A 700
+wait 600
+stick left -0.5 -1
+press X 200
+wait 900
+stick left 0 1
+press A 900
+wait 800
+stick left 0 0
+stick left 1 0.3
+press RB 300
+press A 700
+wait 600
+stick left -0.5 -1
+press X 200
+wait 900
+stick left 0 1
+press A 900
+wait 800
+stick left 0 0
+stick left 1 0.3
+press RB 300
+press A 700
+wait 600
+stick left -0.5 -1
+press X 200
+wait 900
+stick left 0 1
+press A 900
+wait 800
+stick left 0 0
+stick left 1 0.3
+press RB 300
+press A 700
+wait 600
+stick left -0.5 -1
+press X 200
+wait 900
+stick left 0 1
+press A 900
+wait 800
+stick left 0 0
+stick left 1 0.3
+press RB 300
+press A 700
+wait 600
+stick left -0.5 -1
+press X 200
+wait 900
+stick left 0 1
+press A 900
+wait 800
+stick left 0 0
+stick left 1 0.3
+press RB 300
+press A 700
+wait 600
+stick left -0.5 -1
+press X 200
+wait 900
+stick left 0 1
+press A 900
+wait 800
+stick left 0 0
+stick left 1 0.3
+press RB 300
+press A 700
+wait 600
+stick left -0.5 -1
+press X 200
+wait 900
+stick left 0 1
+press A 900
+wait 800
+stick left 0 0
+stick left 1 0.3
+press RB 300
+press A 700
+wait 600
+stick left -0.5 -1
+press X 200
+wait 900
+stick left 0 1
+press A 900
+wait 800
+stick left 0 0
+stick left 1 0.3
+press RB 300
+press A 700
+wait 600
+stick left -0.5 -1
+press X 200
+wait 900
+stick left 0 1
+press A 900
+wait 800
+stick left 0 0
+stick left 1 0.3
+press RB 300
+press A 700
+wait 600
+stick left -0.5 -1
+press X 200
+wait 900
+stick left 0 1
+press A 900
+wait 800
+stick left 0 0
+stick left 1 0.3
+press RB 300
+press A 700
+wait 600
+stick left -0.5 -1
+press X 200
+wait 900
+stick left 0 1
+press A 900
+wait 800
+stick left 0 0
+stick left 1 0.3
+press RB 300
+press A 700
+wait 600
+stick left -0.5 -1
+press X 200
+wait 900
+stick left 0 1
+press A 900
+wait 800
+stick left 0 0
+stick left 1 0.3
+press RB 300
+press A 700
+wait 600
+stick left -0.5 -1
+press X 200
+wait 900
+stick left 0 1
+press A 900
+wait 800
+stick left 0 0
+stick left 1 0.3
+press RB 300
+press A 700
+wait 600
+stick left -0.5 -1
+press X 200
+wait 900
+stick left 0 1
+press A 900
+wait 800
+stick left 0 0
+stick left 1 0.3
+press RB 300
+press A 700
+wait 600
+stick left -0.5 -1
+press X 200
+wait 900
+stick left 0 1
+press A 900
+wait 800
+stick left 0 0
+stick left 1 0.3
+press RB 300
+press A 700
+wait 600
+stick left -0.5 -1
+press X 200
+wait 900
+stick left 0 1
+press A 900
+wait 800
+stick left 0 0
+stick left 1 0.3
+press RB 300
+press A 700
+wait 600
+stick left -0.5 -1
+press X 200
+wait 900
+stick left 0 1
+press A 900
+wait 800
+stick left 0 0
+stick left 1 0.3
+press RB 300
+press A 700
+wait 600
+stick left -0.5 -1
+press X 200
+wait 900
+stick left 0 1
+press A 900
+wait 800
+stick left 0 0
+stick left 1 0.3
+press RB 300
+press A 700
+wait 600
+stick left -0.5 -1
+press X 200
+wait 900
+stick left 0 1
+press A 900
+wait 800
+stick left 0 0
+stick left 1 0.3
+press RB 300
+press A 700
+wait 600
+stick left -0.5 -1
+press X 200
+wait 900
+stick left 0 1
+press A 900
+wait 800
+stick left 0 0
+stick left 1 0.3
+press RB 300
+press A 700
+wait 600
+stick left -0.5 -1
+press X 200
+wait 900
+stick left 0 1
+press A 900
+wait 800
+stick left 0 0
+stick left 1 0.3
+press RB 300
+press A 700
+wait 600
+stick left -0.5 -1
+press X 200
+wait 900
+stick left 0 1
+press A 900
+wait 800
+stick left 0 0
+stick left 1 0.3
+press RB 300
+press A 700
+wait 600
+stick left -0.5 -1
+press X 200
+wait 900
+stick left 0 1
+press A 900
+wait 800
+stick left 0 0
+stick left 1 0.3
+press RB 300
+press A 700
+wait 600
+stick left -0.5 -1
+press X 200
+wait 900
+stick left 0 1
+press A 900
+wait 800
+stick left 0 0
+log online_arena_play: done

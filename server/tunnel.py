@@ -24,6 +24,10 @@ Fields in [] are optional (v2, see PROTOCOL_V2.md); missing ones read as 0.
   kData       c->s  u32 dest address, u16 dest port, u16 source port, payload
               s->c  u32 source address, u16 source port, u16 dest port, payload
   kRelay      both  one lockstep relay packet
+  kHash       c->s  u32 virtual address, u32 match, u32 frame, u64 hash: a
+                    desync hash (NBA Jam; the lobby compares them)
+  kDesync     s->c  u32 match, u32 frame: the hashes of the sender's match
+                    differed at that frame
 The roster is the game's roster pack id (0 = stock) and version its protocol
 version (0 = v1); quick match only pairs equal (roster, version). The token
 is the server's random secret for a virtual address (0 for v1 clients): a
@@ -46,6 +50,7 @@ log = logging.getLogger("tunnel")
 PROTOCOL_VERSION = 2
 TUNNEL_MAGIC = 0x3154484E  # "NHT1"
 K_HELLO, K_WELCOME, K_KEEPALIVE, K_DATA, K_RELAY, K_KEEPALIVE_ACK = 1, 2, 3, 4, 5, 6
+K_HASH, K_DESYNC = 7, 8
 HEADER = struct.Struct("<IB3x")
 VIP_NET = (10 << 24) | (66 << 16)
 PEER_TIMEOUT = 120.0
@@ -571,6 +576,14 @@ class Tunnel(asyncio.DatagramProtocol):
             self.forwarded += 1
         elif kind == K_RELAY:
             self.relay_received(peer.vip, body)
+        elif kind == K_HASH and len(body) >= 20 and hasattr(self.lobby, "lockstep_hash"):
+            _vip, match, frame, low, high = u32s(body, 5)
+            for vip, their_match, at in self.lobby.lockstep_hash(peer.vip, match, frame,
+                                                                 low | high << 32):
+                dest = self.by_vip.get(vip)
+                if dest:
+                    self.transport.sendto(HEADER.pack(TUNNEL_MAGIC, K_DESYNC)
+                                          + struct.pack("<II", their_match, at), dest.addr)
 
     def send_relay(self, vip, packet):
         peer = self.by_vip.get(vip)
