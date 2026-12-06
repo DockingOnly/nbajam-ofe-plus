@@ -1064,7 +1064,9 @@ namespace {
 // with the same arguments and result.
 void LogSocketCall(const char* name, std::atomic<uint64_t>& last, const uint32_t args[3],
                    uint32_t result, uint32_t last_error) {
-  if (!Online()) {
+  // A select that finds nothing ready is polling (hundreds a second while a connect is
+  // pending) and would rotate the log away.
+  if (!Online() || (result == 0 && std::string_view(name) == "select")) {
     return;
   }
   const uint64_t key = (uint64_t(args[0] ^ args[1] * 31 ^ args[2] * 131) << 32) | result;
@@ -1297,15 +1299,27 @@ bool NativeHandle(uint32_t socket, NativeSocket& out) {
 // game file, or 0x8007065B from an unimplemented XSession call when a player
 // leaves) and DirtySDK drops the lobby connection. A non-Winsock code is
 // replaced by the socket's real pending error, or WSAEWOULDBLOCK if none.
+// WSAENOTCONN is stale too when the socket is connected: a failed connect elsewhere on
+// the thread (online, the game's HTTP request to port 8008) leaves it behind, and Blaze's
+// next empty recv then reports it and drops the login (SDK_ERR_SERVER_DISCONNECT).
 uint32_t ResolveStaleSocketError(uint32_t socket, uint32_t error) {
   constexpr uint32_t kSdkWouldBlock = 31;
+  constexpr uint32_t kWsaENotConn = 10057;
   const bool winsock = error >= 10000 && error < 12000;
-  if (winsock || error == kSdkWouldBlock || error == 996 || error == 997) {
+  if ((winsock && error != kWsaENotConn) || error == kSdkWouldBlock || error == 996 ||
+      error == 997) {
     return error;
   }
   NativeSocket native;
   if (!NativeHandle(socket, native)) {
     return error;
+  }
+  if (error == kWsaENotConn) {
+    sockaddr_storage peer{};
+    NativeSockLen peer_len = sizeof(peer);
+    if (::getpeername(native, reinterpret_cast<sockaddr*>(&peer), &peer_len) != 0) {
+      return error;  // really not connected
+    }
   }
   int pending = 0;
   NativeSockLen len = sizeof(pending);

@@ -20,6 +20,12 @@ TYPE_NAMES = {INT: "int", STRING: "string", BLOB: "blob", STRUCT: "struct", LIST
               OBJECT_ID: "object id", FLOAT: "float"}
 UNION_UNSET = 0x7F
 
+# Lists of unions. On the wire their element type is STRUCT and each element is the union's
+# member byte, then the member struct's fields and its 0 end byte; nothing marks the element as
+# a union, so the reader knows these lists by tag. Their elements are (member, fields) tuples
+# ((UNION_UNSET, None) when unset), which the encoder writes back the same way.
+UNION_LISTS = {"HNET"}  # GameManager: list<NetworkAddress> (host and player addresses)
+
 
 @dataclass
 class Field:
@@ -81,7 +87,7 @@ class Reader:
             shift += 7
         return -value if negative else value
 
-    def value(self, kind: int) -> tuple[Any, Any]:
+    def value(self, kind: int, tag: str = "") -> tuple[Any, Any]:
         if kind == INT:
             return self.varint(), None
         if kind == STRING:
@@ -94,6 +100,8 @@ class Reader:
         if kind == LIST:
             element = self.byte()
             count = self.varint()
+            if element == STRUCT and tag in UNION_LISTS:
+                return [self.union_element() for _ in range(count)], element
             return [self.value(element)[0] for _ in range(count)], element
         if kind == MAP:
             key_type, value_type = self.byte(), self.byte()
@@ -120,10 +128,14 @@ class Reader:
             return struct.unpack(">f", self.take(4))[0], None
         raise ValueError(f"unknown TDF type {kind} at {self.at - 1}")
 
+    def union_element(self) -> tuple[int, list[Field] | None]:
+        member = self.byte()
+        return (member, None) if member == UNION_UNSET else (member, self.fields())
+
     def field(self) -> Field:
         tag = decode_tag(self.take(3))
         kind = self.byte()
-        value, extra = self.value(kind)
+        value, extra = self.value(kind, tag)
         return Field(tag, kind, value, extra)
 
     def fields(self, top: bool = False) -> list[Field]:
@@ -152,7 +164,11 @@ def decode_packet(data: bytes) -> tuple[Packet | None, bytes]:
     if len(data) < HEADER + length:
         return None, data
     packet = Packet(be(2), be(4), be(6), be(8), be(10), data[HEADER:HEADER + length])
-    packet.fields = decode(packet.body)
+    try:
+        packet.fields = decode(packet.body)
+    except ValueError as error:
+        raise ValueError(f"{error} in component {packet.component:#x} command "
+                         f"{packet.command:#x}; body {packet.body.hex()}") from error
     return packet, data[HEADER + length:]
 
 
@@ -173,7 +189,12 @@ def dump(fields: list[Field], indent: int = 0) -> str:
         elif f.type == LIST and f.extra == STRUCT:
             lines.append(f"{pad}{f.tag} list of {len(f.value)} structs")
             for i, item in enumerate(f.value):
-                lines.append(f"{pad}  [{i}]")
+                if isinstance(item, tuple):  # a union element
+                    member, item = item
+                    lines.append(f"{pad}  [{i}] union member {member}")
+                    item = item or []
+                else:
+                    lines.append(f"{pad}  [{i}]")
                 lines.append(dump(item, indent + 2))
         elif f.type == BLOB:
             lines.append(f"{pad}{f.tag} blob {f.value.hex()}")
@@ -206,6 +227,9 @@ def _encode_value(kind: int, value: Any, extra: Any = None) -> bytes:
     if kind == BLOB:
         return encode_varint(len(value)) + bytes(value)
     if kind == STRUCT:
+        if isinstance(value, tuple):  # a union element of a list (see UNION_LISTS)
+            member, fields = value
+            return bytes([member]) + (b"" if fields is None else encode(fields) + b"\0")
         return encode(value) + b"\0"
     if kind == LIST:
         return bytes([extra]) + encode_varint(len(value)) + b"".join(

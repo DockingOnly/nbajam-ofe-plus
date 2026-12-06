@@ -267,3 +267,12 @@ std::string NbajamGuestBacktrace(const PPCContext& ctx, const uint8_t* base) {
 extern "C" REX_FUNC(sub_829B90A0) {
   LogGuestMessage("game", ctx, base);
 }
+
+// OSDK's logger: Log(this, level, format, ...), forwarding a va_list to a sink that the
+// release build leaves silent. Covers the online login's state machine, Blaze state changes,
+// operations and errors.
+extern "C" REX_FUNC(__imp__sub_825BB550);
+extern "C" REX_FUNC(sub_825BB550) {
+  LogGuestMessage("osdk", ctx, base);
+  __imp__sub_825BB550(ctx, base);
+}

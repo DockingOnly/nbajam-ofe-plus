@@ -49,3 +49,6 @@ __pycache__/
 # Locally built tools
 /tools/xex_dump/*.exe
 /tools/xex_dump/*.dll
+
+# Online server data (players, settings)
+server/data/

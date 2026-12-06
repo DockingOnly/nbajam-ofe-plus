@@ -1,8 +1,8 @@
 """NBA Jam OFE+ online server (POST_LAUNCH_ROADMAP.md, section 7). Work in progress.
 
-Phase 1 so far: EA's redirector, which tells the game which Blaze server to use (this one),
-and a Blaze listener that decodes and logs every request. Nothing is answered on the Blaze
-port yet; the log shows what the game asks for, in order.
+Phase 1: EA's redirector, which tells the game which Blaze server to use (this one), and the
+Blaze login. Every request is decoded and logged; ones without a handler get an empty reply
+and a "no handler" line, so the log shows what the game asks for next.
 
     python server/nbajam_server.py [--host ADDRESS] [--blaze-port 10041]
 
@@ -10,6 +10,9 @@ Run the game with  --online=true --online_tunnel=false --online_server=<this PC'
 The game reaches the redirector as an Xbox LIVE title server: our XNet layer
 (src/nbajam_net.cpp) answers the title server lookup with --online_server, and the game
 connects to its port 42124 in plain TCP (no SSL; on the Xbox, LIVE secured the link).
+
+Reply layouts come from the game itself: `python tools/blaze_tags.py <ClassName>` lists the
+members a Blaze class decodes, in wire order.
 """
 
 from __future__ import annotations
@@ -18,27 +21,118 @@ import argparse
 import asyncio
 import ipaddress
 import logging
+import secrets
 import socket
+import time
+from dataclasses import dataclass
+from pathlib import Path
 
 from blaze import tdf
-from blaze.tdf import i, s, struct, union
+from storage import Storage
+from blaze.tdf import INT, STRING, STRUCT, Field, blob, i, lst, mp, s, struct, union
 
 REDIRECTOR_PORT = 42124
 BLAZE_PORT = 10041
 
-COMPONENT_REDIRECTOR = 0x5
-CMD_GET_SERVER_INSTANCE = 0x1
-REPLY = 0x1000
+REPLY, NOTIFY, ERROR_REPLY = 0x1000, 0x2000, 0x3000
 
-COMPONENTS = {0x1: "authentication", 0x4: "game manager", 0x5: "redirector", 0x7: "stats",
-              0x9: "util", 0xF: "messaging", 0x19: "association lists", 0x1C: "game reporting",
-              0x7802: "user sessions"}
+AUTHENTICATION, GAME_MANAGER, REDIRECTOR, PLAYGROUPS, STATS, UTIL = 0x1, 0x4, 0x5, 0x6, 0x7, 0x9
+CENSUS_DATA = 0xA
+MESSAGING, ASSOCIATION_LISTS, GAME_REPORTING, USER_SESSIONS = 0xF, 0x19, 0x1C, 0x7802
+
+COMPONENTS = {AUTHENTICATION: "authentication", GAME_MANAGER: "game manager",
+              REDIRECTOR: "redirector", PLAYGROUPS: "playgroups", STATS: "stats", UTIL: "util",
+              CENSUS_DATA: "census data", MESSAGING: "messaging",
+              0x15: "rooms", ASSOCIATION_LISTS: "association lists", 0x8C9: "OSDK settings",
+              GAME_REPORTING: "game reporting", USER_SESSIONS: "user sessions"}
+
+COMMANDS = {
+    (REDIRECTOR, 0x1): "getServerInstance",
+    (UTIL, 0x1): "fetchClientConfig", (UTIL, 0x2): "ping", (UTIL, 0x3): "setClientData",
+    (UTIL, 0x4): "localizeStrings", (UTIL, 0x5): "getTelemetryServer",
+    (UTIL, 0x6): "getTickerServer", (UTIL, 0x7): "preAuth", (UTIL, 0x8): "postAuth",
+    (UTIL, 0xA): "userSettingsLoad", (UTIL, 0xB): "userSettingsSave",
+    (UTIL, 0xC): "userSettingsLoadAll", (UTIL, 0xE): "deleteUserSettings",
+    (UTIL, 0x14): "filterForProfanity", (UTIL, 0x15): "fetchQosConfig",
+    (UTIL, 0x16): "setClientMetrics", (UTIL, 0x17): "setConnectionState",
+    (UTIL, 0x18): "getPssConfig", (UTIL, 0x19): "getUserOptions", (UTIL, 0x1A): "setUserOptions",
+    (AUTHENTICATION, 0x28): "login", (AUTHENTICATION, 0x32): "silentLogin",
+    (AUTHENTICATION, 0x3C): "expressLogin", (AUTHENTICATION, 0x46): "logout",
+    (AUTHENTICATION, 0x6E): "loginPersona", (AUTHENTICATION, 0x96): "xboxCreateAccount",
+    (AUTHENTICATION, 0xA0): "xboxAssociateAccount", (AUTHENTICATION, 0xAA): "xboxLogin",
+    (AUTHENTICATION, 0x1D): "listUserEntitlements2",
+    (PLAYGROUPS, 0x1): "createPlaygroup", (PLAYGROUPS, 0x2): "destroyPlaygroup",
+    (PLAYGROUPS, 0x3): "joinPlaygroup", (PLAYGROUPS, 0x4): "leavePlaygroup",
+    (PLAYGROUPS, 0x5): "setPlaygroupAttributes", (PLAYGROUPS, 0x6): "setMemberAttributes",
+    (PLAYGROUPS, 0x7): "kickPlaygroupMember", (PLAYGROUPS, 0x8): "setPlaygroupJoinControls",
+    (PLAYGROUPS, 0x9): "finalizePlaygroupCreation", (PLAYGROUPS, 0xA): "lookupPlaygroupInfo",
+    (PLAYGROUPS, 0xB): "resetPlaygroupSession",
+    (PLAYGROUPS, 0x33): "NotifyJoinPlaygroup",
+    (STATS, 0x11): "getLeaderboardTreeAsync", (STATS, 0x33): "GetLeaderboardTreeNotification",
+    (CENSUS_DATA, 0x1): "subscribeToCensusData", (CENSUS_DATA, 0x2): "unsubscribeFromCensusData",
+    (CENSUS_DATA, 0x3): "getRegionCounts",
+}
+
+# Config sections the game fetches after preAuth (Util fetchClientConfig, CFID). OSDK merges
+# them into one dictionary collection.
+CLIENT_CONFIG: dict[str, dict[str, str]] = {
+    # Roster updates. The game compares ROSTER_VER with its own roster version as a string
+    # and offers a download (from ROSTER_URL) on any mismatch. 4294967295 is the version of
+    # the roster on the disc, which is the one everyone plays with here.
+    "OSDK_CORE": {"ROSTER_URL": "ROSTER_URL", "ROSTER_VER": "ROSTER_VER"},
+    "OSDK_ROSTER": {"ROSTER_VER": "4294967295"},
+    # The same for the game's custom data file (slot 1), compared by CRC.
+    "OSDK_CUSTOM_DATA": {"OSDK_CUSTOMDATAFILE_CRC_1": "4294967295"},
+}
+
+# OSDK's settings component: integer settings the game reads by name. The Arena ones crash
+# the game when missing (a null setting on reaching Online Arena). EA's values aren't in the
+# game; these are ours. Medal thresholds are points within the Arena week.
+OSDK_SETTINGS = 0x8C9
+INTEGER_SETTINGS: dict[str, int] = {
+    "weeklyDay": 1,       # the Arena week ends on this day (0 = Sunday) ...
+    "weeklyHour": 0,      # ... at this hour, UTC
+    "O_BRONZE_THRES": 1,
+    "O_SILVER_THRES": 3,
+    "O_GOLD_THRES": 6,
+    "O_PLATINUM_THRES": 10,
+    "O_DIAMOND_THRES": 15,
+    "O_BRONZE_RWD": 0,
+    "O_SILVER_RWD": 0,
+    "O_GOLD_RWD": 0,
+    "O_PLATINUM_RWD": 0,
+    "O_DIAMOND_RWD": 0,
+}
+
+# Blaze's own name for the game; the redirector request carries it as NAME.
+SERVICE_NAME = "nbajam-2012-xbl2"
 
 log = logging.getLogger("server")
 
 
 def component_name(component: int) -> str:
     return COMPONENTS.get(component, f"component {component:#x}")
+
+
+def describe(packet: tdf.Packet) -> str:
+    command = COMMANDS.get((packet.component, packet.command), f"command {packet.command:#x}")
+    return (f"{component_name(packet.component)} {command} "
+            f"(type {packet.type:#x}, id {packet.id})")
+
+
+def field(fields: list[Field], tag: str, default=None):
+    for f in fields:
+        if f.tag == tag:
+            return f.value
+    return default
+
+
+def info_field(fields: list[Field], tag: str, new_tag: str) -> Field:
+    """A copy of one field under another tag (e.g. the host's network address)."""
+    for f in fields:
+        if f.tag == tag:
+            return Field(new_tag, f.type, f.value, f.extra)
+    return union(new_tag, tdf.UNION_UNSET, None)
 
 
 def server_instance_info(host: str, ip: int, port: int) -> bytes:
@@ -64,16 +158,282 @@ async def read_packets(reader: asyncio.StreamReader):
             yield packet
 
 
-def describe(packet: tdf.Packet) -> str:
-    return (f"{component_name(packet.component)} command {packet.command:#x} "
-            f"type {packet.type:#x} id {packet.id}")
+@dataclass
+class User:
+    """A signed-in player. The id is Blaze's (BlazeId, also the persona and account id)."""
+    id: int
+    xuid: int
+    gamertag: str
+    session_key: str = ""
+
+
+# UserSessions notifications.
+USER_EXTENDED_DATA_UPDATE, USER_ADDED, USER_REMOVED, USER_UPDATED = 0x1, 0x2, 0x3, 0x5
+# Playgroups and Stats notifications.
+NOTIFY_JOIN_PLAYGROUP, GET_LEADERBOARD_TREE_NOTIFICATION = 0x33, 0x33
+# PersonaDetails::XTYP (ExternalRefType) and its status (PersonaStatus ACTIVE).
+EXTERNAL_REF_XBOX, PERSONA_ACTIVE = 1, 1
+
+
+class BlazeConnection:
+    """One game connected to the Blaze port, from preAuth to logout."""
+
+    def __init__(self, server: Server, writer: asyncio.StreamWriter, peer: str):
+        self.server, self.writer, self.peer = server, writer, peer
+        self.user: User | None = None
+        # Notifications a handler wants sent after its reply.
+        self.after_reply: list[tuple[int, int, list[Field]]] = []
+        self.handlers = {
+            (UTIL, 0x7): self.pre_auth,
+            (UTIL, 0x1): self.fetch_client_config,
+            (UTIL, 0x2): self.ping,
+            (UTIL, 0x8): self.post_auth,
+            (UTIL, 0xA): self.user_settings_load,
+            (UTIL, 0xB): self.user_settings_save,
+            (UTIL, 0xC): self.user_settings_load_all,
+            (AUTHENTICATION, 0xAA): self.xbox_login,
+            (OSDK_SETTINGS, 0x1): self.fetch_settings,
+            (OSDK_SETTINGS, 0x2): self.fetch_settings_groups,
+            (PLAYGROUPS, 0x1): self.create_playgroup,
+            (STATS, 0x11): self.get_leaderboard_tree,
+            (CENSUS_DATA, 0x3): self.get_region_counts,
+        }
+
+    def notify(self, component: int, command: int, fields: list[Field]) -> None:
+        self.after_reply.append((component, command, fields))
+
+    def send(self, component: int, command: int, fields: list[Field], *, type: int = REPLY,
+             id: int = 0, error: int = 0) -> None:
+        body = tdf.encode(fields)
+        self.writer.write(tdf.encode_packet(component, command, body, error=error, type=type,
+                                            id=id))
+        what = COMMANDS.get((component, command), f"command {command:#x}")
+        kind = {REPLY: "reply", NOTIFY: "notification", ERROR_REPLY: "error"}.get(type, hex(type))
+        log.info("blaze -> %s %s %s%s", component_name(component), what, kind,
+                 f" {error:#x}" if error else "")
+        if fields:
+            log.debug("%s", tdf.dump(fields))
+
+    async def handle(self, packet: tdf.Packet) -> None:
+        log.info("blaze <- %s\n%s", describe(packet), tdf.dump(packet.fields))
+        handler = self.handlers.get((packet.component, packet.command))
+        if handler is None:
+            log.warning("blaze: no handler for %s; sending an empty reply", describe(packet))
+            self.send(packet.component, packet.command, [], id=packet.id)
+        else:
+            self.send(packet.component, packet.command, handler(packet.fields), id=packet.id)
+        for component, command, fields in self.after_reply:
+            self.send(component, command, fields, type=NOTIFY)
+        self.after_reply.clear()
+        await self.writer.drain()
+
+    # --- authentication -----------------------------------------------------------------
+
+    def xbox_login(self, request: list[Field]) -> list[Field]:
+        """Authentication::ConsoleLoginResponse. The gamertag and XUID are taken on trust:
+        there are no Xbox LIVE tickets to check (see the roadmap's open risks)."""
+        user = self.server.sign_in(field(request, "XUID", 0), field(request, "GTAG", "Player"))
+        self.user = user
+        log.info("blaze: %s signed in as %s (Blaze id %d)", self.peer, user.gamertag, user.id)
+        now = int(time.time())
+        self.notify(USER_SESSIONS, USER_ADDED, [
+            struct("DATA", self.extended_data()), struct("USER", self.user_identification())])
+        self.notify(USER_SESSIONS, USER_UPDATED, [i("FLGS", 3), i("ID", user.id)])
+        self.notify(USER_SESSIONS, USER_EXTENDED_DATA_UPDATE, [
+            struct("DATA", self.extended_data()), i("USID", user.id)])
+        return [
+            i("AGUP", 0),
+            i("NTOS", 0),
+            s("PRIV", ""),
+            struct("SESS", [
+                i("BUID", user.id),
+                i("FRST", 0),
+                s("KEY", user.session_key),
+                i("LLOG", now),
+                s("MAIL", ""),
+                struct("PDTL", [
+                    s("DSNM", user.gamertag),
+                    i("LAST", now),
+                    i("PID", user.id),
+                    i("STAS", PERSONA_ACTIVE),
+                    i("XREF", user.xuid),
+                    i("XTYP", EXTERNAL_REF_XBOX),
+                ]),
+                i("UID", user.id),
+            ]),
+            i("SPAM", 0),
+            s("THST", ""),
+            s("TURI", ""),
+        ]
+
+    def user_identification(self) -> list[Field]:
+        user = self.user
+        return [i("AID", user.id), i("ALOC", 0x656E5553), blob("EXBB", b""),
+                i("EXID", user.xuid), i("ID", user.id), s("NAME", user.gamertag)]
+
+    def extended_data(self) -> list[Field]:
+        """UserSessionExtendedData; the network address comes later (updateNetworkInfo)."""
+        return [
+            union("ADDR", tdf.UNION_UNSET, None),
+            s("BPS", "nbajam-ofe"),
+            mp("CMAP", INT, INT, []),
+            s("CTY", ""),
+            Field("CVAR", tdf.INT_LIST, []),  # a VarIntList
+            mp("DMAP", INT, INT, []),
+            i("HWFG", 0),
+            lst("PSLM", INT, [10]),
+            struct("QDAT", [i("DBPS", 0), i("NATT", 0), i("UBPS", 0)]),
+            i("UATT", 0),
+            lst("ULST", tdf.OBJECT_ID, []),
+        ]
+
+    # --- util ---------------------------------------------------------------------------
+
+    def pre_auth(self, request: list[Field]) -> list[Field]:
+        """Util::PreAuthResponse: which components exist, client config and QoS sites."""
+        host = self.server.host
+        qos_site = [s("PSA", host), i("PSP", self.server.qos_port), s("SNA", "nbajam-ofe")]
+        sites = [("nbajam-ofe", qos_site)] if self.server.qos_sites else []
+        bandwidth = qos_site if self.server.qos_sites else [s("PSA", ""), i("PSP", 0), s("SNA", "")]
+        return [
+            s("ASRC", "303107"),
+            lst("CIDS", INT, sorted(COMPONENTS)),
+            struct("CONF", [mp("CONF", STRING, STRING, sorted(self.server.client_config.items()))]),
+            s("INST", SERVICE_NAME),
+            s("NASP", "cem_ea_id"),
+            s("PILD", ""),
+            s("PLAT", "xbl2"),
+            struct("QOSS", [
+                struct("BWPS", bandwidth),
+                i("LNP", 10),
+                mp("LTPS", STRING, STRUCT, sites),
+                i("SVID", 0x45410805),
+            ]),
+            s("RSRC", "303107"),
+            s("SVER", "Blaze 3.9.4.1 (NBA Jam OFE+)"),
+        ]
+
+    def fetch_client_config(self, request: list[Field]) -> list[Field]:
+        """Util::FetchConfigResponse: the config section named in CFID (OSDK_CORE, ...)."""
+        section = field(request, "CFID", "")
+        values = CLIENT_CONFIG.get(section, {})
+        log.info("blaze: client config %r: %d values", section, len(values))
+        return [mp("CONF", STRING, STRING, sorted(values.items()))]
+
+    def ping(self, request: list[Field]) -> list[Field]:
+        return [i("STIM", int(time.time()))]
+
+    # --- OSDK settings ------------------------------------------------------------------
+
+    def fetch_settings(self, request: list[Field]) -> list[Field]:
+        """OSDKSettings::FetchSettingsResponse: integer (LSIN) and string (LSST) settings."""
+        integers = [[s("HLAB", ""), s("ID", name), s("LABL", ""), i("LOCF", 0),
+                     mp("MPVL", INT, STRING, []), i("TOGG", 0), i("DEF", value)]
+                    for name, value in INTEGER_SETTINGS.items()]
+        # Members in tag order, as the game's decoder reads them.
+        integers = [sorted(fields, key=lambda f: f.tag) for fields in integers]
+        return [lst("LSIN", STRUCT, integers), lst("LSST", STRUCT, [])]
+
+    def fetch_settings_groups(self, request: list[Field]) -> list[Field]:
+        """OSDKSettings::FetchSettingsGroupsResponse: no server-defined groups."""
+        return [lst("LGRP", STRUCT, [])]
+
+    def user_settings_load(self, request: list[Field]) -> list[Field]:
+        """Util::UserSettingsResponse for one key of the signed-in player's settings."""
+        key = field(request, "KEY", "")
+        data = self.server.storage.user_settings(self.user.id).get(key, "") if self.user else ""
+        log.info("blaze: user setting %r = %r", key, data)
+        return [s("DATA", data), s("KEY", key)]
+
+    def user_settings_save(self, request: list[Field]) -> list[Field]:
+        if self.user:
+            key, data = field(request, "KEY", ""), field(request, "DATA", "")
+            self.server.storage.save_user_setting(self.user.id, key, data)
+            log.info("blaze: saved user setting %r = %r", key, data)
+        return []
+
+    def user_settings_load_all(self, request: list[Field]) -> list[Field]:
+        """Util::UserSettingsLoadAllResponse: every setting, key to data."""
+        settings = self.server.storage.user_settings(self.user.id) if self.user else {}
+        return [mp("SMAP", STRING, STRING, sorted(settings.items()))]
+
+    # --- playgroups, leaderboards, census -------------------------------------------------
+
+    def create_playgroup(self, request: list[Field]) -> list[Field]:
+        """Playgroups::JoinPlaygroupResponse, then NotifyJoinPlaygroup. On entering Online
+        Arena the game makes a playgroup (a party) of its signed-in players; the server keeps
+        the game's own settings and adds the id and the owner."""
+        info = {f.tag: f for f in field(request, "PGRP", [])}
+        info["PGID"] = i("PGID", self.server.new_playgroup_id())
+        info["OWNR"] = i("OWNR", self.user.id if self.user else 0)
+        info = sorted(info.values(), key=lambda f: f.tag)
+        log.info("blaze: playgroup %d (%r) created", field(info, "PGID"), field(info, "NAME"))
+        member = [
+            mp("ATTR", STRING, STRING, []),
+            i("JTIM", int(time.time())),
+            i("PERM", 0xFFFF),  # PlaygroupMemberPermissions: the owner may do everything
+            info_field(info, "HNET", "PNET"),
+            i("SID", 0),
+            struct("USER", self.user_identification()),
+        ]
+        self.notify(PLAYGROUPS, NOTIFY_JOIN_PLAYGROUP, [
+            struct("INFO", info), lst("MLST", STRUCT, [member]),
+            i("USER", self.user.id if self.user else 0)])
+        return [struct("INFO", info)]
+
+    def get_leaderboard_tree(self, request: list[Field]) -> list[Field]:
+        """Stats::getLeaderboardTreeAsync: the tree comes as notifications, one per node, the
+        last one flagged. No leaderboards yet (phase 4), so the tree is its root alone."""
+        name = field(request, "NAME", "")
+        self.notify(STATS, GET_LEADERBOARD_TREE_NOTIFICATION, [
+            i("CHDE", 0), i("CHDS", 0), i("LAST", 1), s("NAME", name), i("NDID", 1),
+            s("RTNM", name), s("SDES", "")])
+        return []
+
+    def get_region_counts(self, request: list[Field]) -> list[Field]:
+        """CensusData::RegionCounts (polled by the lobby): no per-region counts."""
+        return [mp("CNOU", INT, INT, [])]
+
+    def post_auth(self, request: list[Field]) -> list[Field]:
+        """Util::PostAuthResponse: no PSS, telemetry or ticker servers."""
+        return [
+            struct("PSS", [s("ADRS", ""), blob("CSIG", b""), lst("OIDS", STRING, []),
+                           s("PJID", ""), i("PORT", 0), i("RPRT", 0), i("TIID", 0)]),
+            struct("TELE", [s("ADRS", ""), i("ANON", 0), s("DISA", ""), s("FILT", ""),
+                            i("LOC", 0x656E5553), s("NOOK", ""), i("PORT", 0), i("SDLY", 0),
+                            s("SESS", ""), s("SKEY", ""), i("SPCT", 0)]),
+            struct("TICK", [s("ADRS", ""), i("PORT", 0), s("SKEY", "")]),
+            struct("UROP", [i("TMOP", 0)]),
+        ]
 
 
 class Server:
-    def __init__(self, host: str, blaze_port: int):
+    def __init__(self, host: str, blaze_port: int, qos_port: int, storage: Storage,
+                 qos_sites: bool = True):
         self.host = host
         self.ip = int(ipaddress.IPv4Address(socket.gethostbyname(host)))
         self.blaze_port = blaze_port
+        self.qos_port = qos_port
+        self.qos_sites = qos_sites
+        self.storage = storage
+        self.last_playgroup_id = 0
+        # Util config the game reads after preAuth (Blaze's names; times as Blaze writes them).
+        self.client_config = {
+            "associationListSkipInitialSet": "1",
+            "connIdleTimeout": "90s",
+            "defaultRequestTimeout": "60s",
+            "pingPeriod": "15s",
+            "voipHeadsetUpdateRate": "1000",
+            "xlspConnectionIdleTimeout": "300",
+        }
+
+    def new_playgroup_id(self) -> int:
+        self.last_playgroup_id += 1
+        return self.last_playgroup_id
+
+    def sign_in(self, xuid: int, gamertag: str) -> User:
+        return User(self.storage.sign_in(xuid, gamertag), xuid, gamertag,
+                    session_key=secrets.token_hex(16))
 
     async def redirector(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter):
         peer = "%s:%d" % writer.get_extra_info("peername")[:2]
@@ -81,8 +441,7 @@ class Server:
         try:
             async for packet in read_packets(reader):
                 log.info("redirector <- %s\n%s", describe(packet), tdf.dump(packet.fields))
-                if (packet.component, packet.command) == (COMPONENT_REDIRECTOR,
-                                                          CMD_GET_SERVER_INSTANCE):
+                if (packet.component, packet.command) == (REDIRECTOR, 0x1):
                     body = server_instance_info(self.host, self.ip, self.blaze_port)
                     writer.write(tdf.encode_packet(packet.component, packet.command, body,
                                                    type=REPLY, id=packet.id))
@@ -96,9 +455,10 @@ class Server:
     async def blaze(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter):
         peer = "%s:%d" % writer.get_extra_info("peername")[:2]
         log.info("blaze: %s connected", peer)
+        connection = BlazeConnection(self, writer, peer)
         try:
             async for packet in read_packets(reader):
-                log.info("blaze <- %s\n%s", describe(packet), tdf.dump(packet.fields))
+                await connection.handle(packet)
         except (ConnectionError, ValueError) as error:
             log.info("blaze: %s: %s", peer, error)
         log.info("blaze: %s closed", peer)
@@ -110,9 +470,18 @@ async def main() -> None:
     parser.add_argument("--host", default="127.0.0.1",
                         help="address the game should reach this server at")
     parser.add_argument("--blaze-port", type=int, default=BLAZE_PORT)
+    parser.add_argument("--qos-port", type=int, default=17502,
+                        help="port named in the QoS ping sites (no QoS server yet)")
+    parser.add_argument("--no-qos-sites", action="store_true",
+                        help="send no QoS ping sites in preAuth (experiment)")
+    parser.add_argument("--db", default=str(Path(__file__).parent / "data" / "nbajam.db"),
+                        help="SQLite file for players and their settings")
+    parser.add_argument("--verbose", action="store_true", help="also log every reply's fields")
     args = parser.parse_args()
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s", datefmt="%H:%M:%S")
-    server = Server(args.host, args.blaze_port)
+    logging.basicConfig(level=logging.DEBUG if args.verbose else logging.INFO,
+                        format="%(asctime)s %(message)s", datefmt="%H:%M:%S")
+    server = Server(args.host, args.blaze_port, args.qos_port, Storage(args.db),
+                    not args.no_qos_sites)
     redirector = await asyncio.start_server(server.redirector, "0.0.0.0", REDIRECTOR_PORT)
     blaze = await asyncio.start_server(server.blaze, "0.0.0.0", args.blaze_port)
     log.info("redirector on TCP %d, Blaze on TCP %d, telling the game %s", REDIRECTOR_PORT,

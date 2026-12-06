@@ -223,6 +223,41 @@ plus a Blaze logger), `server/probe.py`, `tests/input/to_online_arena.txt`, and 
 tags of any class can be read from the recompiled visitor functions (e.g. `ServerInstanceInfo`
 is ADDR, AMAP, MSGS, NMAP, SECU, XDNS in `sub_826E2B90`).
 
+**Phase 1 results (2026-12-05):** Online Arena's lobby opens on one PC: the player card, the
+Arena clock and medals, and the three Arena challenges all show. The game logs in with
+Authentication `xboxLogin` (0xAA); the server takes the XUID and gamertag on trust, since there
+are no Xbox LIVE tickets to check. Players and their Blaze user settings are kept in SQLite
+(`server/storage.py`, `server/data/`). What the login needed, beyond PocketRelay's sequence:
+- **`UserAdded` with exact types.** BlazeHub stays at AUTHENTICATE_TRANSITION until a
+  UserSessions `UserAdded` notification decodes. A wrong wire type makes the game drop a message
+  without a word: `CVAR` must be an int list (type 7), not an int.
+- **No QoS sites in preAuth.** With a site listed, DirtySDK pings it through an LSP title server
+  and the login fails after 30 s (`OSDK_A_R30`). With none, the step passes at once. Measuring
+  latency properly is still to do (phase 2 or 3).
+- **OSDK settings** (component 0x8C9): the Arena's `weeklyDay`/`weeklyHour` and medal thresholds
+  (`O_*_THRES`, `O_*_RWD`) are integer settings, and missing ones crash on reaching the lobby.
+  EA's real values are lost; the server's are placeholders.
+- **`FirstTimeFlag` = "0"** (a Blaze user setting) skips EA's Welcome Back and Information
+  Sharing screens.
+- **Roster and custom data checks:** OSDK compares `ROSTER_VER` (OSDK_ROSTER) and
+  `OSDK_CUSTOMDATAFILE_CRC_1` (OSDK_CUSTOM_DATA) with the game's own value as strings and offers a
+  download on a mismatch. The game's value is `4294967295` (the disc's roster, which everyone plays
+  with). The roster's key names themselves come from OSDK_CORE.
+- **The lobby:** Playgroups `createPlaygroup` (component 6) needs a `JoinPlaygroupResponse` and a
+  `NotifyJoinPlaygroup` (0x33); Stats `getLeaderboardTreeAsync` (0x11) answers with
+  `LeaderboardTreeNode` notifications (0x33), the last one flagged; CensusData `getRegionCounts` is
+  polled every ~20 s.
+- **Two fixes in the game's net layer:** a failed HTTP connect to port 8008 left a stale
+  `WSAENOTCONN` that came back from the Blaze socket's `recv` and dropped the connection;
+  `ResolveStaleSocketError` now clears it.
+
+The lobby then creates its own Arena game (GameManager `createGame`, 2 players, game mode 8),
+which waits on the game manager: that's where phase 2 starts. Still unanswered and harmless so
+far: the HTTP service on port 8008, Messaging `sendMessage` (playgroup control messages) and Stats
+leaderboard reads (commands 0xA, 0xC, 0xE). Tools: `tools/blaze_tags.py <class>` prints a TDF
+class's members and types from the recompiled visit functions; `--guest_log` logs OSDK's own
+messages as `[osdk]`; the server's TDF codec handles lists of unions (`HNET`).
+
 **After that:** Remix 2v2, 21, Domination, Elimination and Smash online (Online Arena modes, mostly
 mode lists once the flow works), Jam Party, four separate PCs, and direct PC-to-PC links with the
 tunnel as a fallback to cut latency.
@@ -236,8 +271,9 @@ forked. No rollback: saving the whole guest state every frame isn't practical, s
 lockstep stays (about 70–85 ms of input delay each from Indiana to the UK, against Parsec's
 ~120 ms for guests).
 
-**Open risks:** whether Blaze's login wants real Xbox LIVE tickets (PocketRelay got around the
-same for Mass Effect 3), and how much of the setup leans on Xbox LIVE party features (`XPARTY`).
+**Open risks:** the login takes the XUID and gamertag on trust (no Xbox LIVE tickets), so a
+public server needs its own way to stop one player from claiming another's identity and stats
+before phase 5; and how much of the setup leans on Xbox LIVE party features (`XPARTY`).
 
 **Tools:** [PocketRelay](https://github.com/PocketRelay/Server), a Mass Effect 3 server on
 BlazeSDK 3.x from the same year. It has a redirector, a TDF codec, SSLv3 for Blaze's old TLS and a
