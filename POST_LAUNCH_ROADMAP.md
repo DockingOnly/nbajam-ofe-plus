@@ -428,11 +428,14 @@ Still open: medal rewards (`O_*_RWD`, JAM points per medal, shown as NEXT REWARD
 made five in the week (a bronze medal; the bar then moved on to SILVER 5/10, NEXT REWARD 250)
 paid only the match rewards (won game 425, online completion bonus 125 to 150, plus the in-game
 bonuses; a lost game pays 75 plus the bonus). Where the game pays them is not found; perhaps
-when the Arena week ends. A lead: the game report's `currentArenaWins` comes back 0 from a
-player with wins that week, a count the server never fills. 'ReportStats', a stat group the game
-asks for when a match starts (`sub_82668560`, with "onl_2v2" and "quickmatch"), is answered with
-no columns and the game carries on. Friends lists for the FRIENDS challenge; Arena Vet untried.
-Test: `online_arena_full.txt` on both copies plays a match and returns to the lobby.
+when the Arena week ends. Leads: the Arena object (made by `sub_8265D0B8` in `sub_826660A8`,
+kept at +56 of its owner) gives a medal's reward through its method +20 (`sub_82659118`,
+reward = slot medal + 7) and the medal being earned through +28 (`sub_82659160`); and the
+game report's `currentArenaWins` comes back 0 from a player with wins that week, a count the
+server never fills. 'ReportStats', a stat group the game asks for when a match starts
+(`sub_82668560`, with "onl_2v2" and "quickmatch"), is answered with no columns and the game
+carries on. Friends lists for the FRIENDS challenge; Arena Vet untried. Test:
+`online_arena_full.txt` on both copies plays a match and returns to the lobby.
 
 **After that:** Remix 2v2, 21, Domination, Elimination and Smash online (Online Arena modes, mostly
 mode lists once the flow works), Jam Party, four separate PCs, and direct PC-to-PC links with the
