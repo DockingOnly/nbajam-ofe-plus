@@ -108,6 +108,13 @@ class NbajamApp : public rex::ReXApp {
     });
     nbajam::StartFrameClock();
     nbajam::StartOnline();  // with --online: the compat id for matchmaking
+    nbajam::SetDesyncShower([this](uint32_t seconds) {
+      app_context().CallInUIThreadDeferred([this, seconds] {
+        if (imgui_drawer()) {
+          nbajam::ShowDesyncNotice(imgui_drawer(), seconds);
+        }
+      });
+    });
     // The game's Achievements items open the achievements list and the controller closes it,
     // through its hotkey (bind_achievements, F7 by default), which toggles it.
     nbajam::SetAchievementsShower([this](bool show) {
@@ -196,5 +203,5 @@ class NbajamApp : public rex::ReXApp {
   // void OnLoadXexImage(std::string& xex_image) override {}
   // void OnPostLoadXexImage() override {}
   // void OnCreateDialogs(rex::ui::ImGuiDrawer* drawer) override {}
-  // void OnShutdown() override {}
+  void OnShutdown() override { nbajam::CloseDesyncNotice(); }
 };

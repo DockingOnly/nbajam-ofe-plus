@@ -54,7 +54,6 @@
 #endif
 
 #include <rex/cvar.h>
-#include <rex/filesystem.h>
 #include <rex/hash.h>
 #include <rex/kernel/xboxkrnl/threading.h>
 #include <rex/logging.h>
@@ -68,6 +67,7 @@
 
 #include "nbajam_lockstep.h"
 #include "nbajam_mods.h"
+#include "nbajam_source_id.h"
 #include "nbajam_runtime_export.h"
 
 REXCVAR_DEFINE_BOOL(online, false, "nbajam/Online",
@@ -330,10 +330,12 @@ std::vector<uint8_t> TunnelPacket(uint8_t kind, size_t reserve = 0) {
   return packet;
 }
 
-// The compat id: XXH3 of this executable, the SDK runtime it runs on and the running mod's
-// files (path, size and contents, in path order). Quick match only pairs copies with the same
-// one, since any other build or mod set would play a different game and desync in lockstep.
-// Never 0, NHL's id for its stock roster.
+// The compat id: XXH3 of the source id (a hash of the sources this build was made from,
+// src/source_id.cmake), the SDK runtime it runs on and the running mod's files (path and
+// contents, in path order). Quick match only pairs copies with the same one, since any other
+// build or mod set would play a different game and desync in lockstep. Not the executable
+// itself: two builds of the same sources differ (each holds its own source paths and link
+// time), and the launcher builds the game on each PC. Never 0, NHL's id for its stock roster.
 uint32_t ComputeCompatId() {
   namespace fs = std::filesystem;
   const auto start = std::chrono::steady_clock::now();
@@ -353,7 +355,8 @@ uint32_t ComputeCompatId() {
     }
     ++files;
   };
-  add(rex::filesystem::GetExecutablePath(), "exe");
+  const std::string source_id = NBAJAM_SOURCE_ID;
+  XXH3_64bits_update(&state, source_id.c_str(), source_id.size() + 1);
 #if defined(_WIN32)
   for (const wchar_t* module : {L"rexruntime.dll", L"rexruntimerd.dll", L"rexruntimed.dll"}) {
     if (HMODULE handle = GetModuleHandleW(module)) {
@@ -382,7 +385,8 @@ uint32_t ComputeCompatId() {
   }
   const uint64_t hash = XXH3_64bits_digest(&state);
   const uint32_t id = std::max<uint32_t>(uint32_t(hash ^ (hash >> 32)), 1);
-  REXLOG_INFO("[net] compat id {:08X} (mod {}): {} files, {} MB, {} ms", id, mod_name, files,
+  REXLOG_INFO("[net] compat id {:08X} (sources {}, mod {}): {} files, {} MB, {} ms", id,
+              source_id.substr(0, 12), mod_name, files,
               bytes >> 20,
               std::chrono::duration_cast<std::chrono::milliseconds>(
                   std::chrono::steady_clock::now() - start)

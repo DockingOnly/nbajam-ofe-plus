@@ -25,6 +25,7 @@ import argparse
 import asyncio
 import ipaddress
 import logging
+import random
 import secrets
 import socket
 import time
@@ -35,7 +36,7 @@ from blaze import tdf
 import game_manager
 from game_manager import GameManager
 from storage import Storage
-from tunnel import Tunnel
+from tunnel import HEADER, K_DATA, Tunnel
 from blaze.tdf import INT, STRING, STRUCT, Field, blob, i, lst, mp, s, struct, union
 
 REDIRECTOR_PORT = 42124
@@ -554,6 +555,12 @@ class Server:
                                                    type=REPLY, id=packet.id))
                     await writer.drain()
                     log.info("redirector -> Blaze server %s:%d", self.host, self.blaze_port)
+                    remote = writer.get_extra_info("peername")[0]
+                    if (ipaddress.IPv4Address(self.ip).is_loopback
+                            and not ipaddress.ip_address(remote).is_loopback):
+                        log.warning("redirector: %s is on another PC but was told to reach "
+                                    "Blaze at %s, its own loopback; start the server with "
+                                    "--host <this PC's address>", remote, self.host)
         except ConnectionError:
             pass
         log.info("redirector: %s closed", peer)
@@ -573,6 +580,37 @@ class Server:
         writer.close()
 
 
+def impaired(base: type[Tunnel]) -> type[Tunnel]:
+    """The tunnel with internet-like conditions between players (--sim-latency, --sim-jitter,
+    --sim-loss), for trying lockstep play on one PC: each datagram from one player to another
+    is held for the latency plus a random part of the jitter, or dropped. Datagrams from one
+    player keep their order, as they mostly do on the internet."""
+
+    class ImpairedTunnel(base):  # type: ignore[valid-type, misc]
+        def __init__(self, lobby: TunnelLobby, latency_ms: float, jitter_ms: float,
+                     loss_percent: float) -> None:
+            super().__init__(lobby)
+            self.latency = latency_ms / 1000
+            self.jitter = jitter_ms / 1000
+            self.loss = loss_percent / 100
+            self.due: dict[tuple, float] = {}  # sender -> when its last datagram goes on
+            self.random = random.Random()
+
+        def datagram_received(self, data, addr):
+            if len(data) < HEADER.size or HEADER.unpack_from(data)[1] != K_DATA:
+                return super().datagram_received(data, addr)
+            if self.random.random() < self.loss:
+                return
+            loop = asyncio.get_running_loop()
+            now = loop.time()
+            due = max(now + self.latency + self.random.random() * self.jitter,
+                      self.due.get(addr, 0.0))
+            self.due[addr] = due
+            loop.call_at(due, super().datagram_received, data, addr)
+
+    return ImpairedTunnel
+
+
 async def main() -> None:
     parser = argparse.ArgumentParser(description="NBA Jam OFE+ online server")
     parser.add_argument("--host", default="127.0.0.1",
@@ -587,6 +625,13 @@ async def main() -> None:
     parser.add_argument("--verbose", action="store_true", help="also log every reply's fields")
     parser.add_argument("--trace-tunnel", action="store_true",
                         help="log the datagrams between each pair of players every second")
+    parser.add_argument("--sim-latency", type=float, default=0, metavar="MS",
+                        help="hold each datagram between players this long (one way; "
+                             "half the round trip to simulate)")
+    parser.add_argument("--sim-jitter", type=float, default=0, metavar="MS",
+                        help="plus up to this much more, at random")
+    parser.add_argument("--sim-loss", type=float, default=0, metavar="PERCENT",
+                        help="drop this share of the datagrams between players")
     args = parser.parse_args()
     logging.basicConfig(level=logging.DEBUG if args.verbose else logging.INFO,
                         format="%(asctime)s %(message)s", datefmt="%H:%M:%S")
@@ -596,7 +641,14 @@ async def main() -> None:
     blaze = await asyncio.start_server(server.blaze, "0.0.0.0", args.blaze_port)
     # NHL's UDP tunnel: every game gets a virtual address (10.66.x.y) and its peer-to-peer
     # traffic goes through here, so nobody opens ports and two copies can share one PC.
-    tunnel = (TracedTunnel if args.trace_tunnel else Tunnel)(TunnelLobby(server.game_manager))
+    tunnel_class = TracedTunnel if args.trace_tunnel else Tunnel
+    if args.sim_latency or args.sim_jitter or args.sim_loss:
+        tunnel = impaired(tunnel_class)(TunnelLobby(server.game_manager), args.sim_latency,
+                                        args.sim_jitter, args.sim_loss)
+        log.info("tunnel: simulating %g ms one way, up to %g ms jitter, %g%% loss",
+                 args.sim_latency, args.sim_jitter, args.sim_loss)
+    else:
+        tunnel = tunnel_class(TunnelLobby(server.game_manager))
     await asyncio.get_running_loop().create_datagram_endpoint(
         lambda: tunnel, local_addr=("0.0.0.0", TUNNEL_PORT))
     asyncio.ensure_future(tunnel.run())

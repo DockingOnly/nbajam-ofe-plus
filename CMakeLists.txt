@@ -56,6 +56,27 @@ endif()
 
 rexglue_setup_target(nbajam GPU_PLUGINS xenos)
 
+# The source id (src/source_id.cmake): a hash of what the game is built from, for online play's
+# compat id. Regenerated when any of these files changes; only nbajam_net.cpp includes it.
+file(GLOB_RECURSE NBAJAM_ID_FILES RELATIVE "${CMAKE_SOURCE_DIR}" CONFIGURE_DEPENDS
+     "${CMAKE_SOURCE_DIR}/src/*" "${CMAKE_SOURCE_DIR}/thirdparty/*")
+list(APPEND NBAJAM_ID_FILES CMakeLists.txt nbajam.toml nbajam_functions.toml nbajam_manifest.toml
+     generated/rexglue.cmake)
+list(TRANSFORM NBAJAM_ID_FILES PREPEND "${CMAKE_SOURCE_DIR}/" OUTPUT_VARIABLE NBAJAM_ID_DEPENDS)
+set(NBAJAM_SOURCE_ID_H "${CMAKE_BINARY_DIR}/generated_id/nbajam_source_id.h")
+string(REPLACE ";" "\n" NBAJAM_ID_LIST "${NBAJAM_ID_FILES}")
+file(CONFIGURE OUTPUT "${CMAKE_BINARY_DIR}/generated_id/files.txt" CONTENT "${NBAJAM_ID_LIST}\n")
+add_custom_command(
+    OUTPUT "${NBAJAM_SOURCE_ID_H}"
+    COMMAND "${CMAKE_COMMAND}" "-DROOT=${CMAKE_SOURCE_DIR}" "-DOUT=${NBAJAM_SOURCE_ID_H}"
+            "-DLIST=${CMAKE_BINARY_DIR}/generated_id/files.txt"
+            -P "${CMAKE_SOURCE_DIR}/src/source_id.cmake"
+    DEPENDS ${NBAJAM_ID_DEPENDS}
+    COMMENT "Hashing the sources for online play's compat id"
+    VERBATIM)
+target_sources(nbajam PRIVATE "${NBAJAM_SOURCE_ID_H}")
+target_include_directories(nbajam PRIVATE "${CMAKE_BINARY_DIR}/generated_id")
+
 # Recomp Achievements (thirdparty/rl-achievements, see THIRD_PARTY.md): passes the game's
 # unlocks on to RecompLauncher (src/nbajam_recomp_achievements.cpp). Does nothing outside it.
 enable_language(C)

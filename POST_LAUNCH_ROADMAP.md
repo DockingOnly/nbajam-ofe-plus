@@ -321,11 +321,15 @@ still to do: it needs a second PC and a player elsewhere. The code is `src/nbaja
   so two PCs at different rates would drift. `OnlineLogicLocked()` holds both game loops at 60
   from joining an XSession (the lobby's game or a match) until two seconds after the last
   lockstep frame; `frame_rate` is left as set and comes back on its own.
-- **Only the same build and mod set are matched.** Each copy hashes (XXH3) the exe, the loaded
-  `rexruntime*.dll` and every file of the running mod (path and contents) at startup, in the
-  background, about 35 ms. The 32-bit result, the compat id, goes to the server in the tunnel's
+- **Only the same build and mod set are matched.** Each copy hashes (XXH3) its source id, the
+  loaded `rexruntime*.dll` and every file of the running mod (path and contents) at startup, in
+  the background, a few ms. The source id is a SHA-256 of the files the game is built from
+  (`src/`, `thirdparty/`, CMakeLists.txt, the ReXGlue tomls, `generated/rexglue.cmake`; CRLF
+  read as LF), made at build time by `src/source_id.cmake`. Not the exe itself: it holds its own
+  source paths and link time, so two builds of the same sources differ, and the launcher builds
+  the game on each PC. The 32-bit result, the compat id, goes to the server in the tunnel's
   hello (the field NHL used for its roster) and is part of the matchmaking key, so copies that
-  differ never meet. The server log shows it for each search.
+  differ never meet. Each copy's log and the server log show it.
 - **Desync hashes.** Every 60 lockstep frames each copy hashes the frame number plus the game
   state and sends it through the tunnel (kind 7: vip, match, frame, 64-bit hash). The server
   pairs hashes by game and frame; when they differ it logs `game N: DESYNC at lockstep frame F`
@@ -352,13 +356,21 @@ still to do: it needs a second PC and a player elsewhere. The code is `src/nbaja
   a create. The second visit also leaves without `removePlayer`, so its lobby game stays on the
   server and the game makes no new one after that; searching still works (phase 4 looks at
   leaving games cleanly).
+- **On screen:** a desync also shows a banner across the top of the game window for 12 seconds
+  ("Out of sync with the other player since 0:20 ..."), an ImGui dialog that exists only while
+  shown, since the runtime's drawer hooks the window's input while it has any dialog.
+- **Internet conditions on one PC:** the server's `--sim-latency`, `--sim-jitter` and `--sim-loss`
+  hold or drop the datagrams between players. At 50 ms each way (a 100 ms round trip, about
+  Indiana to the UK through the server), 15 ms jitter and 1% loss a full match played to the end
+  in step, all hashes equal, the logic at 60 fps throughout; it took 10:24 against 9:52 with no
+  delay (the lockstep waits for input now and then).
 - **Debug settings** (nbajam/Online): `lockstep_state_dump` (frames to dump guest memory at, to
   `lockstep_<frame>_<pid>.bin`), `lockstep_hash_ranges` (hash other `addr:len` ranges),
   `lockstep_test_desync` (change one hashed word at a frame, to test the alarm) and
   `lockstep_free_logic` (no 60 fps hold; with it a 120 fps copy lost the link within 300 frames).
 
-Still open: a notice on screen when a desync happens (now only the logs), and the internet test.
-Tests: `online_arena_play.txt` on both copies plays a match; `online_arena_detour.txt` against
+Still open: the test between two PCs and then across the internet (steps in
+`docs/ONLINE_TESTING.md`). Tests: `online_arena_play.txt` on both copies plays a match; `online_arena_detour.txt` against
 `online_arena_wait.txt` gives one copy a different memory history; `--lockstep_test_desync=3000`
 on one copy checks the alarm.
 

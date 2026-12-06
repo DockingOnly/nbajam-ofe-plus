@@ -13,6 +13,11 @@
 #pragma once
 
 #include <cstdint>
+#include <functional>
+
+namespace rex::ui {
+class ImGuiDrawer;
+}
 
 namespace nbajam {
 
@@ -40,7 +45,14 @@ void SendLockstepHash(uint32_t match, uint32_t frame, uint64_t hash);
 // --- from nbajam_lockstep.cpp ----------------------------------------------------------------
 
 // The server says the hashes of the current match disagreed at this frame (another PC has a
-// different game state): logged once a match.
+// different game state): logged once a match, and shown in the game window through the
+// shower (seconds into the match).
 void NoteDesync(uint32_t match, uint32_t frame);
+
+// For NbajamApp: how to show the desync notice (it posts ShowDesyncNotice to the UI thread),
+// and closing one still open at shutdown.
+void SetDesyncShower(std::function<void(uint32_t seconds)> shower);
+void ShowDesyncNotice(rex::ui::ImGuiDrawer* drawer, uint32_t seconds);
+void CloseDesyncNotice();
 
 }  // namespace nbajam
