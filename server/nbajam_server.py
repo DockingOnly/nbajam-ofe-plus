@@ -34,6 +34,7 @@ from pathlib import Path
 
 from blaze import tdf
 import game_manager
+import stats
 from game_manager import GameManager
 from storage import Storage
 from tunnel import HEADER, K_DATA, Tunnel
@@ -46,13 +47,15 @@ REPLY, NOTIFY, ERROR_REPLY = 0x1000, 0x2000, 0x3000
 
 AUTHENTICATION, GAME_MANAGER, REDIRECTOR, PLAYGROUPS, STATS, UTIL = 0x1, 0x4, 0x5, 0x6, 0x7, 0x9
 CENSUS_DATA = 0xA
+GAME_REPORTING_LEGACY = 0xC  # the older game reporting component, which this game uses
 MESSAGING, ASSOCIATION_LISTS, GAME_REPORTING, USER_SESSIONS = 0xF, 0x19, 0x1C, 0x7802
 
 COMPONENTS = {AUTHENTICATION: "authentication", GAME_MANAGER: "game manager",
               REDIRECTOR: "redirector", PLAYGROUPS: "playgroups", STATS: "stats", UTIL: "util",
               CENSUS_DATA: "census data", MESSAGING: "messaging",
               0x15: "rooms", ASSOCIATION_LISTS: "association lists", 0x8C9: "OSDK settings",
-              GAME_REPORTING: "game reporting", USER_SESSIONS: "user sessions"}
+              GAME_REPORTING: "game reporting", USER_SESSIONS: "user sessions",
+              GAME_REPORTING_LEGACY: "game reporting (legacy)"}
 
 COMMANDS = {
     (REDIRECTOR, 0x1): "getServerInstance",
@@ -76,6 +79,15 @@ COMMANDS = {
     (PLAYGROUPS, 0x9): "finalizePlaygroupCreation", (PLAYGROUPS, 0xA): "lookupPlaygroupInfo",
     (PLAYGROUPS, 0xB): "resetPlaygroupSession",
     (PLAYGROUPS, 0x33): "NotifyJoinPlaygroup",
+    (STATS, 0x1): "getStatDescs", (STATS, 0x2): "getStats", (STATS, 0x3): "getStatGroupList",
+    (STATS, 0x4): "getStatGroup", (STATS, 0x5): "getStatsByGroup", (STATS, 0x6): "getDateRange",
+    (STATS, 0x7): "getEntityCount", (STATS, 0xA): "getLeaderboardGroup",
+    (STATS, 0xB): "getLeaderboardFolderGroup", (STATS, 0xC): "getLeaderboard",
+    (STATS, 0xD): "getCenteredLeaderboard", (STATS, 0xE): "getFilteredLeaderboard",
+    (STATS, 0xF): "getKeyScopesMap", (STATS, 0x10): "getStatsByGroupAsync",
+    (STATS, 0x12): "getLeaderboardEntityCount", (STATS, 0x13): "getStatCategoryList",
+    (STATS, 0x32): "GetStatsAsyncNotification",
+    (GAME_REPORTING_LEGACY, 0x1): "submitGameReport",
     (STATS, 0x11): "getLeaderboardTreeAsync", (STATS, 0x33): "GetLeaderboardTreeNotification",
     (CENSUS_DATA, 0x1): "subscribeToCensusData", (CENSUS_DATA, 0x2): "unsubscribeFromCensusData",
     (CENSUS_DATA, 0x3): "getRegionCounts",
@@ -100,7 +112,8 @@ CLIENT_CONFIG: dict[str, dict[str, str]] = {
 
 # OSDK's settings component: integer settings the game reads by name. The Arena ones crash
 # the game when missing (a null setting on reaching Online Arena). EA's values aren't in the
-# game; these are ours. Medal thresholds are points within the Arena week.
+# game; these are ours. Medal thresholds are wins within the Arena week (server/stats.py);
+# the rewards (JAM points for each medal, shown as NEXT REWARD in the lobby) are left at 0.
 OSDK_SETTINGS = 0x8C9
 INTEGER_SETTINGS: dict[str, int] = {
     "weeklyDay": 1,       # the Arena week ends on this day (0 = Sunday) ...
@@ -184,6 +197,7 @@ class User:
 USER_EXTENDED_DATA_UPDATE, USER_ADDED, USER_REMOVED, USER_UPDATED = 0x1, 0x2, 0x3, 0x5
 # Playgroups and Stats notifications.
 NOTIFY_JOIN_PLAYGROUP, GET_LEADERBOARD_TREE_NOTIFICATION = 0x33, 0x33
+GET_STATS_ASYNC_NOTIFICATION = 0x32
 # PersonaDetails::XTYP (ExternalRefType) and its status (PersonaStatus ACTIVE).
 EXTERNAL_REF_XBOX, PERSONA_ACTIVE = 1, 1
 
@@ -213,7 +227,13 @@ class BlazeConnection:
             (OSDK_SETTINGS, 0x2): self.fetch_settings_groups,
             (PLAYGROUPS, 0x1): self.create_playgroup,
             (PLAYGROUPS, 0x3): self.join_playgroup,
+            (STATS, 0x4): self.get_stat_group,
+            (STATS, 0xA): self.get_leaderboard_group,
+            (STATS, 0xC): self.get_leaderboard,
+            (STATS, 0xE): self.get_filtered_leaderboard,
+            (STATS, 0x10): self.get_stats_by_group_async,
             (STATS, 0x11): self.get_leaderboard_tree,
+            (GAME_REPORTING_LEGACY, 0x1): self.submit_game_report,
             (CENSUS_DATA, 0x3): self.get_region_counts,
         }
         self.handlers.update(server.game_manager.handlers(self))
@@ -430,17 +450,108 @@ class BlazeConnection:
 
     def get_leaderboard_tree(self, request: list[Field]) -> list[Field]:
         """Stats::getLeaderboardTreeAsync: the tree comes as notifications, one per node, the
-        last one flagged. No leaderboards yet (phase 4), so the tree is its root alone.
+        last one flagged (server/stats.py: 'ArenaChallenges' holds one leaderboard).
 
         The client makes a node with CHDS 0 a leaderboard (a 28-byte leaf) and any other node a
         folder whose children are the node ids CHDS <= id < CHDE (sub_826D8078). The root must
         be a folder: the lobby reads its child list (node+48), and from a leaf that read runs
         past the object into whatever the heap holds next, which crashed the lobby now and
-        then. So the root is a folder with the empty child range [2, 2)."""
+        then."""
+        for node in self.server.arena_stats.challenge_tree(field(request, "NAME", "")):
+            self.notify(STATS, GET_LEADERBOARD_TREE_NOTIFICATION, node)
+        return []
+
+    def challenge_board(self, request: list[Field], what: str) -> bool:
+        name, board_id = field(request, "NAME", ""), field(request, "LBID", -1)
+        known = self.server.arena_stats.is_challenge_board(name)
+        log.info("blaze: %s %r (id %d)%s", what, name, board_id, "" if known else ": unknown")
+        return known
+
+    def get_leaderboard_group(self, request: list[Field]) -> list[Field]:
+        """Stats::getLeaderboardGroup: a leaderboard's columns (LeaderboardGroupResponse)."""
+        if not self.challenge_board(request, "leaderboard group"):
+            return []
+        return self.server.arena_stats.challenge_group()
+
+    def get_leaderboard(self, request: list[Field]) -> list[Field]:
+        """Stats::getLeaderboard. The challenge board's comes with a user set (USET), the
+        player's friends: the FRIENDS challenge adds up its rows, and the client puts the
+        player's own row (from getFilteredLeaderboard) after them unless it is among them, then
+        reads the last row as the player's (the CO-OP and VERSUS challenges). So the player
+        must be the last row; with no friends lists on this server, the player is the only
+        one."""
+        if not self.challenge_board(request, "leaderboard") or not self.user:
+            return [lst("LDLS", STRUCT, [])]
+        return self.server.arena_stats.challenge_rows(user_ids=[self.user.id])
+
+    def get_filtered_leaderboard(self, request: list[Field]) -> list[Field]:
+        """Stats::getFilteredLeaderboard: the rows of the players in IDLS (the player and their
+        friends)."""
+        if not self.challenge_board(request, "filtered leaderboard"):
+            return [lst("LDLS", STRUCT, [])]
+        ids = [v for v in field(request, "IDLS", []) if isinstance(v, int)]
+        return self.server.arena_stats.challenge_rows(user_ids=ids)
+
+    def get_stat_group(self, request: list[Field]) -> list[Field]:
+        """Stats::StatGroupResponse: the columns of a stat group ('ArenaStats', server/stats.py)."""
         name = field(request, "NAME", "")
-        self.notify(STATS, GET_LEADERBOARD_TREE_NOTIFICATION, [
-            i("CHDE", 2), i("CHDS", 2), i("LAST", 1), s("NAME", name), i("NDID", 1),
-            s("RTNM", name), s("SDES", "")])
+        if name != stats.GROUP:
+            log.info("blaze: no stat group %r", name)
+            return []
+        return self.server.arena_stats.stat_group()
+
+    def get_stats_by_group_async(self, request: list[Field]) -> list[Field]:
+        """Stats::getStatsByGroupAsync: an empty reply, then the values of the players asked as
+        a GetStatsAsyncNotification (KeyScopedStatValues), for all time or a period (PTYP,
+        POFF periods back)."""
+        name = field(request, "NAME", "")
+        ids = [v for v in field(request, "EID", []) if isinstance(v, int)]
+        period, offset = field(request, "PTYP", 0), field(request, "POFF", 0)
+        log.info("blaze: stats %r for %s, period %d offset %d", name, ids, period, offset)
+        if name == stats.GROUP:
+            self.notify(STATS, GET_STATS_ASYNC_NOTIFICATION,
+                        self.server.arena_stats.stats_notification(
+                            field(request, "VID", 0), ids, period, offset))
+        return []
+
+    def submit_game_report(self, request: list[Field]) -> list[Field]:
+        """GameReporting (legacy)::submitGameReport: each player's copy sends one at the end
+        of a match (GRID the game, FNSH 1 if it was played to the end, RPRT each player's
+        stats by player id, USERRESULT 0 for one who played to the end, 3 for one who quit).
+        The first report of a match is recorded for every player in it who played it; the
+        others are compared with it. A player wins on a positive pointSpread, or by playing to
+        the end when everyone else quit."""
+        game_id, finished = field(request, "GRID", 0), field(request, "FNSH", 0) == 1
+        players = self.server.game_manager.match_players.get(game_id, set())
+        if not self.user or self.user.id not in players:
+            log.info("blaze: game report for game %d from someone not in it", game_id)
+            return []
+        reports = {pid: dict(field(report, "RPRT", [])) for pid, report in field(request, "RPRT", [])
+                   if pid in players}
+
+        def number(values: dict[str, str], key: str) -> int:
+            try:
+                return int(values.get(key, "0"))
+            except ValueError:
+                return 0
+        stayed = {pid for pid, values in reports.items()
+                  if finished and number(values, "USERRESULT") in (0, 1)}
+        results = {pid: (number(values, "pointSpread") > 0
+                         or (pid in stayed and len(reports) > 1 and stayed == {pid}),
+                         number(values, "timePlayed"), pid in stayed)
+                   for pid, values in reports.items()}
+        first = self.server.game_reports.setdefault(game_id, results)
+        if first is not results:
+            if first != results:
+                log.warning("blaze: game %d: %s's report differs from the first: %s, %s",
+                            game_id, self.user.gamertag, results, first)
+            return []
+        for pid, (won, seconds, played) in results.items():
+            self.server.arena_stats.record(pid, game_id, won, seconds, played,
+                                           stats.challenge_stats(reports[pid]))
+        log.info("blaze: game %d report: %s", game_id, ", ".join(
+            f"{pid} {'won' if won else 'lost'}{'' if played else ' (quit)'}"
+            for pid, (won, _, played) in results.items()))
         return []
 
     def get_region_counts(self, request: list[Field]) -> list[Field]:
@@ -525,6 +636,9 @@ class Server:
         self.storage = storage
         self.last_playgroup_id = 0
         self.game_manager = GameManager()
+        self.arena_stats = stats.ArenaStats(storage.db, INTEGER_SETTINGS)
+        # Each match's first game report: game id -> player id -> (won, seconds, played out).
+        self.game_reports: dict[int, dict[int, tuple[bool, int, bool]]] = {}
         # Util config the game reads after preAuth (Blaze's names; times as Blaze writes them).
         self.client_config = {
             "associationListSkipInitialSet": "1",

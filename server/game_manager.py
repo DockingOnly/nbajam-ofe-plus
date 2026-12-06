@@ -94,6 +94,7 @@ LOCALE_EN_US = 0x656E5553
 
 TUNNEL_NET, TUNNEL_MASK = 0x0A420000, 0xFFFF0000  # the tunnel's virtual addresses, 10.66.x.y
 HASHES_KEPT = 64  # desync hash frames kept per game for comparing
+MATCHES_KEPT = 256  # matches whose players are remembered for their game reports
 
 
 def vip_of(network: tuple[int, list[Field] | None]) -> int:
@@ -217,6 +218,9 @@ class GameManager:
         # A tunnel address's compat id (set by the server to read the tunnel's notes).
         self.compat_of: Callable[[int], int] = lambda vip: 0
         self.desyncs = 0
+        # Who played each match (game id -> player ids, from IN_GAME on), so a game report
+        # that comes after its game is gone can still be checked; the last MATCHES_KEPT.
+        self.match_players: dict[int, set[int]] = {}
 
     def handlers(self, connection: BlazeConnection) -> dict:
         def bound(method):
@@ -339,6 +343,9 @@ class GameManager:
         if state == IN_GAME:  # a new match: its lockstep frames count from 0
             game.hashes.clear()
             game.desync_frame = None
+            self.match_players[game.id] = {p.id for p in game.players}
+            while len(self.match_players) > MATCHES_KEPT:
+                self.match_players.pop(next(iter(self.match_players)))
         self.broadcast(game, NOTIFY_GAME_STATE_CHANGE, [i("GID", game.id), i("GSTA", state)])
 
     def set_player_state(self, game: Game, player: Player, state: int) -> None:

@@ -374,6 +374,54 @@ Still open: the test between two PCs and then across the internet (steps in
 `online_arena_wait.txt` gives one copy a different memory history; `--lockstep_test_desync=3000`
 on one copy checks the alarm.
 
+**Phase 4 results (2026-12-06):** on one PC, a match ends in the server's records and the lobby
+shows them: back in the lobby the winner's panel reads SESSION RECORD 1-0, BRONZE 1/1, one bronze
+medal in the Arena history and "BRONZE x1" on the player card, the loser's 0-1, and the winner's
+copy unlocks **Arena Noob** a few seconds later. The Arena challenges (FRIENDS, CO-OP, VERSUS) show
+each player's totals. The code is `server/stats.py` (the stat group, medals, the challenge
+leaderboard) and the stats and game report handlers in `server/nbajam_server.py`; the server
+keeps one row per player per match in `arena_results` (SQLite, `server/data/nbajam.db`). What it
+took:
+- **The game report.** Both copies send one at the buzzer (game reporting component 0xC,
+  command 1): `FNSH` 1, and for each player `pointSpread` (positive for the winner),
+  `timePlayed`, `USERRESULT` (0 played to the end, 3 quit) and the challenge stats. The server
+  checks the game and its players against the match it made, records the first report for every
+  player in it and compares the second with it. A player wins on a positive point spread, or by
+  playing to the end when everyone else quit; one who quit counts as a game not finished.
+- **ArenaStats.** The lobby asks for the stat group 'ArenaStats' (wins, losses, a count per medal
+  colour, time and games played, games not finished) for all time and for the current week
+  (`getStatGroup`, then `getStatsByGroupAsync`, whose values come as a notification). The client
+  files the values under the notification's KEY and reads them back from `No_Scope_Defined`,
+  Blaze's name for a group with no key scopes: any other key left it reading a null, which
+  crashed both copies on reaching the lobby. The week ends at `weeklyDay`/`weeklyHour` (UTC); a
+  week's wins reach the medal thresholds (`O_BRONZE_THRES` ... `O_DIAMOND_THRES`, 1/3/6/10/15
+  wins) one after another, each a medal of that colour. The lobby's countdown matches the
+  server's week.
+- **The two achievements come with it.** The client adds up the medal columns into the profile
+  value `PROFILE_ARENA_MEDALS` (`sub_82663B18`) and its achievement code unlocks Arena Noob at 1
+  and Arena Vet at 10 from that; the server only has to send the medals. Arena Vet needs ten
+  medals, so several weeks of wins; not tried.
+- **The challenge leaderboard.** The challenges read one leaderboard in the tree
+  'ArenaChallenges', with a column per challenge stat (assists, timesOnFire, ... and the same with
+  `coop_`), matched by name (`sub_82666810`). The client's leaderboard service picks the board by
+  place, not by name: the first leaderboard of the first folder of the first folder under the root
+  (`sub_82AAF530`); a tree of 4 x 4 x 4 boards, each named after its place, showed which. The
+  board's own rows (`getLeaderboard`, the player's friends) add up to the FRIENDS progress; the
+  player's row comes from `getFilteredLeaderboard` and is put after them unless it is among them,
+  and the last row is read as the player's (CO-OP and VERSUS). So `getLeaderboard` must end with
+  the player; with no friends lists here it is the player alone. Which stat a challenge counts is
+  the game's data (this week's FRIENDS challenge, "Razzle Dazzle shots", reads taunts).
+- **Leaving.** After the match each copy leaves the game (removePlayer) and the empty game goes;
+  back in the lobby the copies can search again.
+
+Still open: the lobby game a second lobby visit leaves behind (phase 3, above); medal rewards
+(`O_*_RWD`, JAM points per medal, shown as NEXT REWARD) are 0 until we pick values; the medal
+bar after a second win in a week reads BRONZE 2/1, not SILVER 2/3 (how the client picks the
+medal it shows is not worked out yet); 'ReportStats', a stat group the game asks for when a match starts (career totals
+for the player cards, it seems), is answered empty; friends lists for the FRIENDS challenge;
+Arena Vet untried. Test: `online_arena_full.txt` on both copies plays a match and returns to the
+lobby.
+
 **After that:** Remix 2v2, 21, Domination, Elimination and Smash online (Online Arena modes, mostly
 mode lists once the flow works), Jam Party, four separate PCs, and direct PC-to-PC links with the
 tunnel as a fallback to cut latency.
