@@ -6,6 +6,7 @@
 ; The game reads this file again whenever it changes.
 
 2026-12-07: Next version
+- Above 60 fps the camera pans as smoothly as at 60: no more shaking side to side.
 - Above 60 fps the post-match highlight clips are full length again.
 
 2026-12-07: 1.0.4

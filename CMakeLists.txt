@@ -32,6 +32,7 @@ set(NBAJAM_SOURCES
     src/nbajam_guest_log.cpp
     src/nbajam_highlights.cpp
     src/nbajam_out_of_memory.cpp
+    src/nbajam_camera.cpp
     src/nbajam_input_script.cpp
     src/nbajam_mods.cpp
     src/nbajam_patch_notes.cpp
