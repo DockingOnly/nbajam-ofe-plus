@@ -5,8 +5,9 @@
 ; that runs onto another page repeats its header there; a line "---" starts a new page.
 ; The game reads this file again whenever it changes.
 
-Next version
-- No more crash a few minutes into a match at high frame rates (the post-match highlight clips filled the game's clip storage). Above 60 fps those clips are shorter for now: about the last second of each play at 240 fps.
+2026-12-07: 1.0.4
+- No more crash a few minutes into a match at high frame rates: the highlight clips filled the game's clip storage.
+- Above 60 fps the post-match highlight clips are shorter for now (about the last second of each play at 240 fps).
 
 2026-12-06: 1.0.3
 - One controller seen twice (DS4Windows, Steam Input and the like) plays as one player, not two.
