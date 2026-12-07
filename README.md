@@ -32,6 +32,9 @@ long and plays the same at 240 fps as at 60.
 
 - **Every screen, not just the court.** Menus, matches, instant replays and the post-match
   highlight reel all run at the high rate.
+- **The same camera and highlights as at 60.** The match camera eases on real time, not per
+  frame, so it pans as smoothly at 240 fps as at 60, and the replay records as often as at 60, so
+  the post-match highlights are full length at every rate (1.0.5).
 - **Even frames.** A precise frame clock spaces the frames out evenly instead of letting them
   bunch up, the same clock that holds 60 fps to within 2 ms on 99% of frames.
 - **One setting.** Pick Frame Rate in the game's Settings > VIDEO tab (60, 120, 144 or Display),
@@ -149,7 +152,7 @@ flowchart LR
 | ✅ | Sharp and smooth | 4K at 60 fps on an RTX 3070 and an RTX 4070, a precise frame clock, no stutter in play |
 | ✅ | PC features | In-game video settings, achievements, prompts, remapping, mods |
 | ✅ | Release | The launcher builds the game from your own copy in a few clicks |
-| ✅ | Above 60 fps | 120, 144 and 240 fps at the game's own speed, post-match highlights included (1.0) |
+| ✅ | Above 60 fps | 120, 144 and 240 fps at the game's own speed (1.0), with the camera and post-match highlights as at 60 (1.0.5) |
 | 💭 | Online play | The game's servers are gone; it talks to EA's Blaze, so it needs a Blaze server of our own. Until then, [Parsec](#play-with-friends-over-the-internet) |
 
 The full story, with the findings behind each step, is in the [roadmap](ROADMAP.md).
