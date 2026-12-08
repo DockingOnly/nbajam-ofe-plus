@@ -10,12 +10,22 @@ standard library only.
 python server/nbajam_server.py
 ```
 
-Then start two copies, each with its own gamertag:
+Then start two copies, each with its own gamertag and identity file:
 
 ```
-nbajam.exe --online=true --online_gamertag=PlayerA
-nbajam.exe --online=true --online_gamertag=PlayerB
+nbajam.exe --online=true --online_gamertag=PlayerA --online_identity=identity_a.toml
+nbajam.exe --online=true --online_gamertag=PlayerB --online_identity=identity_b.toml
 ```
+
+**The identity:** the first time a copy goes online it makes a random XUID and a secret and keeps
+them in `online_identity.toml` in the saves folder (`Documents\nbajam`, or RecompLauncher's data
+folder; the same whichever mod runs). The secret proves to the server that the XUID, and the
+gamertag and records that go with it, belong to this install: each copy sends it at the start of
+its connections to the server (the log has `[net] identity ... sent`), and the server keeps the
+first secret it sees for an XUID and refuses a sign-in from any copy that can't show it. Two
+copies sharing one file are one player, and the second to sign in closes the first one's session,
+so copies on one PC each need their own `--online_identity` (a file name in the saves folder, or
+a full path). Copy the file to another PC to play as the same player there.
 
 The input scripts in `tests/input/` drive them: `--input_script=<path>` with
 `online_arena_play.txt` on both plays a match.
@@ -70,6 +80,12 @@ What to look for:
   difference shows "Out of sync with the other player" across the top of both screens for a few
   seconds and logs `[lockstep] DESYNC` on both copies and `game N: DESYNC at lockstep frame N` on
   the server.
+- **Sign-in:** the server log has `signed in as PlayerA` for each copy, with the gamertag the
+  server gave it (another player who already owns a name gets a number added, `PlayerA2`; names
+  keep letters, digits and single spaces, at most 15 characters). Each copy's log has
+  `[net] online identity ...` (or `new online identity ...` the first time). A refused sign-in
+  is a `sign-in as ... refused: <why>` warning on the server, and the game goes back to the
+  main menu.
 - **The link:** if a copy drops, the server log says which player left and why; `--trace-tunnel`
   on the server logs the datagrams between the players every second.
 - **Input delay:** how the controls feel at your distance; the game's own lockstep adds about a

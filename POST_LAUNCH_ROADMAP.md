@@ -455,11 +455,15 @@ forked. No rollback: saving the whole guest state every frame isn't practical, s
 lockstep stays (about 70–85 ms of input delay each from Indiana to the UK, against Parsec's
 ~120 ms for guests).
 
-**Open risks:** the login takes the XUID and gamertag on trust (no Xbox LIVE tickets), so a
-public server needs its own way to stop one player from claiming another's identity and stats
-before phase 5 (worse: the default XUID comes from the PC's local IP, which players behind
-home routers share; see `docs/PUBLIC_HOSTING.md` items 13 and 14); and how much of the setup
-leans on Xbox LIVE party features (`XPARTY`).
+**Identity (2026-12-08):** there are no Xbox LIVE tickets, so each install makes a random XUID
+and secret once (`online_identity.toml`) and proves the secret at the start of every TCP
+connection to the server; the server accepts a login only for the XUID that connection proved,
+and gamertags are unique on the server. Details and known limits: `docs/PUBLIC_HOSTING.md`
+items 13 and 14. Found on the way: the game's saves follow the signed-in XUID
+(`Documents\nbajam\<XUID>`), so online play has saves of its own, apart from the offline
+profile's (`B13EBABEBABEBABE`); before this every online run started a new folder.
+
+**Open risks:** how much of the setup leans on Xbox LIVE party features (`XPARTY`).
 
 **Tools:** [PocketRelay](https://github.com/PocketRelay/Server), a Mass Effect 3 server on
 BlazeSDK 3.x from the same year. It has a redirector, a TDF codec, SSLv3 for Blaze's old TLS and a

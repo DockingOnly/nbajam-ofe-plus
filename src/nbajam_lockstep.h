@@ -13,6 +13,7 @@
 #pragma once
 
 #include <cstdint>
+#include <filesystem>
 #include <functional>
 
 namespace rex::ui {
@@ -34,6 +35,10 @@ bool OnlineLogicLocked();
 // From OnPostSetup: with --online, starts working out the compat id (a hash of the build and
 // the running mod) for matchmaking.
 void StartOnline();
+
+// From OnConfigurePaths, before a mod moves the saves: the folder that keeps this install's
+// online identity (online_identity.toml), the same whichever mod runs.
+void SetOnlineDataFolder(const std::filesystem::path& folder);
 
 // An Xbox session (XSession) has members: the Online Arena lobby's game or a match.
 bool OnlineSessionActive();

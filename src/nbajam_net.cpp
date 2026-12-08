@@ -85,8 +85,10 @@ REXCVAR_DEFINE_STRING(online_ip, "", "nbajam/Online",
                       "address; set to a VPN address to play over it)")
     .lifecycle(rex::cvar::Lifecycle::kRequiresRestart);
 
-REXCVAR_DEFINE_STRING(online_xuid, "", "nbajam/Online",
-                      "Online XUID as 16 hex digits (empty = derived from the advertised IP)")
+REXCVAR_DEFINE_STRING(online_identity, "", "nbajam/Online",
+                      "File keeping this install's online identity, a random XUID and the "
+                      "secret that proves it (empty = online_identity.toml in the saves "
+                      "folder); two copies on one PC need different ones")
     .lifecycle(rex::cvar::Lifecycle::kRequiresRestart);
 
 REXCVAR_DEFINE_STRING(online_gamertag, "", "nbajam/Online",
@@ -186,10 +188,181 @@ struct XnQos {
   XnQosInfo info[1];
 };
 
+//----------------------------------------------------------------------------
+// Online identity. Each install makes a random XUID and a secret once and keeps them in
+// online_identity.toml. The XUID is public (other players' games see it); the secret goes
+// only to the server, in the tunnel registration, and proves the XUID belongs to this
+// install. The server accepts a Blaze login only for an XUID proven from the same address.
+// Local player k's XUID is the identity's with k in bits 32-33, which are 0 in the
+// identity's own; the top 16 bits are 0x0009, an online XUID's.
+//----------------------------------------------------------------------------
+
+constexpr uint64_t kXuidOnline = 0x0009000000000000ull;
+constexpr uint64_t kXuidUserMask = 0x0000000300000000ull;
+constexpr size_t kSecretSize = 32;
+
+struct Identity {
+  uint64_t xuid = 0;
+  std::array<uint8_t, kSecretSize> secret{};
+};
+
+std::filesystem::path g_online_data_folder;
+
+bool ValidIdentityXuid(uint64_t xuid) {
+  return (xuid >> 48) == (kXuidOnline >> 48) && (xuid & kXuidUserMask) == 0 &&
+         uint32_t(xuid) != 0;
+}
+
+std::string ToHex(const uint8_t* data, size_t size) {
+  static constexpr char kDigits[] = "0123456789abcdef";
+  std::string out;
+  for (size_t i = 0; i < size; ++i) {
+    out += kDigits[data[i] >> 4];
+    out += kDigits[data[i] & 15];
+  }
+  return out;
+}
+
+bool FromHex(std::string_view text, uint8_t* out, size_t size) {
+  if (text.size() != size * 2) {
+    return false;
+  }
+  const auto digit = [](char c) -> int {
+    if (c >= '0' && c <= '9') return c - '0';
+    if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+    if (c >= 'A' && c <= 'F') return c - 'A' + 10;
+    return -1;
+  };
+  for (size_t i = 0; i < size; ++i) {
+    const int high = digit(text[2 * i]), low = digit(text[2 * i + 1]);
+    if (high < 0 || low < 0) {
+      return false;
+    }
+    out[i] = uint8_t(high << 4 | low);
+  }
+  return true;
+}
+
+// The quoted value of `key = "..."` in the identity file, or empty.
+std::string IdentityValue(const std::string& text, std::string_view key) {
+  size_t at = 0;
+  while (at < text.size()) {
+    size_t end = text.find('\n', at);
+    if (end == std::string::npos) {
+      end = text.size();
+    }
+    std::string_view line(text.data() + at, end - at);
+    at = end + 1;
+    const size_t first = line.find_first_not_of(" \t");
+    if (first == std::string_view::npos || line.substr(first, key.size()) != key) {
+      continue;
+    }
+    line.remove_prefix(first + key.size());
+    const size_t open = line.find('"'), close = line.rfind('"');
+    if (line.find_first_not_of(" \t") != line.find('=') || open == std::string_view::npos ||
+        close <= open) {
+      continue;
+    }
+    return std::string(line.substr(open + 1, close - open - 1));
+  }
+  return {};
+}
+
+std::optional<Identity> ReadIdentity(const std::filesystem::path& path) {
+  std::ifstream in(path, std::ios::binary);
+  const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+  Identity identity;
+  uint8_t xuid[8];
+  if (!FromHex(IdentityValue(text, "xuid"), xuid, sizeof(xuid)) ||
+      !FromHex(IdentityValue(text, "secret"), identity.secret.data(), kSecretSize)) {
+    return std::nullopt;
+  }
+  identity.xuid = LoadBE64(xuid);
+  if (!ValidIdentityXuid(identity.xuid)) {
+    return std::nullopt;
+  }
+  return identity;
+}
+
+// A new identity from the OS's random source (std::random_device: RtlGenRandom on Windows,
+// /dev/urandom elsewhere).
+Identity NewIdentity() {
+  std::random_device random;
+  Identity identity;
+  for (size_t i = 0; i < kSecretSize; i += 4) {
+    const uint32_t r = random();
+    std::memcpy(identity.secret.data() + i, &r, 4);
+  }
+  do {
+    const uint64_t r = (uint64_t(random()) << 32) | random();
+    identity.xuid = kXuidOnline | (r & 0x0000FFFFFFFFFFFFull & ~kXuidUserMask);
+  } while (!ValidIdentityXuid(identity.xuid));
+  return identity;
+}
+
+bool WriteIdentity(const std::filesystem::path& path, const Identity& identity) {
+  std::error_code ec;
+  std::filesystem::create_directories(path.parent_path(), ec);
+  uint8_t xuid[8];
+  StoreBE64(xuid, identity.xuid);
+  auto temp = path;
+  temp += ".tmp";
+  {
+    std::ofstream out(temp, std::ios::binary | std::ios::trunc);
+    out << "# NBA Jam OFE+ online identity, made on this PC the first time it went online.\n"
+           "# The secret proves to the online server that this XUID, and the gamertag and\n"
+           "# stats that go with it, are yours: never share it. Copy this file to another\n"
+           "# PC to play as the same player there; delete it and you start over.\n"
+        << "xuid = \"" << ToHex(xuid, sizeof(xuid)) << "\"\n"
+        << "secret = \"" << ToHex(identity.secret.data(), kSecretSize) << "\"\n";
+    if (!out.flush()) {
+      return false;
+    }
+  }
+  std::filesystem::rename(temp, path, ec);
+  return !ec;
+}
+
+// online_identity: empty = online_identity.toml in the saves folder; a relative path is
+// taken from that folder.
+std::filesystem::path IdentityPath() {
+  const std::string setting = REXCVAR_GET(online_identity);
+  const std::filesystem::path name = setting.empty() ? "online_identity.toml" : setting;
+  return name.is_absolute() ? name : g_online_data_folder / name;
+}
+
+// This install's identity, made the first time. A file that can't be read is kept aside as
+// <name>.bad and replaced; if the new one can't be written it lasts this run only.
+Identity LoadIdentity() {
+  const auto path = IdentityPath();
+  std::error_code ec;
+  if (std::filesystem::exists(path, ec)) {
+    if (auto identity = ReadIdentity(path)) {
+      REXLOG_INFO("[net] online identity {:016X} from {}", identity->xuid, path.string());
+      return *identity;
+    }
+    auto bad = path;
+    bad += ".bad";
+    std::filesystem::rename(path, bad, ec);
+    REXLOG_ERROR("[net] {} is not a valid online identity; kept as {} and making a new one",
+                 path.string(), bad.string());
+  }
+  const Identity identity = NewIdentity();
+  if (WriteIdentity(path, identity)) {
+    REXLOG_INFO("[net] new online identity {:016X} saved to {}", identity.xuid, path.string());
+  } else {
+    REXLOG_ERROR("[net] could not save the online identity to {}; it lasts this run only, so "
+                 "the server will not know this player next time",
+                 path.string());
+  }
+  return identity;
+}
+
 struct NetState {
   uint32_t local_ip = 0x7F000001;
   uint32_t server_ip = 0x7F000001;
-  uint64_t xuid = 0;
+  Identity identity;
+  uint64_t xuid = 0;  // identity.xuid
 };
 
 uint32_t ResolveIpv4(const std::string& host) {
@@ -239,11 +412,20 @@ bool Online() {
 // server, so nobody needs open ports.
 //
 // Packets (little-endian), header: u32 magic, u8 kind, 3 reserved bytes
-//   kHello     u32 nonce, u32 wanted address, u32 game id
-//                                               kWelcome  u32 nonce, u32 address
-//   kKeepalive u32 address, u32 game id
+//   kHello     u32 nonce, u32 wanted address, u32 game id, u32 version (3), u32 token
+//              (0), u64 XUID, 32-byte secret: the identity (online_identity.toml)
+//                                kWelcome  u32 nonce, u32 address, u32 token, u32 version
+//                                kDenied   u32 nonce, u32 reason: the server holds another
+//                                          secret for this XUID
+//   kKeepalive u32 address, u32 game id, u32 version, u32 token, u32 seq (0, no
+//              reply), u32 rtt (0), u64 XUID, secret: after a server restart it
+//              registers this copy again, identity and all
 //              game id: the compat id (NHL's roster pack field, 0 there for the
 //              stock game); quick match only pairs games with the same one
+//              token: the server's secret for the address, so only this copy can
+//              take it back after a NAT mapping change
+// The identity here only keeps an impostor off the tunnel; the sign-in is proven on the
+// Blaze connection itself (see SendIdentityFrame).
 //   kData      out: u32 dest ip, u16 dest port, u16 source port, payload
 //              in:  u32 source ip, u16 source port, u16 dest port, payload
 //   kRelay     one lockstep relay packet (NHL's team play; not used yet)
@@ -263,7 +445,8 @@ constexpr TunnelSocket kNoTunnelSocket = -1;
 constexpr uint16_t kTunnelPort = 3670;
 constexpr uint32_t kTunnelMagic = 0x3154484E;  // "NHT1"
 constexpr uint8_t kTunnelHello = 1, kTunnelWelcome = 2, kTunnelKeepalive = 3, kTunnelData = 4,
-                  kTunnelRelay = 5, kTunnelHash = 7, kTunnelDesync = 8;
+                  kTunnelRelay = 5, kTunnelHash = 7, kTunnelDesync = 8, kTunnelDenied = 9;
+constexpr uint32_t kTunnelVersion = 3;  // v3: the identity in hellos and keepalives
 constexpr uint32_t kTunnelNet = 0x0A420000, kTunnelMask = 0xFFFF0000;
 constexpr size_t kTunnelHeader = 8;
 constexpr size_t kTunnelQueueLimit = 256;
@@ -279,6 +462,8 @@ struct Tunnel {
   TunnelSocket socket = kNoTunnelSocket;
   sockaddr_in server{};
   std::atomic<uint32_t> vip{0};
+  std::atomic<uint32_t> token{0};
+  Identity identity;
   std::mutex mutex;
   std::unordered_map<uint16_t, std::deque<TunnelDatagram>> inbox;  // by virtual port
   std::deque<std::pair<std::chrono::steady_clock::time_point, std::vector<uint8_t>>> relay_inbox;
@@ -447,6 +632,13 @@ void TunnelReceiveOne() {
     WakeTunnelReceivers(dest_port);
   } else if (kind == kTunnelDesync && size >= 8) {
     nbajam::NoteDesync(GetLE32(body), GetLE32(body + 4));
+  } else if (kind == kTunnelDenied) {
+    // A keepalive registering again (after a server restart) with an identity the server
+    // holds another secret for; the next keepalive tries again, so say it once.
+    static std::atomic<bool> said{false};
+    if (!said.exchange(true)) {
+      REXLOG_ERROR("[net] tunnel: the server refused this PC's online identity");
+    }
   } else if (kind == kTunnelRelay) {
     std::lock_guard lock(g_tunnel.mutex);
     if (g_tunnel.relay_inbox.size() >= kTunnelQueueLimit * 2) {
@@ -457,14 +649,25 @@ void TunnelReceiveOne() {
   }
 }
 
+void PutIdentity(std::vector<uint8_t>& out, const Identity& identity) {
+  PutLE32(out, uint32_t(identity.xuid));
+  PutLE32(out, uint32_t(identity.xuid >> 32));
+  out.insert(out.end(), identity.secret.begin(), identity.secret.end());
+}
+
 void TunnelLoop() {
   auto next_keepalive = std::chrono::steady_clock::now();
   for (;;) {
     const auto now = std::chrono::steady_clock::now();
     if (now >= next_keepalive) {
-      auto packet = TunnelPacket(kTunnelKeepalive, 8);
+      auto packet = TunnelPacket(kTunnelKeepalive, 24 + 8 + kSecretSize);
       PutLE32(packet, g_tunnel.vip.load());
       PutLE32(packet, TunnelRosterId());
+      PutLE32(packet, kTunnelVersion);
+      PutLE32(packet, g_tunnel.token.load());
+      PutLE32(packet, 0);  // seq: no acknowledgement wanted
+      PutLE32(packet, 0);  // rtt
+      PutIdentity(packet, g_tunnel.identity);
       TunnelSend(packet);
       next_keepalive = now + kTunnelKeepaliveInterval;
     }
@@ -474,9 +677,11 @@ void TunnelLoop() {
   }
 }
 
-// Asks the server for a virtual address; 0 if it does not answer.
-uint32_t TunnelRegister(uint32_t server_ip) {
+// Asks the server for a virtual address, with the identity; 0 if it does not answer or
+// refuses the identity.
+uint32_t TunnelRegister(uint32_t server_ip, const Identity& identity) {
   Tunnel& t = g_tunnel;
+  t.identity = identity;
   t.socket = ::socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
   if (t.socket == kNoTunnelSocket) {
     return 0;
@@ -495,19 +700,36 @@ uint32_t TunnelRegister(uint32_t server_ip) {
   t.server.sin_port = htons(kTunnelPort);
   t.server.sin_addr.s_addr = htonl(server_ip);
   const uint32_t nonce = uint32_t(std::random_device{}());
-  for (int attempt = 0; attempt < 10; ++attempt) {
-    auto hello = TunnelPacket(kTunnelHello, 12);
+  bool denied = false;
+  for (int attempt = 0; attempt < 10 && !denied; ++attempt) {
+    auto hello = TunnelPacket(kTunnelHello, 20 + 8 + kSecretSize);
     PutLE32(hello, nonce);
     PutLE32(hello, 0);
     PutLE32(hello, TunnelRosterId());
+    PutLE32(hello, kTunnelVersion);
+    PutLE32(hello, 0);  // token: none yet
+    PutIdentity(hello, identity);
     TunnelSend(hello);
     const auto until = std::chrono::steady_clock::now() + std::chrono::milliseconds(300);
     while (std::chrono::steady_clock::now() < until && TunnelReadable(50)) {
       uint8_t buffer[64];
       const int n = ::recv(t.socket, reinterpret_cast<char*>(buffer), sizeof(buffer), 0);
-      if (n >= int(kTunnelHeader + 8) && GetLE32(buffer) == kTunnelMagic &&
-          buffer[4] == kTunnelWelcome && GetLE32(buffer + kTunnelHeader) == nonce) {
+      if (n < int(kTunnelHeader + 8) || GetLE32(buffer) != kTunnelMagic ||
+          GetLE32(buffer + kTunnelHeader) != nonce) {
+        continue;
+      }
+      if (buffer[4] == kTunnelDenied) {
+        REXLOG_ERROR("[net] tunnel: the server refused online identity {:016X} ({}): it "
+                     "holds another secret for that XUID",
+                     identity.xuid, IdentityPath().string());
+        denied = true;
+        break;
+      }
+      if (buffer[4] == kTunnelWelcome) {
         const uint32_t vip = GetLE32(buffer + kTunnelHeader + 4);
+        if (n >= int(kTunnelHeader + 12)) {
+          t.token.store(GetLE32(buffer + kTunnelHeader + 8));
+        }
         t.vip.store(vip);
         std::thread(TunnelLoop).detach();
         return vip;
@@ -588,14 +810,19 @@ const NetState& State() {
     } else {
       REXLOG_ERROR("[net] could not resolve online_server '{}'", REXCVAR_GET(online_server));
     }
+    // Offline nothing reads the XUID from the server's side; no identity file is made.
+    s.identity.xuid = kXuidOnline | 0x7F000001;
     uint32_t ip = 0;
+    if (Online()) {
+      s.identity = LoadIdentity();
+    }
     if (Online() && REXCVAR_GET(online_tunnel)) {
-      ip = TunnelRegister(s.server_ip);
+      ip = TunnelRegister(s.server_ip, s.identity);
       if (ip) {
         REXLOG_INFO("[net] tunnel: server {}:{} assigned {}", FormatIp(s.server_ip), kTunnelPort,
                     FormatIp(ip));
       } else {
-        REXLOG_WARN("[net] tunnel: no answer from {}:{}; playing direct (other players must "
+        REXLOG_WARN("[net] tunnel: no welcome from {}:{}; playing direct (other players must "
                     "be able to reach this address)",
                     FormatIp(s.server_ip), kTunnelPort);
       }
@@ -607,12 +834,7 @@ const NetState& State() {
     if (ip) {
       s.local_ip = ip;
     }
-    const std::string xuid_setting = REXCVAR_GET(online_xuid);
-    if (!xuid_setting.empty()) {
-      s.xuid = std::stoull(xuid_setting, nullptr, 16);
-    } else {
-      s.xuid = 0x0009000000000000ull | (uint64_t(0xEA09) << 32) | s.local_ip;
-    }
+    s.xuid = s.identity.xuid;
     REXLOG_INFO("[net] online: local {} server {} xuid {:016X}", FormatIp(s.local_ip),
                 FormatIp(s.server_ip), s.xuid);
     return s;
@@ -660,8 +882,9 @@ bool IsOnlineUser(uint32_t user_index) {
   return Online() && user_index < LocalUsers();
 }
 
+// Local player k's XUID: the identity's with k in bits 32-33 (see Identity).
 uint64_t UserXuid(uint32_t user_index) {
-  return State().xuid + (uint64_t(user_index) << 32);
+  return State().xuid | (uint64_t(user_index & 3) << 32);
 }
 
 // Extra local players are named like Xbox guests: "Gamertag(1)", "Gamertag(2)".
@@ -1094,6 +1317,81 @@ extern "C" REX_FUNC(__imp__NetDll_XNetQosServiceLookup) {
 }
 
 //----------------------------------------------------------------------------
+// The identity frame. Every TCP connection the game makes to the online server starts with
+// it, ahead of the game's own bytes (little-endian): "NJID", u32 version (1), u64 XUID, the
+// 32-byte secret. The server reads it before the Blaze stream and accepts a sign-in only for
+// the XUID it proves, so the proof belongs to that connection and not to an address other
+// players may share (a household, or a carrier's NAT).
+//----------------------------------------------------------------------------
+
+namespace {
+
+constexpr uint32_t kIdentityFrameVersion = 1;
+
+std::mutex g_identity_frame_mutex;
+std::unordered_set<uint32_t> g_identity_frame_pending;  // guest stream sockets to the server
+
+void NoteServerConnect(uint32_t socket, const uint8_t* sa) {
+  if (LoadBE32(sa + 4) != State().server_ip || IsDatagram(socket)) {
+    return;
+  }
+  std::lock_guard lock(g_identity_frame_mutex);
+  g_identity_frame_pending.insert(socket);
+}
+
+void ForgetIdentityFrame(uint32_t socket) {
+  std::lock_guard lock(g_identity_frame_mutex);
+  g_identity_frame_pending.erase(socket);
+}
+
+// Before the first send on a connection to the server. A new connection's buffer always
+// has room for 48 bytes; if a send would still block, waits for it a little.
+void SendIdentityFrame(uint32_t socket) {
+  if (!Online()) {
+    return;
+  }
+  {
+    std::lock_guard lock(g_identity_frame_mutex);
+    if (!g_identity_frame_pending.erase(socket)) {
+      return;
+    }
+  }
+  TunnelSocket native;
+  if (!NativeHandle(socket, native)) {
+    return;
+  }
+  const Identity& identity = State().identity;
+  std::vector<uint8_t> frame = {'N', 'J', 'I', 'D'};
+  PutLE32(frame, kIdentityFrameVersion);
+  PutLE32(frame, uint32_t(identity.xuid));
+  PutLE32(frame, uint32_t(identity.xuid >> 32));
+  frame.insert(frame.end(), identity.secret.begin(), identity.secret.end());
+  size_t sent = 0;
+  for (int tries = 0; sent < frame.size() && tries < 100; ++tries) {
+    const int n = ::send(native, reinterpret_cast<const char*>(frame.data() + sent),
+                         int(frame.size() - sent), 0);
+    if (n > 0) {
+      sent += size_t(n);
+      continue;
+    }
+    fd_set set;
+    FD_ZERO(&set);
+    FD_SET(native, &set);
+    timeval timeout{0, 10'000};
+    ::select(int(native) + 1, nullptr, &set, nullptr, &timeout);
+  }
+  if (sent == frame.size()) {
+    REXLOG_INFO("[net] identity {:016X} sent on socket {:X}", identity.xuid, socket);
+  } else {
+    REXLOG_ERROR("[net] could not send the identity on socket {:X} ({} of {} bytes); the "
+                 "server will refuse the sign-in",
+                 socket, sent, frame.size());
+  }
+}
+
+}  // namespace
+
+//----------------------------------------------------------------------------
 // Socket tracing, to discover which servers and ports the game expects.
 //----------------------------------------------------------------------------
 
@@ -1102,6 +1400,7 @@ extern "C" REX_FUNC(__imp__NetDll_connect) {
   NBAJAM_ORIGINAL(__imp__NetDll_connect);
   if (Online() && ctx.r5.u32) {
     LogSockaddr("connect", ctx.r4.u32, base + ctx.r5.u32);
+    NoteServerConnect(ctx.r4.u32, base + ctx.r5.u32);
   }
   original(ctx, base);
 }
@@ -1279,7 +1578,9 @@ void TraceStream(const char* what, uint32_t socket, const uint8_t* base, uint32_
 }  // namespace
 
 NBAJAM_SOCKET_TRACE_WITH(recv, (void)0, TraceStream("recv", args[0], base, args[1], result))
-NBAJAM_SOCKET_TRACE_WITH(send, TraceStream("send", ctx.r4.u32, base, ctx.r5.u32, ctx.r6.u32),
+NBAJAM_SOCKET_TRACE_WITH(send,
+                         (SendIdentityFrame(ctx.r4.u32),
+                          TraceStream("send", ctx.r4.u32, base, ctx.r5.u32, ctx.r6.u32)),
                          (void)0)
 std::string NbajamGuestBacktrace(const PPCContext& ctx, const uint8_t* base);
 
@@ -1851,6 +2152,7 @@ extern "C" REX_FUNC(__imp__NetDll_closesocket) {
     }
   }
   SetVirtualPort(socket, 0);
+  ForgetIdentityFrame(socket);
   original(ctx, base);
 }
 
@@ -2154,7 +2456,7 @@ void NoteSessionJoin(const uint8_t* base, uint32_t buffer) {
 // The runtime succeeds without writing the results, and the match host waits for as many
 // registrants as players (DirtySDK's XSession wrapper retries 5 times a second apart,
 // then fails, and ConnApi drops every peer as the match loads). Every session member
-// registers, one registrant per machine (an XUID's low 32 bits are its machine's address).
+// registers, one registrant per machine (an XUID's low 32 bits are its machine's).
 void FillArbitrationResults(uint8_t* base, uint32_t buffer) {
   const uint32_t session = LoadBE32(base + buffer), size = LoadBE32(base + buffer + 20),
                  results = LoadBE32(base + buffer + 24);
@@ -2296,6 +2598,10 @@ void StartOnline() {
   if (Online()) {
     CompatFuture();  // hashing the build and mod takes a moment; start it before the tunnel
   }
+}
+
+void SetOnlineDataFolder(const std::filesystem::path& folder) {
+  g_online_data_folder = folder;
 }
 
 bool OnlineSessionActive() {

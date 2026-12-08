@@ -61,6 +61,7 @@ class NbajamApp : public rex::ReXApp {
     nbajam::WaitForPreviousRun();  // a restart into another edition: the old run ends first
     FindGameData(paths);
     UseRecompLauncherData(paths);
+    nbajam::SetOnlineDataFolder(paths.user_data_root);
     nbajam::ConfigureModPaths(paths);
     nbajam::SetVideoConfigPath(paths.config_path);
   }

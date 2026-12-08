@@ -15,12 +15,15 @@ frame N once it holds input N from every live slot.
 Tunnel packets (little-endian), header: u32 magic, u8 kind, 3 reserved bytes.
 Fields in [] are optional (v2, see PROTOCOL_V2.md); missing ones read as 0.
   kHello      c->s  u32 nonce, u32 wanted virtual address (0 = any)
-                    [, u32 roster, u32 version, u32 token]
+                    [, u32 roster, u32 version, u32 token[, identity]]
   kWelcome    s->c  u32 nonce, u32 virtual address, u32 token, u32 version
+  kDenied     s->c  u32 nonce (0 to a keepalive), u32 reason (1): the lobby holds
+                    another secret for the identity's XUID (NBA Jam)
   kKeepalive  c->s  u32 virtual address[, u32 roster, u32 version, u32 token,
-                    u32 seq, u32 rtt_ms]; also re-registers it after a server
-                    restart or a NAT mapping change
-  kKeepaliveAck s->c  u32 seq, u32 virtual address (to keepalives with a seq)
+                    u32 seq, u32 rtt_ms[, identity]]; also re-registers it after a
+                    server restart or a NAT mapping change
+  kKeepaliveAck s->c  u32 seq, u32 virtual address (to keepalives with a seq
+                    other than 0)
   kData       c->s  u32 dest address, u16 dest port, u16 source port, payload
               s->c  u32 source address, u16 source port, u16 dest port, payload
   kRelay      both  one lockstep relay packet
@@ -33,12 +36,18 @@ version (0 = v1); quick match only pairs equal (roster, version). The token
 is the server's random secret for a virtual address (0 for v1 clients): a
 quiet address only moves to a new endpoint that presents it.
 
+The identity (v3, NBA Jam) is u64 XUID, 32-byte secret: the install's own, from
+its online_identity.toml. The tunnel keeps the secret's SHA-256 with the peer and
+asks the lobby (identity_allowed) whether that XUID may use it, so an impostor
+gets no virtual address. The sign-in itself is proven on the Blaze connection.
+
 Relay slots bind to the first virtual address that sends for them. A slot
 silent for SLOT_DEAD seconds (or never heard within SLOT_FIRST of the start)
 is dead: its input is filled with "no input" so the others play on.
 """
 
 import asyncio
+import hashlib
 import logging
 import secrets
 import struct
@@ -47,10 +56,12 @@ from collections import deque
 
 log = logging.getLogger("tunnel")
 
-PROTOCOL_VERSION = 2
+PROTOCOL_VERSION = 3
 TUNNEL_MAGIC = 0x3154484E  # "NHT1"
 K_HELLO, K_WELCOME, K_KEEPALIVE, K_DATA, K_RELAY, K_KEEPALIVE_ACK = 1, 2, 3, 4, 5, 6
-K_HASH, K_DESYNC = 7, 8
+K_HASH, K_DESYNC, K_DENIED = 7, 8, 9
+DENIED_IDENTITY = 1
+IDENTITY = struct.Struct("<Q32s")  # XUID, secret
 HEADER = struct.Struct("<IB3x")
 VIP_NET = (10 << 24) | (66 << 16)
 PEER_TIMEOUT = 120.0
@@ -98,6 +109,14 @@ def u32s(body, n):
     return list(struct.unpack_from(f"<{have}I", body)) + [0] * (n - have)
 
 
+def read_identity(body, at):
+    """(XUID, SHA-256 of the secret) from the identity at `at`, or None if there is none."""
+    if len(body) < at + IDENTITY.size:
+        return None
+    xuid, secret = IDENTITY.unpack_from(body, at)
+    return xuid, hashlib.sha256(secret).digest()
+
+
 class Bucket:
     """Token bucket: `rate` per second, up to `burst`."""
 
@@ -125,6 +144,7 @@ class Peer:
         self.rtt_ms = 0
         self.last_seen = now
         self.rate = Bucket(RATE_PACKETS, RATE_BURST, now)
+        self.identity = None  # (XUID, secret hash), from v3 hellos and keepalives
 
 
 # -- lockstep relay host ----------------------------------------------------
@@ -485,10 +505,36 @@ class Tunnel(asyncio.DatagramProtocol):
         """Whether a request presenting `token` may take `owner`'s address."""
         return now - owner.last_seen >= REBIND_AFTER and owner.token in (0, token)
 
-    def register(self, addr, nonce, wanted, version, token, now):
+    def identity_allowed(self, identity):
+        """Whether the lobby lets this XUID use this secret (no identity: yes, v1/v2)."""
+        check = getattr(self.lobby, "identity_allowed", None)
+        return identity is None or check is None or check(*identity)
+
+    def deny(self, addr, nonce, identity):
+        log.info("%s:%d: identity %016x refused (another secret)", addr[0], addr[1],
+                 identity[0])
+        self.transport.sendto(HEADER.pack(TUNNEL_MAGIC, K_DENIED)
+                              + struct.pack("<II", nonce, DENIED_IDENTITY), addr)
+
+    def identify(self, peer, identity, nonce):
+        """Gives `peer` the identity if the lobby allows it; else forgets the peer and tells
+        it so. False when refused."""
+        if identity is None or peer.identity == identity:
+            return True
+        if not self.identity_allowed(identity):
+            self.forget(peer)
+            self.deny(peer.addr, nonce, identity)
+            return False
+        peer.identity = identity
+        return True
+
+    def register(self, addr, nonce, wanted, version, token, now, identity=None):
         peer = self.by_addr.get(addr)
         if not peer:
             if not self.admit(addr, now):
+                return None
+            if not self.identity_allowed(identity):
+                self.deny(addr, nonce, identity)
                 return None
             owner = self.by_vip.get(wanted)
             if owner and self.movable(owner, token, now):
@@ -502,6 +548,7 @@ class Tunnel(asyncio.DatagramProtocol):
             new_token = (secrets.randbits(32) or 1) if version else 0
             peer = self.bind(vip, addr, owner.token if owner and owner.token else new_token,
                              now)
+            peer.identity = identity  # allowed above
             self.log_register(now, "%s:%d registered as %s (v%d)", addr[0], addr[1],
                               format_ip(vip), version or 1)
         self.transport.sendto(HEADER.pack(TUNNEL_MAGIC, K_WELCOME) + struct.pack(
@@ -552,15 +599,16 @@ class Tunnel(asyncio.DatagramProtocol):
         body = memoryview(data)[HEADER.size:]
         if kind == K_HELLO and len(body) >= 8:
             nonce, wanted, roster, version, token = u32s(body, 5)
-            peer = self.register(addr, nonce, wanted, version, token, now)
-            if peer:
+            identity = read_identity(body, 20)
+            peer = self.register(addr, nonce, wanted, version, token, now, identity)
+            if peer and self.identify(peer, identity, nonce):
                 self.note(peer, roster, version)
         elif kind == K_KEEPALIVE and len(body) >= 4:
             vip, roster, version, token, seq, rtt_ms = u32s(body, 6)
             peer = self.keepalive(addr, vip, token, now)
-            if peer:
+            if peer and self.identify(peer, read_identity(body, 24), 0):
                 self.note(peer, roster, version, rtt_ms)
-                if len(body) >= 20:
+                if len(body) >= 20 and seq:
                     self.transport.sendto(HEADER.pack(TUNNEL_MAGIC, K_KEEPALIVE_ACK)
                                           + struct.pack("<II", seq, peer.vip), addr)
         elif not peer:

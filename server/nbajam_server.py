@@ -10,8 +10,10 @@ empty reply and a "no handler" line, so the log shows what the game asks for nex
     python server/nbajam_server.py [--host ADDRESS] [--blaze-port 10041] [--trace-tunnel]
 
 Run the game with  --online=true --online_server=<this PC's address>  (two copies on one PC
-also need their own --online_gamertag). The game reaches the redirector as an Xbox LIVE title
-server: our XNet layer (src/nbajam_net.cpp) answers the title server lookup with
+also need their own --online_gamertag and --online_identity). Every TCP connection from the
+game starts with an identity frame (the install's XUID and secret); a sign-in is accepted only
+for the XUID its connection's frame proves (storage.py). The game reaches the redirector as an
+Xbox LIVE title server: our XNet layer (src/nbajam_net.cpp) answers the title server lookup with
 --online_server, and the game connects to its port 42124 in plain TCP (no SSL; on the Xbox,
 LIVE secured the link).
 
@@ -23,11 +25,13 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import hashlib
 import ipaddress
 import logging
 import random
 import secrets
 import socket
+import struct as struct_module
 import time
 from dataclasses import dataclass
 from pathlib import Path
@@ -36,7 +40,7 @@ from blaze import tdf
 import game_manager
 import stats
 from game_manager import GameManager
-from storage import Storage
+from storage import XUID_USER_MASK, Storage
 from tunnel import HEADER, K_DATA, Tunnel
 from blaze.tdf import INT, STRING, STRUCT, Field, blob, i, lst, mp, s, struct, union
 
@@ -108,7 +112,8 @@ EMPTY_REPLY_OK = {
 }
 
 # Blaze error codes: (code << 16) | component; the reply's header carries the code.
-ERRORS = {"GAMEMANAGER_ERR_INVALID_GAME_ID": 0x20004, "GAMEMANAGER_ERR_GAME_FULL": 0x40004}
+ERRORS = {"GAMEMANAGER_ERR_INVALID_GAME_ID": 0x20004, "GAMEMANAGER_ERR_GAME_FULL": 0x40004,
+          "AUTH_ERR_INVALID_TOKEN": 0xD0001}
 
 # Config sections the game fetches after preAuth (Util fetchClientConfig, CFID). OSDK merges
 # them into one dictionary collection.
@@ -185,13 +190,31 @@ def server_instance_info(host: str, ip: int, port: int) -> bytes:
     ])
 
 
-async def read_packets(reader: asyncio.StreamReader):
+# The identity frame the game sends ahead of its own bytes on every TCP connection to the
+# server (src/nbajam_net.cpp, SendIdentityFrame): "NJID", version, XUID, the install's secret.
+IDENTITY_FRAME = struct_module.Struct("<4sIQ32s")
+IDENTITY_MAGIC, IDENTITY_VERSION = b"NJID", 1
+
+
+async def read_packets(reader: asyncio.StreamReader, on_identity=None):
+    """The Blaze packets of a connection. An identity frame at its start is taken off and
+    given to on_identity as (XUID, SHA-256 of the secret)."""
     buffer = b""
+    start = True
     while True:
         chunk = await reader.read(65536)
         if not chunk:
             return
         buffer += chunk
+        if start:
+            if buffer[:4] == IDENTITY_MAGIC[:len(buffer)] and len(buffer) < IDENTITY_FRAME.size:
+                continue  # all or part of a frame so far
+            if buffer[:4] == IDENTITY_MAGIC:
+                _, version, xuid, secret = IDENTITY_FRAME.unpack_from(buffer)
+                buffer = buffer[IDENTITY_FRAME.size:]
+                if on_identity and version == IDENTITY_VERSION:
+                    on_identity((xuid, hashlib.sha256(secret).digest()))
+            start = False
         while True:
             packet, buffer = tdf.decode_packet(buffer)
             if packet is None:
@@ -225,6 +248,9 @@ class BlazeConnection:
         self.user: User | None = None
         # The settings of this connection's last playgroup (createPlaygroup's PGRP).
         self.playgroup_settings: list[Field] = []
+        # (XUID, secret hash) from the connection's identity frame, the only proof a sign-in
+        # is taken on.
+        self.identity: tuple[int, bytes] | None = None
         self.game = None  # the game_manager.Game this player is in
         self.error_code = 0  # set by error(): the handler's reply goes out as that error
         # Notifications a handler wants sent after its reply.
@@ -300,11 +326,24 @@ class BlazeConnection:
     # --- authentication -----------------------------------------------------------------
 
     def xbox_login(self, request: list[Field]) -> list[Field]:
-        """Authentication::ConsoleLoginResponse. The gamertag and XUID are taken on trust:
-        there are no Xbox LIVE tickets to check (see the roadmap's open risks)."""
-        user = self.server.sign_in(field(request, "XUID", 0), field(request, "GTAG", "Player"))
+        """Authentication::ConsoleLoginResponse. There are no Xbox LIVE tickets: the XUID is
+        accepted only if this connection's identity frame proved it (the install's secret;
+        storage.py), and the gamertag follows storage.py's rules."""
+        xuid, asked = field(request, "XUID", 0), field(request, "GTAG", "Player")
+        identity, proof = xuid & ~XUID_USER_MASK, self.identity
+        why = ("no identity frame on the connection" if proof is None
+               else "the frame proves another XUID" if proof[0] != identity
+               else "" if self.server.storage.claim_identity(identity, proof[1])
+               else "another secret is kept for that XUID")
+        if why:
+            log.warning("blaze: %s: sign-in as %016x (%s) refused: %s", self.peer, xuid, asked,
+                        why)
+            return self.error(AUTHENTICATION, "AUTH_ERR_INVALID_TOKEN")
+        user = self.server.sign_in(xuid, asked)
+        self.server.sign_out_others(self, user)
         self.user = user
-        log.info("blaze: %s signed in as %s (Blaze id %d)", self.peer, user.gamertag, user.id)
+        log.info("blaze: %s signed in as %s (Blaze id %d)%s", self.peer, user.gamertag, user.id,
+                 "" if user.gamertag == asked else f", asked for {asked!r}")
         now = int(time.time())
         self.notify(USER_SESSIONS, USER_ADDED, [
             struct("DATA", self.extended_data()), struct("USER", self.user_identification())])
@@ -594,8 +633,9 @@ class TunnelLobby:
     doesn't use the lockstep relay. The tunnel's roster note is NBA Jam's compat id (the build
     and mod set; matchmaking pairs equal ones), and desync hashes go to the game manager."""
 
-    def __init__(self, game_manager: GameManager) -> None:
+    def __init__(self, game_manager: GameManager, storage: Storage) -> None:
         self.game_manager = game_manager
+        self.storage = storage
         game_manager.compat_of = lambda vip: self.rosters.get(vip, 0)
         self.rosters: dict[int, int] = {}
         self.versions: dict[int, int] = {}
@@ -612,6 +652,9 @@ class TunnelLobby:
     def lockstep_hash(self, vip: int, match: int, frame: int,
                       value: int) -> list[tuple[int, int, int]]:
         return self.game_manager.lockstep_hash(vip, match, frame, value)
+
+    def identity_allowed(self, xuid: int, secret_hash: bytes) -> bool:
+        return self.storage.identity_allowed(xuid, secret_hash)
 
 
 TUNNEL_PORT = 3670  # the game's kTunnelPort
@@ -684,8 +727,17 @@ class Server:
         return self.last_playgroup_id
 
     def sign_in(self, xuid: int, gamertag: str) -> User:
-        return User(self.storage.sign_in(xuid, gamertag), xuid, gamertag,
-                    session_key=secrets.token_hex(16))
+        user_id, name = self.storage.sign_in(xuid, gamertag)
+        return User(user_id, xuid, name, session_key=secrets.token_hex(16))
+
+    def sign_out_others(self, connection: BlazeConnection, user: User) -> None:
+        """One session per player: a new sign-in closes an older one (a copy that crashed,
+        or the same identity on another PC)."""
+        for other in list(self.connections):
+            if other is not connection and other.user and other.user.xuid == user.xuid:
+                log.warning("blaze: %s signed in again from %s; closing %s", user.gamertag,
+                            connection.peer, other.peer)
+                other.writer.close()
 
     async def redirector(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter):
         peer = "%s:%d" % writer.get_extra_info("peername")[:2]
@@ -716,7 +768,8 @@ class Server:
         connection = BlazeConnection(self, writer, peer)
         self.connections.add(connection)
         try:
-            async for packet in read_packets(reader):
+            async for packet in read_packets(
+                    reader, lambda identity: setattr(connection, "identity", identity)):
                 await connection.handle(packet)
         except (ConnectionError, ValueError) as error:
             log.info("blaze: %s: %s", peer, error)
@@ -806,12 +859,12 @@ async def main() -> None:
     # traffic goes through here, so nobody opens ports and two copies can share one PC.
     tunnel_class = TracedTunnel if args.trace_tunnel else Tunnel
     if args.sim_latency or args.sim_jitter or args.sim_loss:
-        tunnel = impaired(tunnel_class)(TunnelLobby(server.game_manager), args.sim_latency,
-                                        args.sim_jitter, args.sim_loss)
+        tunnel = impaired(tunnel_class)(TunnelLobby(server.game_manager, server.storage),
+                                        args.sim_latency, args.sim_jitter, args.sim_loss)
         log.info("tunnel: simulating %g ms one way, up to %g ms jitter, %g%% loss",
                  args.sim_latency, args.sim_jitter, args.sim_loss)
     else:
-        tunnel = tunnel_class(TunnelLobby(server.game_manager))
+        tunnel = tunnel_class(TunnelLobby(server.game_manager, server.storage))
     await asyncio.get_running_loop().create_datagram_endpoint(
         lambda: tunnel, local_addr=("0.0.0.0", TUNNEL_PORT))
     asyncio.ensure_future(tunnel.run())

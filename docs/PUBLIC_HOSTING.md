@@ -7,9 +7,10 @@ POST_LAUNCH_ROADMAP.md section 7; testing steps are in docs/ONLINE_TESTING.md.
 
 ## Part 1: what's left
 
-Status (2026-12-06): Online Arena 2v2 works end to end on one PC: login and lobby, quick match,
+Status (2026-12-08): Online Arena 2v2 works end to end on one PC: login and lobby, quick match,
 a full match in lockstep with desync checks, game reports, the week's record, medals, the
-challenges and the Arena Noob achievement. Everything below is still to do.
+challenges and the Arena Noob achievement. Each install now has its own identity, proven to the
+server (items 13 and 14). Everything else below is still to do.
 
 ### A. Prove it on real networks
 1. **Two PCs at home** (the test in docs/ONLINE_TESTING.md). Also measure the traffic a match
@@ -47,17 +48,28 @@ challenges and the Arena Noob achievement. Everything below is still to do.
     never find a match. The server should tell an old build to update.
 
 ### E. Identity and security (launch blockers)
-13. **XUID collisions.** Without `online_xuid` the game makes its XUID from the PC's *local*
-    IP, and the server identifies players by XUID. On the internet, thousands of players share
-    local addresses like 192.168.1.10 behind their routers, so strangers would share one
-    identity, record and gamertag. Fix: each install makes a random identity once and keeps it.
-14. **Proving identity.** The login (`xboxLogin`: GTAG, MAIL, XUID) is taken on trust, and other
-    players see your XUID in the game data, so the XUID can't be the secret. Plan: each install
-    also makes a random secret, proves it to the server in our own tunnel registration (we
-    control both ends of that protocol), and the server only accepts a login for an identity
-    that has proved its secret from the same address. The first identity to use a gamertag owns
-    it; another player asking for it gets a suffix, and names get length and character rules.
-    This changes the game, so the build after it has a new compat id.
+13. **XUID collisions:** done (2026-12-08). The XUID used to come from the PC's address (the
+    tunnel's virtual one, new every run), so strangers could share one and nobody kept their
+    record from one run to the next. Now each install makes a random XUID once and keeps it in
+    `online_identity.toml` in the saves folder (`online_identity` names another file; two copies
+    on one PC need different ones). Local player k signs in as that XUID with k in bits 32-33.
+14. **Proving identity:** done (2026-12-08). The install's file also holds a random 32-byte
+    secret. Every TCP connection the game makes to the server starts with an identity frame
+    (`NJID`, XUID, secret), sent by our socket layer ahead of the game's own bytes; the server
+    keeps the first secret's SHA-256 for an XUID and accepts an `xboxLogin` only for the XUID
+    its connection's frame proves, refusing any other (`AUTH_ERR_INVALID_TOKEN`). Knowing
+    someone's XUID (other players see it) isn't enough, and the proof belongs to the connection,
+    not the address: a first try that only checked for a proof from the same address let an
+    impostor on the same PC in, and would have done the same behind a shared home or carrier
+    address. Tunnel hellos and keepalives (protocol v3) carry the identity too, so an impostor
+    gets no virtual address (kDenied). A new sign-in closes an older session of the same player.
+    The first player to use a gamertag owns it (ignoring case); another asking for it gets a
+    number (`Name2`), and names keep letters, digits and single spaces, start with a letter and
+    have at most 15 characters. Known limits: the secret travels unencrypted, like the rest of
+    the game's traffic, so someone on the path between a player and the server could read it;
+    deleting the file loses the player for good (no recovery); a refused sign-in drops the
+    player back to the main menu without saying why (item 24). Offensive names wait for
+    item 17.
 15. **Harden the Blaze server** (the tunnel already has NHL's limits: datagram size, packets per
     second per endpoint, registrations per second): connections per IP, idle and login
     timeouts, requests per second per connection, a cap on players and games, and a bad request
