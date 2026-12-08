@@ -55,7 +55,7 @@ refresh rate display to show off.
 | 🏆 **Achievements** | All 12 (200G), with toasts as they unlock and a list on F7 |
 | 🎮 **Any controller** | Xbox or PlayStation pads, up to four. PlayStation button prompts appear on their own with a DualShock or DualSense. Per-player remapping, the keyboard as player 1, Steam Input friendly |
 | 💬 **Discord status** | Your Discord profile shows what you're playing: JAM NOW, Road Trip, paused or halftime, a running mod with its author, and for how long |
-| 🧩 **Mods** | The community's PS3 mods (johnz1's 1990s, 2020s and Legends): drop the download on the launcher and play, each with its own saves |
+| 🧩 **Mods** | The community's PS3 mods (johnz1's 1990s, 2020s and Legends): drop the download on the launcher and play, each with its own saves. Or [make your own](#-make-your-own-mods) |
 | 🚀 **A launcher** | Checks your copy, builds the game, picks mods, updates itself from GitHub and saves a problem report for bug reports |
 
 <p align="center">
@@ -124,6 +124,23 @@ so the host's upload speed and the distance between you set the delay. Friends n
 whose developer turned it on, and NBA Jam OFE+ is a non-Steam game there. Steam's own Remote Play
 (one player streaming to their own other device) does work.
 
+## 🧰 Make your own mods
+
+The **[NBA Jam OFE+ Mod Tools](https://github.com/DockingOnly/nbajam-ofe-plus-mod-tools)** let you
+make mods of your own, working on your own game's files. Plain Python, and the game comes with a
+Python to run them.
+
+| What you can change | |
+|---|---|
+| 🏀 **Rosters and ratings** | Teams, players, ratings, the Jam Store and Road Trip, one field at a time or as a spreadsheet |
+| 💬 **Text** | Any line of the game's text |
+| 🧍 **How players look** | Body (average, thin, ripped), head size, jersey cut, shoes, and another team's uniform |
+| 🎨 **Textures** | Export to PNG, edit in any image editor, import back into the game's archives |
+| 🧩 **PS3 mods** | The importer behind the launcher's Add a mod, to build on johnz1's editions |
+
+**[Download the mod tools](https://github.com/DockingOnly/nbajam-ofe-plus-mod-tools/releases/latest)**
+and unzip them into your NBA Jam OFE+ folder. Their page is the guide to making a mod.
+
 ## How it works
 
 Nothing emulates the game. Its PowerPC code is translated, function by function, into C++ by the
@@ -162,7 +179,8 @@ The full story, with the findings behind each step, is in the [roadmap](ROADMAP.
 
 For developers: [docs/DEVELOPING.md](docs/DEVELOPING.md) covers building the game and the
 launcher, scripted controller input for tests, reading the game in Ghidra, and the tools in
-[`tools/`](tools). Mod makers: [mods/README.md](mods/README.md).
+[`tools/`](tools). Mod makers: the [mod tools](https://github.com/DockingOnly/nbajam-ofe-plus-mod-tools)
+and [mods/README.md](mods/README.md).
 
 ## Credits
 
