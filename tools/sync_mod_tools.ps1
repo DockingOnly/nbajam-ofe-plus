@@ -9,14 +9,17 @@
     release into tools\ (launcher/ModTools.cs) and runs mod_import.py from it, so a tools release
     is what players' Add a mod uses from then on.
 
-    This copies each tool as HEAD has it (never uncommitted edits) into DEST\tools and shows what
-    changed there. Then, in DEST: commit, `python make_zip.py VERSION`, tag vVERSION, push, and
+    This copies each tool as HEAD has it (never uncommitted edits) into DEST\tools, shows what
+    changed there, and runs tools/test_mod_tools.py on those copies (-Full adds importing the PS3
+    mods in game\mod-downloads, a few minutes more). A failed test stops it: every launcher
+    downloads the newest release, so a broken one breaks Add a mod for everyone. Then, in DEST:
+    commit, `python make_zip.py VERSION`, tag vVERSION, push, and
     `gh release create vVERSION dist\nbajam-ofe-plus-mod-tools-VERSION.zip --verify-tag`.
 
 .EXAMPLE
     .\tools\sync_mod_tools.ps1 ..\nbajam-ofe-plus-mod-tools
 #>
-param([Parameter(Mandatory)][string]$Dest)
+param([Parameter(Mandatory)][string]$Dest, [switch]$Full)
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path $PSScriptRoot -Parent
 
@@ -43,3 +46,8 @@ try {
 }
 Write-Host "Copied $($tools.Count) tools from $(git -C $repo rev-parse --short HEAD) into $Dest\tools"
 git -C $Dest status --short -- tools
+
+$testArgs = @((Join-Path $PSScriptRoot 'test_mod_tools.py'), '--tools', (Join-Path $Dest 'tools'))
+if ($Full) { $testArgs += '--full' }
+& python @testArgs
+if ($LASTEXITCODE) { throw "The tools in $Dest\tools failed a test: fix them here before releasing" }

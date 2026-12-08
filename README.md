@@ -182,8 +182,8 @@ The full story, with the findings behind each step, is in the [roadmap](ROADMAP.
 
 For developers: [docs/DEVELOPING.md](docs/DEVELOPING.md) covers building the game and the
 launcher, scripted controller input for tests, reading the game in Ghidra, and the tools in
-[`tools/`](tools). Mod makers: the [mod tools](https://github.com/DockingOnly/nbajam-ofe-plus-mod-tools)
-and [mods/README.md](mods/README.md).
+[`tools/`](tools). Mod makers: the [mod tools](https://github.com/DockingOnly/nbajam-ofe-plus-mod-tools),
+whose README is the guide; [mods/README.md](mods/README.md) says how to play mods.
 
 ## Credits
 
