@@ -442,7 +442,8 @@ mode lists once the flow works), Jam Party, four separate PCs, and direct PC-to-
 tunnel as a fallback to cut latency.
 
 **Phase 5 and hosting:** `docs/PUBLIC_HOSTING.md` lists everything left before online play goes
-public and the plan for the public server (a VPS in Chicago). Nothing from online play is pushed
+public and the plan for the public server (a VPS in Chicago or New Jersey, picked in the closed
+beta). Nothing from online play is pushed
 or released until all of it is done.
 
 **Testing:** two copies on one PC, each with its own virtual address, driven by the input scripts;

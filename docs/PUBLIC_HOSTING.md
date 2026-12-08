@@ -102,20 +102,61 @@ lobby) and UDP 3670 (the tunnel). All match traffic passes through the tunnel, s
 location adds to every player's delay. That rules out web hosting platforms (HTTP only, no raw
 UDP) and points to a VPS in the middle of the player base.
 
-### Provider
-**Recommended: Vultr or Linode (Akamai) in Chicago,** on the smallest plan with 1 to 2 GB of
-memory (about $5 to $12 a month). Chicago is near Indiana and about even to both US coasts; both
-providers bill by the hour, so trial runs cost very little, and both have many US sites if a
-second region is ever needed. Pick between them on price and the location's network on the day.
+### Provider and location
+Two sites are in the running, picked in the closed beta (Rollout, step 2) by where the players
+turn out to be:
 
-- **If attacks start:** a public game server can be flooded to knock players off. Move to a
-  host with DDoS protection made for game traffic, such as OVHcloud (Virginia or Oregon). With
-  players connecting by host name, moving is a DNS change, not a game update.
-- **Cheapest fallback:** Hetzner (Virginia or Oregon), at the cost of fewer US sites and less
-  traffic included on US plans.
-- **Not:** Oracle Cloud (card refused), web platforms without UDP.
+- **Chicago:** the middle of the US, near Indiana. Best if most players are in the US, West
+  Coast included.
+- **New Jersey / New York:** the closest US site to the UK (London to New York is about 70 ms
+  per round trip, to Chicago about 91). Best if UK players are a real share of the player base.
+  Washington, Montreal and Toronto are all further from London than New York (75, 77 and
+  81 ms), so they don't help.
 
-Prices change; check the providers' pricing pages when buying.
+Every match passes through the server's relay, so a match's round trip is both players' round
+trips to the server added together, and the lockstep turns about that into input delay. In ms,
+datacenter to datacenter, from WonderNetwork's hourly pings (2026-11-24 to 12-08); home
+connections add some:
+
+| Match | Chicago | New York / NJ | Washington / N. Virginia |
+|---|---|---|---|
+| UK and UK | 182 | 140 | 151 |
+| UK and New York | 109 | ~72 | ~82 |
+| UK and Indiana | 98 | 93 | 100 |
+| UK and Los Angeles | 145 | 136 | 133 |
+| Indiana and Indiana | 14 | 46 | 50 |
+| Indiana and Los Angeles | 61 | 89 | 83 |
+| Los Angeles and Los Angeles | 108 | 132 | 116 |
+| Los Angeles and Seattle | 99 | 127 | 133 |
+| Dallas and Los Angeles | 77 | 103 | 95 |
+
+So the East Coast helps UK players against each other and against the US East Coast. UK against
+the Midwest or the West costs about the same from either site, since both are on the way. Midwest,
+Texas and West Coast players lose 25 to 35 ms against each other. Even from New York two UK
+players are about 140 ms apart; only a relay in London fixes that (Risks). From the dev PC in
+Indiana (2026-12-08): Chicago 24 ms, Toronto 35, New Jersey 42, OVHcloud Vint Hill 42, Hetzner
+Ashburn 57, London 112.
+
+**Recommended: Vultr,** on the smallest plan: $5 a month for 1 vCPU, 1 GB and 1 TB of traffic
+($6 for 2 TB; $0.01 per GB over). It has Chicago, New Jersey and London, bills by the hour, so a
+week on each site costs very little, and takes PayPal as well as cards. Linode (Akamai) has
+Chicago and Newark at the same price ($5 for 1 GB and 1 TB, $12 for 2 GB), though Akamai prices
+some regions differently.
+
+- **If attacks start:** a public game server can be flooded to knock players off. Either add
+  Vultr's DDoS protection ($10 a month, 10 Gbps, every location) or move to OVHcloud's VPS in
+  Vint Hill, Virginia: from $4.54 a month for 2 cores, 4 GB and unlimited traffic, with DDoS
+  protection and daily backups included (check the commitment terms when ordering; OVHcloud's
+  US and Canadian accounts are separate). Vint Hill is about 5 ms further from London than New
+  York. OVHcloud's DDoS protection tuned for game traffic comes only with its dedicated game
+  servers (about $340 a month). With players connecting by host name, moving is a DNS change,
+  not a game update.
+- **Cheapest fallback:** Hetzner (Ashburn, Virginia, from €5.49 a month), at the cost of fewer
+  US sites, less traffic included on US plans, and the slowest East Coast site from Indiana.
+- **Not:** Oracle Cloud (card refused), web platforms without UDP, DigitalOcean (New York and
+  Toronto, $6 a month for 1 GB: nothing it does better).
+
+Prices as of 2026-12-08; they change, so check the providers' pricing pages when buying.
 
 ### Domain and DNS
 - A cheap domain (about $10 to $15 a year), for example `play.<name>.com`, with an A record
@@ -158,26 +199,33 @@ server version runs a full match first, with `online_arena_full.txt` driving two
 ### Rollout
 1. **Private test:** the VPS with you and one or two friends outside your home network, on a
    test build. Exit: matches end cleanly, no desyncs, the identity scheme holds.
-2. **Closed beta:** 10 to 20 invited players on the release candidate for a week or two. Exit:
-   no crash or stuck lobby in the logs, delay acceptable across the US, backups and alerts
-   proven.
+2. **Closed beta:** 10 to 20 invited players on the release candidate for a week or two, UK
+   players included: a week with the server in Chicago and a week in New Jersey, then keep the
+   site that suits where the players are (Provider and location). Exit: no crash or stuck lobby
+   in the logs, delay acceptable across the US and to the UK, backups and alerts proven.
 3. **Public launch:** the release (README, launcher settings, default server), announced. Watch
    the server closely for the first days, with the rollback ready.
 
 ### Costs
 About $10 to $15 a month: the VPS ($5 to $12), backups or snapshots (a dollar or two) and the
-domain (about $1 a month).
+domain (about $1 a month). $10 more for Vultr's DDoS protection if attacks start.
 
 ### Risks
 - **Attacks:** DDoS (above), floods of logins or bad packets (item 15).
 - **One machine, one point of failure:** restart on failure, alerts, backups, and a tested
   rebuild of the machine from scratch (a written list of steps, or the Docker image).
-- **Players overseas:** Europe to Chicago adds about 100 ms per round trip. A second region
-  splits the player pool, so wait until there are players to split.
+- **Players overseas:** London to Chicago is about 91 ms per round trip, to New York about 70;
+  Amsterdam and Frankfurt are 10 to 15 ms further. Through any North American server two UK
+  players are at least 140 ms apart. Two ways out, both bigger changes for later: direct
+  PC-to-PC links (planned after launch) take the server off the path for players who can
+  connect directly, and a second relay in London, picked per match, keeps one lobby, so the
+  player pool doesn't split. Today the game sends match traffic to the `online_server` address,
+  so the server would have to hand each match a relay address. A separate European server would
+  split the pool, so wait until there are players to split.
 - **Identity mistakes** are hard to undo after launch, which is why items 13 and 14 come first.
 
 ### Decisions for later
-- Provider and location (recommended: Vultr or Linode, Chicago).
+- Location: Chicago or New Jersey, picked in the closed beta (recommended provider: Vultr).
 - Domain name.
 - Launch scope (item 8) and friends lists (item 5).
 - The gamertag rules (item 14) and house rules (item 25).
