@@ -80,5 +80,8 @@ What to look for:
   first win, and five wins in a week earn a bronze medal and the Arena Noob achievement). The
   server log has `game N report: ... won, ... lost`. Records are kept in
   `server/data/nbajam.db`.
+- **Discord status** (not checked online yet): with the Discord app running, the profile reads
+  "Online Arena: in the lobby", then "Online Arena: in a match" with the online badge. Each change
+  is a `discord:` line in the log.
 
 Keep both copies' logs and the server's output for anything that goes wrong.
