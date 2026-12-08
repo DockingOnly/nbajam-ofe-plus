@@ -16,10 +16,13 @@ mod = "1990s"
 ```
 
 or start the game with `--mod=1990s`. Leave it empty to play the base game. The window title shows
-which mod is running.
+which mod is running, and the game's Credits page (Help and Options > Credits) credits its author.
 
 Each mod keeps its own progress in `Documents\nbajam\mods\<name>`, apart from the base game's
-(`Documents\nbajam`): unlocks from one mod would make no sense in another.
+(`Documents\nbajam`): unlocks from one mod would make no sense in another. A PS3 mod imported
+from now on keeps each version's progress apart too (`2020s_v6.00`), as on the PS3, where each
+version is a game of its own and its saves don't carry over. Importing the version you already
+have again keeps its progress.
 
 ## Importing a PlayStation 3 mod
 
@@ -53,7 +56,7 @@ mods/
             xenon/...     and data/xenon
 ```
 
-`mod.toml` is optional and only describes the mod:
+`mod.toml` is optional and describes the mod:
 
 ```toml
 name = "My Mod"
@@ -61,8 +64,24 @@ version = "1.0"
 author = "you"
 ```
 
-While the mod runs, its name, version and author show in the window title ("My Mod v1.0 - a mod
-by you"), and its name and author on the player's Discord status.
+While the mod runs, its name and version show in the window title ("My Mod v1.0"), and its name
+and author on the player's Discord status. The game's Credits page gets a section on top for it
+("My Mod", "Created by you") unless the mod's own `data/common/config/credits.txt` already names
+its author, as the PS3 mods' do.
+
+Two more settings, both optional:
+
+```toml
+base = "2020s"          # this mod goes on top of mods/2020s
+saves = "my-mod-v2"     # its progress goes in Documents\nbajam\mods\my-mod-v2
+```
+
+- **`base`**: a mod made of fixes or extras for another one holds only its own files and names
+  the mod it goes on. Choosing it plays the base mod with its files on top; a file both have comes
+  from this one. A base can have a base of its own (four deep at most).
+- **`saves`**: the folder its progress goes in. Without it a mod keeps its base's progress, or
+  for a mod with no base, uses its folder name. Change it in a new version whose saves wouldn't
+  work with the last one's.
 
 What can be replaced:
 

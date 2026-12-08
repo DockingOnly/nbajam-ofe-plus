@@ -4,8 +4,10 @@
 
 #include <algorithm>
 #include <cctype>
+#include <fstream>
+#include <iterator>
 #include <map>
-#include <optional>
+#include <span>
 #include <string_view>
 #include <system_error>
 #include <vector>
@@ -19,6 +21,7 @@
 #include <rex/filesystem/devices/host_path_device.h>
 #include <rex/filesystem/devices/host_path_entry.h>
 #include <rex/filesystem/devices/null_device.h>
+#include <rex/filesystem/file.h>
 #include <rex/filesystem/vfs.h>
 #include <rex/logging.h>
 #include <rex/runtime.h>
@@ -29,17 +32,22 @@ REXCVAR_DEFINE_STRING(mod, "", "NBAJam/Mods",
 namespace nbajam {
 namespace {
 
-std::optional<ModInfo> g_active;
+std::vector<ModInfo> g_stack;  // the running mods, lowest first; empty for the base game
+std::filesystem::path g_saves;  // where their saves go
 std::vector<std::string> g_errors;
 std::vector<std::string> g_notes;
 
-// A folder name only: nothing that could reach outside mods/.
+// A mod that goes on a mod that goes on ... at most this deep.
+constexpr size_t kMaxStack = 4;
+
+// A folder name only: nothing that could reach outside mods/, nor a name Windows refuses.
 bool IsValidId(std::string_view id) {
-  if (id.empty() || id == "." || id == "..") {
+  if (id.empty() || id == "." || id == ".." || id.back() == '.' || id.back() == ' ') {
     return false;
   }
   for (char c : id) {
-    if (c == '/' || c == '\\' || c == ':' || static_cast<unsigned char>(c) < 0x20) {
+    if (std::string_view("/\\:*?\"<>|").find(c) != std::string_view::npos ||
+        static_cast<unsigned char>(c) < 0x20) {
       return false;
     }
   }
@@ -85,6 +93,15 @@ std::string ChosenModId(const std::filesystem::path& config_path) {
   return id;
 }
 
+// name, version, author, base and saves from a mod.toml.
+void ReadModFields(const toml::table& table, ModInfo& mod) {
+  mod.name = table["name"].value_or(mod.name);
+  mod.version = table["version"].value_or(std::string());
+  mod.author = table["author"].value_or(std::string());
+  mod.base = table["base"].value_or(std::string());
+  mod.saves = table["saves"].value_or(std::string());
+}
+
 void ReadModToml(ModInfo& mod) {
   const auto path = mod.root / "mod.toml";
   std::error_code ec;
@@ -93,30 +110,40 @@ void ReadModToml(ModInfo& mod) {
     return;
   }
   try {
-    auto table = toml::parse_file(path.string());
-    mod.name = table["name"].value_or(mod.name);
-    mod.version = table["version"].value_or(std::string());
-    mod.author = table["author"].value_or(std::string());
+    ReadModFields(toml::parse_file(path.string()), mod);
   } catch (const toml::parse_error& err) {
     g_errors.push_back(fmt::format("mods: can't read {}: {}", path.string(), err.what()));
   }
 }
 
-// The game's drive with the mod laid over it: one tree of the game's folders and files, where a
-// file the mod also has points at the mod's copy. Needed because the game only checks UPDATE:
-// for some folders (bigs, genbigs, config, fe, scrape, data\common); the database, strings and
-// boot screens are read from the game drive alone.
-//
-// It has to be one tree: the game opens folders, then files relative to the folder's entry, so
-// a lookup that only answered whole paths would never be asked. Folders keep the game's host
-// path (the VFS checks a file exists next to its folder when opened by full path), so a file
-// only the mod has is reachable on UPDATE: only, as before.
-class OverlayDirEntry : public rex::filesystem::HostPathEntry {
+using rex::X_STATUS;  // the X_STATUS_* macros name it bare
+
+// A folder of the layered drive (below). It isn't a host path entry, so the VFS doesn't check
+// that a file opened in it sits on disk next to the folder: in a layered folder each file can
+// come from a different layer.
+class OverlayDirFile : public rex::filesystem::File {
+ public:
+  using File::File;
+  void Destroy() override { delete this; }
+  rex::X_STATUS ReadSync(std::span<uint8_t>, size_t, size_t* out_bytes_read) override {
+    if (out_bytes_read) {
+      *out_bytes_read = 0;
+    }
+    return X_STATUS_FILE_IS_A_DIRECTORY;
+  }
+  rex::X_STATUS WriteSync(std::span<const uint8_t>, size_t, size_t* out_bytes_written) override {
+    if (out_bytes_written) {
+      *out_bytes_written = 0;
+    }
+    return X_STATUS_ACCESS_DENIED;
+  }
+};
+
+class OverlayDirEntry : public rex::filesystem::Entry {
  public:
   OverlayDirEntry(rex::filesystem::Device* device, rex::filesystem::Entry* parent,
-                  std::string_view path, const std::filesystem::path& host_path,
-                  const rex::filesystem::FileInfo* info)
-      : HostPathEntry(device, parent, path, host_path) {
+                  std::string_view path, const rex::filesystem::FileInfo* info)
+      : Entry(device, parent, path) {
     attributes_ = rex::filesystem::kFileAttributeDirectory;
     if (info) {
       create_timestamp_ = info->create_timestamp;
@@ -124,32 +151,32 @@ class OverlayDirEntry : public rex::filesystem::HostPathEntry {
       write_timestamp_ = info->write_timestamp;
     }
   }
+  rex::X_STATUS Open(uint32_t desired_access, rex::filesystem::File** out_file) override {
+    *out_file = new OverlayDirFile(desired_access, this);
+    return X_STATUS_SUCCESS;
+  }
   void AddChild(rex::filesystem::Entry* entry) { children_.emplace_back(entry); }
 };
 
-// A drive made of folders laid over each other (the game's or the mod's first, then what goes
-// over it): one tree where each file comes from the last layer that has it. With replace_only,
-// later layers only replace the first layer's files and add no names of their own.
+// A drive made of folders laid over each other (the game's, then the mods, then files made at
+// startup): one tree of every layer's folders and files, where a file comes from the last layer
+// that has it. Needed because the game only checks UPDATE: for some folders (bigs, genbigs,
+// config, fe, scrape, data\common); the database, strings and boot screens are read from the
+// game drive alone. UPDATE: is layered the same way, from the lowest mod up.
 //
-// The VFS checks that a file it opens is still on disk as its folder's host path plus its name,
-// and a folder's host path is that of the first layer that has it. So a later layer can't add
-// files in a folder the first layer has, only replace them; the game drive's later layers only
-// replace game files, and UPDATE: (the mod, whose folders lack most of the game's) is
-// replace_only.
+// It has to be one tree: the game opens folders, then files relative to the folder's entry, so
+// a lookup that only answered whole paths would never be asked.
 class LayeredDevice : public rex::filesystem::HostPathDevice {
  public:
-  LayeredDevice(std::string_view mount_path, std::vector<std::filesystem::path> roots,
-                bool replace_only = false)
-      : HostPathDevice(mount_path, roots.front(), true),
-        roots_(std::move(roots)),
-        replace_only_(replace_only) {}
+  LayeredDevice(std::string_view mount_path, std::vector<std::filesystem::path> roots)
+      : HostPathDevice(mount_path, roots.front(), true), roots_(std::move(roots)) {}
 
   bool Initialize() override {
     std::error_code ec;
     if (!std::filesystem::is_directory(roots_.front(), ec)) {
       return false;
     }
-    auto* root = new OverlayDirEntry(this, nullptr, "", roots_.front(), nullptr);
+    auto* root = new OverlayDirEntry(this, nullptr, "", nullptr);
     root_.reset(root);
     Populate(root, roots_);
     return true;
@@ -189,13 +216,12 @@ class LayeredDevice : public rex::filesystem::HostPathDevice {
         continue;
       }
       for (auto& info : rex::filesystem::ListFiles(dirs[layer])) {
-        if (replace_only_ && layer > 0 && !children.contains(Lower(info.name))) {
-          continue;
-        }
         auto& src = children[Lower(info.name)];
         if (src.paths.empty()) {
           src.paths.resize(dirs.size());
           src.info = info;
+        } else if (info.type != src.info.type) {
+          continue;  // a file in one layer, a folder in another: the lower one stays
         } else if (info.type == rex::filesystem::FileInfo::Type::kFile) {
           src.info.total_size = info.total_size;
           src.info.write_timestamp = info.write_timestamp;
@@ -208,16 +234,8 @@ class LayeredDevice : public rex::filesystem::HostPathDevice {
     }
     for (auto& [key, src] : children) {
       if (src.info.type == rex::filesystem::FileInfo::Type::kDirectory) {
-        // Folders keep the first layer's host path that has them.
-        std::filesystem::path host;
-        for (const auto& path : src.paths) {
-          if (!path.empty()) {
-            host = path;
-            break;
-          }
-        }
         auto path = rex::string::utf8_join_guest_paths(dir->path(), rex::path_to_utf8(src.info.name));
-        auto* child = new OverlayDirEntry(this, dir, path, host, &src.info);
+        auto* child = new OverlayDirEntry(this, dir, path, &src.info);
         dir->AddChild(child);
         Populate(child, src.paths);
       } else {
@@ -233,7 +251,6 @@ class LayeredDevice : public rex::filesystem::HostPathDevice {
   }
 
   std::vector<std::filesystem::path> roots_;
-  bool replace_only_;
   std::unique_ptr<rex::filesystem::Entry> root_;
   size_t replaced_ = 0;
 };
@@ -260,21 +277,91 @@ bool ReplaceDevice(rex::filesystem::VirtualFileSystem* vfs, std::string_view mou
   return ok;
 }
 
+bool ContainsNoCase(std::string_view text, std::string_view word) {
+  if (word.empty()) {
+    return false;
+  }
+  return std::search(text.begin(), text.end(), word.begin(), word.end(), [](char a, char b) {
+           return std::tolower(static_cast<unsigned char>(a)) ==
+                  std::tolower(static_cast<unsigned char>(b));
+         }) != text.end();
+}
+
+// The game's Credits page (data/common/config/credits.txt, '%' starting a heading) with a
+// section on top for each running mod its credits don't already name: the mod's name and
+// "Created by <author>". The PS3 mods credit themselves there. Written to the cache, laid out like
+// the game, and that folder returned; empty when no mod needs it.
+std::filesystem::path WriteCredits(rex::Runtime* runtime, const std::filesystem::path& game_root) {
+  if (g_stack.empty() || runtime->cache_root().empty()) {
+    return {};
+  }
+  const auto relative = std::filesystem::path("data") / "common" / "config" / "credits.txt";
+  // The credits the game would show: the highest mod's that has them, else the game's.
+  auto source = game_root / relative;
+  std::error_code ec;
+  for (const auto& mod : g_stack) {
+    if (std::filesystem::is_regular_file(mod.root / relative, ec)) {
+      source = mod.root / relative;
+    }
+  }
+  std::ifstream in(source, std::ios::binary);
+  if (!in) {
+    REXLOG_WARN("mods: can't read {}, so the Credits page doesn't credit the mod", source.string());
+    return {};
+  }
+  const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+  const std::string eol = text.find("\r\n") != std::string::npos ? "\r\n" : "\n";
+  std::string credits;
+  std::vector<std::string> credited;
+  for (auto it = g_stack.rbegin(); it != g_stack.rend(); ++it) {
+    if (ContainsNoCase(text, it->author.empty() ? it->name : it->author)) {
+      continue;
+    }
+    credits += it->author.empty()
+                   ? "%Mod" + eol + eol + it->name + eol + eol + eol
+                   : "%" + it->name + eol + eol + "Created by " + it->author + eol + eol + eol;
+    credited.push_back(ModCredit(*it));
+  }
+  const auto out = runtime->cache_root() / "mods" / rex::to_path(g_stack.back().id);
+  const auto file = out / relative;
+  if (credits.empty()) {
+    std::filesystem::remove(file, ec);
+    return {};
+  }
+  credits += text;
+  std::filesystem::create_directories(file.parent_path(), ec);
+  std::ofstream f(file, std::ios::binary | std::ios::trunc);
+  if (!f.write(credits.data(), static_cast<std::streamsize>(credits.size()))) {
+    REXLOG_ERROR("mods: can't write {}", file.string());
+    return {};
+  }
+  for (const auto& name : credited) {
+    REXLOG_INFO("mods: the Credits page credits {}", name);
+  }
+  return out;
+}
+
 }  // namespace
 
 void OverlayGameDrive(rex::Runtime* runtime, const std::filesystem::path& generated) {
-  if ((!g_active && generated.empty()) || !runtime || !runtime->file_system()) {
+  if ((g_stack.empty() && generated.empty()) || !runtime || !runtime->file_system()) {
     return;
   }
   auto* vfs = runtime->file_system();
   const auto game_root = std::filesystem::absolute(runtime->game_data_root());
-  std::vector<std::filesystem::path> layers{game_root};
-  if (g_active) {
-    layers.push_back(g_active->root);
-  }
+  // Files made at startup, over the game's and the mods' own.
+  std::vector<std::filesystem::path> made;
   if (!generated.empty()) {
-    layers.push_back(generated);
+    made.push_back(generated);
   }
+  if (auto credits = WriteCredits(runtime, game_root); !credits.empty()) {
+    made.push_back(std::move(credits));
+  }
+  std::vector<std::filesystem::path> layers{game_root};
+  for (const auto& mod : g_stack) {
+    layers.push_back(mod.root);
+  }
+  layers.insert(layers.end(), made.begin(), made.end());
   auto device = std::make_unique<LayeredDevice>(kGameDevice, layers);
   if (!device->Initialize()) {
     REXLOG_ERROR("mods: can't lay {} over the game drive", layers.back().string());
@@ -282,29 +369,55 @@ void OverlayGameDrive(rex::Runtime* runtime, const std::filesystem::path& genera
   }
   const size_t replaced = device->replaced();
   ReplaceDevice(vfs, kGameDevice, std::move(device));
-  if (g_active) {
-    REXLOG_INFO("mods: '{}' laid over the game drive ({} of the game's files replaced)",
-                g_active->id, replaced);
+  if (g_stack.empty()) {
+    return;
   }
-  // With a mod, the game looks for front-end files on UPDATE: first, so generated files replace
-  // the mod's own copies there too. Ones the mod lacks stay off UPDATE: and come from the game
-  // drive.
-  if (g_active && !generated.empty()) {
-    auto update = std::make_unique<LayeredDevice>(
-        kUpdateDevice, std::vector<std::filesystem::path>{g_active->root, generated}, true);
+  REXLOG_INFO("mods: '{}' laid over the game drive ({} of the game's files replaced)",
+              g_stack.back().id, replaced);
+  // The game looks for some files on UPDATE: first, so that is the mods (the lowest is already
+  // there, from update_data_root) with the others and the files made at startup over it.
+  std::vector<std::filesystem::path> update_layers;
+  for (const auto& mod : g_stack) {
+    update_layers.push_back(mod.root);
+  }
+  update_layers.insert(update_layers.end(), made.begin(), made.end());
+  if (update_layers.size() > 1) {
+    auto update = std::make_unique<LayeredDevice>(kUpdateDevice, update_layers);
     if (!update->Initialize() || !ReplaceDevice(vfs, kUpdateDevice, std::move(update))) {
-      REXLOG_ERROR("mods: can't lay {} over UPDATE:", generated.string());
+      REXLOG_ERROR("mods: can't lay {} over UPDATE:", update_layers.back().string());
     }
   }
 }
 
+namespace {
+
+// mods/<id> and its mod.toml; false (with the reason kept for the log) if it can't be played.
+bool LoadMod(const std::filesystem::path& mods, const std::string& id, ModInfo& mod) {
+  if (!IsValidId(id)) {
+    g_errors.push_back(fmt::format("mods: '{}' is not a mod folder name; playing the base game", id));
+    return false;
+  }
+  mod.id = id;
+  mod.name = id;
+  mod.root = mods / rex::to_path(id);
+  std::error_code ec;
+  if (!std::filesystem::is_directory(mod.root, ec)) {
+    g_errors.push_back(fmt::format("mods: {} not found; playing the base game", mod.root.string()));
+    return false;
+  }
+  if (!std::filesystem::is_directory(mod.root / "data", ec)) {
+    g_notes.push_back(fmt::format(
+        "mods: '{}' has no data folder, so it changes nothing; its files belong under data/", id));
+  }
+  ReadModToml(mod);
+  return true;
+}
+
+}  // namespace
+
 void ConfigureModPaths(rex::PathConfig& paths) {
   const std::string id = ChosenModId(paths.config_path);
   if (id.empty()) {
-    return;
-  }
-  if (!IsValidId(id)) {
-    g_errors.push_back(fmt::format("mods: '{}' is not a mod folder name; playing the base game", id));
     return;
   }
   const auto mods = FindModsFolder();
@@ -313,26 +426,51 @@ void ConfigureModPaths(rex::PathConfig& paths) {
         "mods: no mods folder next to the game; can't play '{}', playing the base game", id));
     return;
   }
-  ModInfo mod;
-  mod.id = id;
-  mod.name = id;
-  mod.root = *mods / rex::to_path(id);
-  std::error_code ec;
-  if (!std::filesystem::is_directory(mod.root, ec)) {
-    g_errors.push_back(fmt::format("mods: {} not found; playing the base game", mod.root.string()));
-    return;
+  // The chosen mod and the ones it goes on, lowest first.
+  std::vector<ModInfo> stack;
+  for (std::string next = id; !next.empty();) {
+    if (std::any_of(stack.begin(), stack.end(), [&](const ModInfo& m) { return m.id == next; })) {
+      g_errors.push_back(fmt::format(
+          "mods: '{}' goes on itself (through '{}'); playing the base game", next, stack.front().id));
+      return;
+    }
+    if (stack.size() == kMaxStack) {
+      g_errors.push_back(fmt::format(
+          "mods: '{}' goes on more than {} mods; playing the base game", id, kMaxStack));
+      return;
+    }
+    ModInfo mod;
+    if (!LoadMod(*mods, next, mod)) {
+      if (!stack.empty()) {
+        g_errors.push_back(fmt::format("mods: '{}' goes on '{}', which can't be played",
+                                       stack.front().id, next));
+      }
+      return;
+    }
+    next = mod.base;
+    stack.insert(stack.begin(), std::move(mod));
   }
-  if (!std::filesystem::is_directory(mod.root / "data", ec)) {
-    g_notes.push_back(fmt::format(
-        "mods: '{}' has no data folder, so it changes nothing; its files belong under data/", id));
-  }
-  ReadModToml(mod);
 
-  paths.update_data_root = mod.root;
+  // Saves go where the highest mod that says so puts them, else under the lowest mod's name.
+  std::string saves = stack.front().id;
+  for (auto it = stack.rbegin(); it != stack.rend(); ++it) {
+    if (!it->saves.empty()) {
+      if (IsValidId(it->saves)) {
+        saves = it->saves;
+      } else {
+        g_errors.push_back(fmt::format("mods: saves = \"{}\" in '{}' is not a folder name; saves go in '{}'",
+                                       it->saves, it->id, saves));
+      }
+      break;
+    }
+  }
+
+  paths.update_data_root = stack.front().root;
   // Saves apart from the base game's; the shader cache (cache_root, already
   // resolved from the base folder) stays shared.
-  paths.user_data_root = paths.user_data_root / "mods" / rex::to_path(id);
-  g_active = std::move(mod);
+  paths.user_data_root = paths.user_data_root / "mods" / rex::to_path(saves);
+  g_saves = paths.user_data_root;
+  g_stack = std::move(stack);
 }
 
 void LogModStatus() {
@@ -342,11 +480,13 @@ void LogModStatus() {
   for (const auto& message : g_notes) {
     REXLOG_WARN("{}", message);
   }
-  if (g_active) {
-    REXLOG_INFO("mods: playing '{}'{}{} from {}", g_active->name,
-                g_active->version.empty() ? "" : " v" + g_active->version,
-                g_active->author.empty() ? "" : " by " + g_active->author,
-                g_active->root.string());
+  for (auto it = g_stack.rbegin(); it != g_stack.rend(); ++it) {
+    REXLOG_INFO("mods: {} '{}'{}{} from {}", it == g_stack.rbegin() ? "playing" : "on top of",
+                it->name, it->version.empty() ? "" : " v" + it->version,
+                it->author.empty() ? "" : " by " + it->author, it->root.string());
+  }
+  if (!g_stack.empty()) {
+    REXLOG_INFO("mods: saves in {}", g_saves.string());
   }
 }
 
@@ -366,13 +506,13 @@ std::vector<ModInfo> InstalledMods() {
     if (id.front() == '.' || id.ends_with(".importing")) {
       continue;
     }
-    ModInfo mod{id, id, {}, {}, entry.path()};
+    ModInfo mod;
+    mod.id = id;
+    mod.name = id;
+    mod.root = entry.path();
     if (std::filesystem::exists(mod.root / "mod.toml", ec)) {
       try {
-        auto table = toml::parse_file((mod.root / "mod.toml").string());
-        mod.name = table["name"].value_or(mod.name);
-        mod.version = table["version"].value_or(std::string());
-        mod.author = table["author"].value_or(std::string());
+        ReadModFields(toml::parse_file((mod.root / "mod.toml").string()), mod);
       } catch (const toml::parse_error&) {
         // Reported when the mod is chosen and started.
       }
@@ -385,7 +525,11 @@ std::vector<ModInfo> InstalledMods() {
 }
 
 const ModInfo* ActiveMod() {
-  return g_active ? &*g_active : nullptr;
+  return g_stack.empty() ? nullptr : &g_stack.back();
+}
+
+const std::vector<ModInfo>& ActiveMods() {
+  return g_stack;
 }
 
 std::string ModCredit(const ModInfo& mod) {
@@ -393,14 +537,11 @@ std::string ModCredit(const ModInfo& mod) {
 }
 
 std::string WindowTitle() {
-  if (!g_active) {
+  if (g_stack.empty()) {
     return "NBA Jam OFE+";
   }
-  std::string title = g_active->name;
-  if (!g_active->version.empty()) {
-    title += " v" + g_active->version;
-  }
-  return g_active->author.empty() ? title + " (mod)" : title + " - a mod by " + g_active->author;
+  const auto& mod = g_stack.back();
+  return mod.version.empty() ? mod.name : mod.name + " v" + mod.version;
 }
 
 }  // namespace nbajam

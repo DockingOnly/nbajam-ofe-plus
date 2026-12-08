@@ -699,7 +699,6 @@ std::filesystem::path BuildFrontEndMovies(rex::Runtime* runtime) {
   // (The folder's name is from when it only held the PlayStation movies.)
   const auto out = runtime->cache_root() / "button_prompts";
   const auto game = std::filesystem::absolute(runtime->game_data_root());
-  const ModInfo* mod = ActiveMod();
 
   std::vector<std::string_view> movies(std::begin(kLabelled), std::end(kLabelled));
   for (const auto& test : kTests) {
@@ -721,8 +720,10 @@ std::filesystem::path BuildFrontEndMovies(rex::Runtime* runtime) {
       continue;
     }
     auto source = game / relative;
-    if (mod && std::filesystem::is_regular_file(mod->root / relative, ec)) {
-      source = mod->root / relative;
+    for (const auto& layer : ActiveMods()) {  // the highest mod's copy, else the game's
+      if (std::filesystem::is_regular_file(layer.root / relative, ec)) {
+        source = layer.root / relative;
+      }
     }
     auto data = ReadFile(source);
     if (!data) {

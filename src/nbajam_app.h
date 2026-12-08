@@ -53,7 +53,7 @@ class NbajamApp : public rex::ReXApp {
   // executable (release layout), else "game/extracted" in any parent folder (repo layout).
   // Saves and the shader cache go to the runtime's default, Documents\nbajam, or under
   // RecompLauncher to its data folder (UseRecompLauncherData). A mod (nbajam_mods.h) is mounted
-  // as UPDATE: and keeps its saves in a mods\<id> folder there; once the runtime is set up it
+  // as UPDATE: and keeps its saves in a mods\<saves> folder there; once the runtime is set up it
   // is also laid over the game drive (OnPostSetup).
   void OnConfigurePaths(rex::PathConfig& paths) override {
     FindGameData(paths);
@@ -123,7 +123,7 @@ class NbajamApp : public rex::ReXApp {
   }
 
   // The game's name in the title bar, without the SDK's build stamp (SDK patch 0024); a running
-  // mod is credited there instead.
+  // mod's name and version instead (its author is credited on the game's Credits page).
   std::string GetWindowTitle() const override { return nbajam::WindowTitle(); }
 
   // Log the achievements (loaded with the module), and title the window again now the mod is

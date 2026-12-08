@@ -8,6 +8,11 @@ published as PS3 `.pkg` packages.
 Status (2026-12-02): **steps 1 and 2 done** (`src/nbajam_mods.cpp`, `tools/mod_import.py`, [mods/README.md](../mods/README.md)): the three published mods import and play. Steps 3-5 planned. Sizes as in the [roadmap](../ROADMAP.md): **S** days,
 **M** weeks.
 
+2026-12-08: a mod can go on another (`base`), each version of an imported PS3 mod keeps its own
+saves (`saves`), and the mod's author is credited on the game's Credits page instead of in the
+window title. See [Improving the published mods](#improving-the-published-mods) for what the
+three mods can't do themselves and what this port could do about it.
+
 ---
 
 ## What we learned from openjam
@@ -51,14 +56,21 @@ screens are read from the game drive alone: found 2026-12-02 when the imported 1
 its logos with the base game's rosters, and an empty `bounce.db` in the mod changed nothing.
 (The first trace, which logged folder opens on `UPDATE:`, made it look like every folder.)
 
-So the app also **lays the mod over the game drive** (`ModOverlayDevice` in
+So the app also **lays the mod over the game drive** (`LayeredDevice` in
 `src/nbajam_mods.cpp`, installed from `OnPostSetup`): the game drive becomes one tree of the
 game's folders and files in which a file the mod also has points at the mod's copy. It has to be
 a tree, not a path lookup, because the game opens folders and then files relative to the folder
-entry. Folders keep the game's host path, since the VFS checks a file exists next to its folder
-when opened by full path; a file only the mod has is therefore reachable through `UPDATE:` only.
-The runtime's catch-all null device on `\Device\Harddisk0` is re-registered after the overlay,
-as the VFS takes the first device whose mount path matches.
+entry. The runtime's catch-all null device on `\Device\Harddisk0` is re-registered after the
+overlay, as the VFS takes the first device whose mount path matches.
+
+Its folders are not the SDK's host path entries (2026-12-08). The VFS checks that a file opened
+by full path is on disk next to its folder's host path, which only holds when the folder and the
+file come from the same layer. Until then folders kept the first layer's host path, so a later
+layer could only replace files that layer had, and `UPDATE:` (mod, then files made at startup)
+dropped anything else. A folder that is an entry of our own, opened as a handle with no host file
+behind it (like a disc image's), skips that check, so every layer can add files anywhere. That is
+what lets one mod go on another (`base` in `mod.toml`): the game drive is the game, then each
+mod from the lowest, then the files made at startup; `UPDATE:` is the same without the game.
 
 One catch: path settings in `nbajam.toml` are read *after* the SDK fixes its paths, so only the
 command line can set `update_data_root`. Our app sets it in `OnConfigurePaths`, loading
@@ -72,14 +84,16 @@ command line can set `update_data_root`. Our app sets it in `OnConfigurePaths`, 
 nbajam.exe, nbajam.toml
 mods/
     1990s/
-        mod.toml            name, version, author, description, made_from (e.g. "PS3 v2.0")
+        mod.toml            name, version, author, made_from (e.g. "PS3 NPUB19910 01.10"),
+                            saves (e.g. "1990s_v1.10"), base (the mod it goes on, if any)
         data/common/...     only the files this mod changes, in the game's own layout
         data/xenon/...
         textures/           optional: loose .dds replacements (step 3)
 Documents\nbajam\
     <xuid>\584111EC\...     base game saves, as now
     cache\                  shader cache, shared by all mods
-    mods\1990s\<xuid>\...   each mod's own saves
+    cache\mods\<id>\...     the Credits page with the mod's credit, when it needs one
+    mods\<saves>\<xuid>\... each mod's own saves (its `saves`, else its base's, else its id)
 ```
 
 Choosing: `mod = "1990s"` in `nbajam.toml`, or `--mod=1990s`. Empty plays the base game.
@@ -195,6 +209,42 @@ saved as `mod = "<id>"` and plays from the next start; the game isn't restarted 
 
 - Still to do: the M9 launcher gets a mod list and an "install mod" button calling
   `mod_import.py`.
+
+## Improving the published mods
+
+Looked at 2026-12-08. johnz1's release notes list what the three mods can't do. Most of it is
+code, which this port can change and a PS3 mod can't:
+
+- **Commentary**: he can't put audio back into the game. Teams are named for their old cities
+  ("New Jersey Nets", "Charlotte Bobcats", "New Orleans Hornets", "Team EA"), and new players use
+  the voice line of a player with the same last name ("Baron Davis" for Anthony Davis). He
+  suggests splicing existing words ("Charlotte" + "Hornets"); a hook on the speech lookup could
+  do that from a table in the mod.
+- **Limits**: 67 teams (a 68th crashes), 39 arenas, a fixed number of player model slots.
+- **ATTRIBDB** (`attribdb_big.ast`: uniform, body shape, shorts length per player) can't be
+  edited. He reports it is the AttribSys format of Need for Speed and Burnout, which is known.
+
+  Done 2026-12-08: `tools/attribdb.py`, below; [mods/README.md](../mods/README.md) shows mod
+  makers how to use it.
+- **Workarounds**: blank players on two-man teams so either can be played, 3PT and STL capped at
+  8 for balance.
+- **Saves**: each version is a new PS3 title and saves don't carry over. Done here: `saves`.
+- **The online entry**: the mods' main menu shows "------" for ONLINE ARENA. That label is in
+  the mod's strings database (`data/xenon/loc/eng_us.db`): without the mod's main menu change the
+  label stays "------". The strings are stored compressed in EA's TDB format (field type 13; the
+  table holds 4401 strings), the same format as `bounce.db`, so putting the label back needs a
+  TDB reader and writer. The mods' one change to the main menu itself (`mainmenu.ast`, the same
+  15 bytes of script in all three) sets `m_iVersionLevel` from `GameSetup.GetVersionLevel()` on
+  the menu object when it starts.
+- **Tools**: his `bounce.db` editor and modding guide were never released. A TDB reader and
+  writer here would serve `bounce.db` (rosters, ratings, Jam Store, Road Trip difficulty) and the
+  strings alike.
+
+  Done 2026-12-08: `tools/tdb.py`, below; [mods/README.md](../mods/README.md) shows mod makers
+  how to use it. The online entry is fixed with it: the label is the string `TXT_ONLINE_ARENA`,
+  which the mods set to `" ----- "`, and `mod_import.py` puts the 360 game's `ONLINE ARENA` back.
+  It does the same for `LEADERBOARDS`, and for the strings still in the PS3's wording for its own
+  system (below).
 
 ## EA's TDB databases (`tools/tdb.py`)
 
