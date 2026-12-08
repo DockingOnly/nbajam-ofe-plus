@@ -18,8 +18,10 @@ param([Parameter(Mandatory)][string]$Dest)
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path $PSScriptRoot -Parent
 
-# The same files as make_release.ps1's $modTools.
-$tools = 'mod_import.py', 'ps3_pkg.py', 'bgfa.py', 'refpack.py', 'xenos_tex.py', 'tdb.py', 'attribdb.py'
+# Every mod tool. The game's release ships only the importer among them (make_release.ps1's
+# $modTools), which the launcher's "Add a mod" runs.
+$tools = 'mod_import.py', 'ps3_pkg.py', 'bgfa.py', 'refpack.py', 'xenos_tex.py', 'tdb.py', 'attribdb.py',
+    'mod_check.py'
 $paths = $tools | ForEach-Object { "tools/$_" }
 
 if (-not (Test-Path (Join-Path $Dest '.git'))) { throw "$Dest is not a checkout of the mod tools repository" }

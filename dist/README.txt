@@ -148,6 +148,10 @@ From a command line it is the same tool:
      python\python.exe tools\mod_import.py <the mod's .zip or .pkg files>
 Mods are made from your own downloads, in your own copy: none come with the port.
 
+Making your own mods: the mod tools (textures, archives, rosters, how players look,
+and a checker) are released on their own, with a guide:
+     https://github.com/DockingOnly/nbajam-ofe-plus-mod-tools
+
 Known issues
 ------------
 - The launcher isn't code-signed, so SmartScreen may warn about it. See the Unblock
