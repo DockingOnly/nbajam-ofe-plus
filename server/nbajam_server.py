@@ -19,6 +19,15 @@ LIVE secured the link).
 
 Reply layouts come from the game itself: `python tools/blaze_tags.py <ClassName>` lists the
 members a Blaze class decodes, in wire order.
+
+Facing the internet (docs/PUBLIC_HOSTING.md items 15 to 17): connections are capped in all and
+per address, and new ones per address per second; a connection must sign in within
+LOGIN_TIMEOUT and is closed after IDLE_TIMEOUT without a request (the game pings every 15 s);
+requests past REQUEST_RATE a second are slowed down, and a connection that keeps it up is
+closed; signed-in players are capped, and so is how many new identities one address makes an
+hour. A malformed request fails only its own connection. Game reports count only when they
+agree (reports.py). Bans and blocked gamertag words come from the database (server/admin.py),
+reloaded every BAN_REFRESH seconds; a banned player still connected is closed then.
 """
 
 from __future__ import annotations
@@ -39,9 +48,10 @@ from pathlib import Path
 from blaze import tdf
 import game_manager
 import stats
-from game_manager import GameManager
-from storage import XUID_USER_MASK, Storage
-from tunnel import HEADER, K_DATA, Tunnel
+from game_manager import BadRequest, GameManager
+from reports import MatchReports
+from storage import BAN_ADDRESS, XUID_USER_MASK, Storage
+from tunnel import HEADER, K_DATA, Bucket, Tunnel
 from blaze.tdf import INT, STRING, STRUCT, Field, blob, i, lst, mp, s, struct, union
 
 REDIRECTOR_PORT = 42124
@@ -152,6 +162,25 @@ INTEGER_SETTINGS: dict[str, int] = {
 # Blaze's own name for the game; the redirector request carries it as NAME.
 SERVICE_NAME = "nbajam-2012-xbl2"
 
+LOGIN_TIMEOUT = 60.0      # seconds from connecting to signing in (the game takes about 1)
+IDLE_TIMEOUT = 180.0      # seconds without a request (the game pings every 15, pingPeriod)
+REDIRECTOR_TIMEOUT = 30.0  # a redirector connection asks one thing
+REQUEST_RATE, REQUEST_BURST = 20, 100  # requests a second per connection (sign-in: ~40)
+THROTTLED_MAX = 600       # requests slowed down before a connection is closed (30 s of it)
+CONNECT_RATE, CONNECT_BURST = 2, 20    # new connections a second per address
+NEW_IDENTITIES_PER_HOUR = 10  # new players (identities) per address
+MAX_WRITE_BUFFER = 1 << 20  # bytes waiting to go to a connection that doesn't read them
+BAN_REFRESH = 10.0        # seconds between reloads of the bans and checks of who's online
+# Requests a connection may send before signing in; the rest get an empty reply.
+BEFORE_SIGN_IN = {(UTIL, 0x7), (UTIL, 0x1), (UTIL, 0x2), (AUTHENTICATION, 0xAA)}
+
+
+@dataclass
+class Limits:
+    max_connections: int = 2000  # TCP connections in all (redirector and Blaze)
+    max_per_ip: int = 16         # TCP connections from one address (a home or a carrier NAT)
+    max_players: int = 1000      # players signed in
+
 log = logging.getLogger("server")
 status_log = logging.getLogger("status")
 
@@ -196,13 +225,22 @@ IDENTITY_FRAME = struct_module.Struct("<4sIQ32s")
 IDENTITY_MAGIC, IDENTITY_VERSION = b"NJID", 1
 
 
-async def read_packets(reader: asyncio.StreamReader, on_identity=None):
+class Timeout(ConnectionError):
+    pass
+
+
+async def read_packets(reader: asyncio.StreamReader, on_identity=None, timeout=None):
     """The Blaze packets of a connection. An identity frame at its start is taken off and
-    given to on_identity as (XUID, SHA-256 of the secret)."""
+    given to on_identity as (XUID, SHA-256 of the secret). timeout() gives the seconds the
+    next read may wait; past them the connection ends with Timeout."""
     buffer = b""
     start = True
     while True:
-        chunk = await reader.read(65536)
+        try:
+            chunk = await asyncio.wait_for(reader.read(65536),
+                                           None if timeout is None else max(timeout(), 0.001))
+        except asyncio.TimeoutError:
+            raise Timeout("timed out") from None
         if not chunk:
             return
         buffer += chunk
@@ -243,9 +281,15 @@ EXTERNAL_REF_XBOX, PERSONA_ACTIVE = 1, 1
 class BlazeConnection:
     """One game connected to the Blaze port, from preAuth to logout."""
 
-    def __init__(self, server: Server, writer: asyncio.StreamWriter, peer: str):
+    def __init__(self, server: Server, writer: asyncio.StreamWriter, peer: str,
+                 address: str = ""):
         self.server, self.writer, self.peer = server, writer, peer
+        self.address = address  # the peer's IP address
         self.user: User | None = None
+        now = time.monotonic()
+        self.connected = self.last_request = now
+        self.requests = Bucket(REQUEST_RATE, REQUEST_BURST, now)
+        self.throttled = 0
         # The settings of this connection's last playgroup (createPlaygroup's PGRP).
         self.playgroup_settings: list[Field] = []
         # (XUID, secret hash) from the connection's identity frame, the only proof a sign-in
@@ -279,6 +323,26 @@ class BlazeConnection:
         }
         self.handlers.update(server.game_manager.handlers(self))
 
+    def timeout(self) -> float:
+        """Seconds until this connection is closed if nothing comes."""
+        now = time.monotonic()
+        idle = self.last_request + IDLE_TIMEOUT - now
+        return idle if self.user else min(idle, self.connected + LOGIN_TIMEOUT - now)
+
+    async def throttle(self) -> None:
+        """Holds a request back while the connection is over its rate (TCP then slows the
+        sender down); a connection that keeps it up is closed."""
+        while not self.requests.allow(time.monotonic()):
+            self.throttled += 1
+            if self.throttled > THROTTLED_MAX:
+                raise BadRequest(f"more than {REQUEST_RATE} requests a second, for too long")
+            await asyncio.sleep(1 / REQUEST_RATE)
+
+    def close(self, why: str) -> None:
+        log.warning("blaze: %s%s: closed: %s", self.peer,
+                    f" ({self.user.gamertag})" if self.user else "", why)
+        self.writer.close()
+
     def notify(self, component: int, command: int, fields: list[Field]) -> None:
         """A notification to this connection, sent after the reply being built."""
         self.after_reply.append((component, command, fields))
@@ -296,8 +360,12 @@ class BlazeConnection:
     def send(self, component: int, command: int, fields: list[Field], *, type: int = REPLY,
              id: int = 0, error: int = 0) -> None:
         body = tdf.encode(fields)
+        if self.writer.is_closing():
+            return
         self.writer.write(tdf.encode_packet(component, command, body, error=error, type=type,
                                             id=id))
+        if self.writer.transport.get_write_buffer_size() > MAX_WRITE_BUFFER:
+            self.close("it doesn't read what the server sends")
         names = NOTIFICATION_NAMES if type == NOTIFY else COMMANDS
         what = names.get((component, command), f"command {command:#x}")
         kind = {REPLY: "reply", NOTIFY: "notification", ERROR_REPLY: "error"}.get(type, hex(type))
@@ -308,8 +376,14 @@ class BlazeConnection:
 
     async def handle(self, packet: tdf.Packet) -> None:
         log.info("blaze <- %s\n%s", describe(packet), tdf.dump(packet.fields))
-        handler = self.handlers.get((packet.component, packet.command))
-        if handler is None:
+        self.last_request = time.monotonic()
+        key = (packet.component, packet.command)
+        handler = self.handlers.get(key)
+        if handler is not None and self.user is None and key not in BEFORE_SIGN_IN:
+            log.warning("blaze: %s: %s before signing in; empty reply", self.peer,
+                        describe(packet))
+            self.send(packet.component, packet.command, [], id=packet.id)
+        elif handler is None:
             level = logging.INFO if (packet.component, packet.command) in EMPTY_REPLY_OK                 else logging.WARNING
             log.log(level, "blaze: no handler for %s; sending an empty reply", describe(packet))
             self.send(packet.component, packet.command, [], id=packet.id)
@@ -330,11 +404,23 @@ class BlazeConnection:
         accepted only if this connection's identity frame proved it (the install's secret;
         storage.py), and the gamertag follows storage.py's rules."""
         xuid, asked = field(request, "XUID", 0), field(request, "GTAG", "Player")
+        if not isinstance(xuid, int) or not isinstance(asked, str):
+            raise BadRequest("xboxLogin without an XUID and a gamertag")
         identity, proof = xuid & ~XUID_USER_MASK, self.identity
+        server = self.server
+        ban = server.bans.identity(identity) if proof and proof[0] == identity else None
         why = ("no identity frame on the connection" if proof is None
                else "the frame proves another XUID" if proof[0] != identity
-               else "" if self.server.storage.claim_identity(identity, proof[1])
+               else f"banned ({ban.describe()})" if ban
+               else "the server is full" if server.players_online() >= server.limits.max_players
+               else "too many new players from this address"
+               if not server.storage.identity_known(identity) and not server.new_identity_allowed(
+                   self.address)
+               else "" if server.storage.claim_identity(identity, proof[1])
                else "another secret is kept for that XUID")
+        if ban and ban.with_address and server.storage.identity_allowed(identity, proof[1]):
+            # Only for the banned player themself (their secret): anyone can name an XUID.
+            server.ban_address_too(ban, self.address)
         if why:
             log.warning("blaze: %s: sign-in as %016x (%s) refused: %s", self.peer, xuid, asked,
                         why)
@@ -457,8 +543,13 @@ class BlazeConnection:
     def user_settings_save(self, request: list[Field]) -> list[Field]:
         if self.user:
             key, data = field(request, "KEY", ""), field(request, "DATA", "")
-            self.server.storage.save_user_setting(self.user.id, key, data)
-            log.info("blaze: saved user setting %r = %r", key, data)
+            if not isinstance(key, str) or not isinstance(data, str):
+                raise BadRequest("userSettingsSave without a key and data")
+            if self.server.storage.save_user_setting(self.user.id, key, data):
+                log.info("blaze: saved user setting %r = %r", key, data)
+            else:
+                log.warning("blaze: %s: user setting %r (%d characters) refused: too big or "
+                            "too many", self.user.gamertag, key[:64], len(data))
         return []
 
     def user_settings_load_all(self, request: list[Field]) -> list[Field]:
@@ -573,42 +664,24 @@ class BlazeConnection:
         """GameReporting (legacy)::submitGameReport: each player's copy sends one at the end
         of a match (GRID the game, FNSH 1 if it was played to the end, RPRT each player's
         stats by player id, USERRESULT 0 for one who played to the end, 3 for one who quit).
-        The first report of a match is recorded for every player in it who played it; the
-        others are compared with it. A player wins on a positive pointSpread, or by playing to
-        the end when everyone else quit."""
+        The match counts once the reports agree (reports.py)."""
         game_id, finished = field(request, "GRID", 0), field(request, "FNSH", 0) == 1
         players = self.server.game_manager.match_players.get(game_id, set())
         if not self.user or self.user.id not in players:
-            log.info("blaze: game report for game %d from someone not in it", game_id)
+            log.info("blaze: game report for game %r from someone not in it", game_id)
             return []
-        reports = {pid: dict(field(report, "RPRT", [])) for pid, report in field(request, "RPRT", [])
-                   if pid in players}
-
-        def number(values: dict[str, str], key: str) -> int:
-            try:
-                return int(values.get(key, "0"))
-            except ValueError:
-                return 0
-        stayed = {pid for pid, values in reports.items()
-                  if finished and number(values, "USERRESULT") in (0, 1)}
-        results = {pid: (number(values, "pointSpread") > 0
-                         or (pid in stayed and len(reports) > 1 and stayed == {pid}),
-                         number(values, "timePlayed"), pid in stayed)
-                   for pid, values in reports.items()}
-        first = self.server.game_reports.setdefault(game_id, results)
-        while len(self.server.game_reports) > game_manager.MATCHES_KEPT:
-            self.server.game_reports.pop(next(iter(self.server.game_reports)))
-        if first is not results:
-            if first != results:
-                log.warning("blaze: game %d: %s's report differs from the first: %s, %s",
-                            game_id, self.user.gamertag, results, first)
-            return []
-        for pid, (won, seconds, played) in results.items():
-            self.server.arena_stats.record(pid, game_id, won, seconds, played,
-                                           stats.challenge_stats(reports[pid]))
-        log.info("blaze: game %d report: %s", game_id, ", ".join(
-            f"{pid} {'won' if won else 'lost'}{'' if played else ' (quit)'}"
-            for pid, (won, _, played) in results.items()))
+        reports = {}
+        for item in field(request, "RPRT", []):
+            if not (isinstance(item, tuple) and len(item) == 2 and isinstance(item[0], int)
+                    and isinstance(item[1], list)):
+                raise BadRequest("a game report that isn't stats by player id")
+            values = field(item[1], "RPRT", [])
+            if not isinstance(values, list) or not all(
+                    isinstance(kv, tuple) and len(kv) == 2 and isinstance(kv[0], str)
+                    and isinstance(kv[1], str) for kv in values):
+                raise BadRequest("a game report whose stats aren't text")
+            reports[item[0]] = dict(values)
+        self.server.reports.submit(self.user.id, game_id, finished, reports)
         return []
 
     def get_region_counts(self, request: list[Field]) -> list[Field]:
@@ -631,11 +704,15 @@ class BlazeConnection:
 class TunnelLobby:
     """What NHL's tunnel (tunnel.py) expects of its lobby. NBA Jam's lobby is Blaze, which
     doesn't use the lockstep relay. The tunnel's roster note is NBA Jam's compat id (the build
-    and mod set; matchmaking pairs equal ones), and desync hashes go to the game manager."""
+    and mod set; matchmaking pairs equal ones), and desync hashes go to the game manager. The
+    tunnel carries a datagram only between two players in one game, and takes no banned
+    address or identity."""
 
-    def __init__(self, game_manager: GameManager, storage: Storage) -> None:
-        self.game_manager = game_manager
-        self.storage = storage
+    def __init__(self, server: Server) -> None:
+        self.server = server
+        self.game_manager = game_manager = server.game_manager
+        self.storage = server.storage
+        self.may_reach = game_manager.may_reach
         game_manager.compat_of = lambda vip: self.rosters.get(vip, 0)
         self.rosters: dict[int, int] = {}
         self.versions: dict[int, int] = {}
@@ -654,7 +731,11 @@ class TunnelLobby:
         return self.game_manager.lockstep_hash(vip, match, frame, value)
 
     def identity_allowed(self, xuid: int, secret_hash: bytes) -> bool:
-        return self.storage.identity_allowed(xuid, secret_hash)
+        return (self.server.bans.identity(xuid) is None
+                and self.storage.identity_allowed(xuid, secret_hash))
+
+    def address_allowed(self, address: str) -> bool:
+        return self.server.bans.address(address) is None
 
 
 TUNNEL_PORT = 3670  # the game's kTunnelPort
@@ -695,13 +776,21 @@ class Server:
         self.qos_port = qos_port
         self.qos_sites = qos_sites
         self.storage = storage
+        self.limits = Limits()
         self.last_playgroup_id = 0
         self.connections: set[BlazeConnection] = set()
+        # Open TCP connections (redirector and Blaze) by address, and new connections and new
+        # identities by address.
+        self.per_ip: dict[str, int] = {}
+        self.connect_rate: dict[str, Bucket] = {}
+        self.identity_rate: dict[str, Bucket] = {}
+        self.refused = 0  # connections refused (banned, over a limit)
+        self.bans = storage.bans()
+        self.tunnel: Tunnel | None = None
         self.game_manager = GameManager()
         self.arena_stats = stats.ArenaStats(storage.db, INTEGER_SETTINGS)
-        # Each match's first game report: game id -> player id -> (won, seconds, played out);
-        # the last game_manager.MATCHES_KEPT.
-        self.game_reports: dict[int, dict[int, tuple[bool, int, bool]]] = {}
+        self.reports = MatchReports(self.game_manager, self.arena_stats, self.is_online,
+                                    storage.gamertags)
         # Util config the game reads after preAuth (Blaze's names; times as Blaze writes them).
         self.client_config = {
             "associationListSkipInitialSet": "1",
@@ -719,8 +808,101 @@ class Server:
         in_match = sum(1 for g in games if g.state == game_manager.IN_GAME)
         t = tunnel.status()
         return (f"status: {players} players online, {len(games)} games ({in_match} in a match), "
-                f"{len(self.game_manager.searches)} searching, {len(self.game_reports)} matches "
-                f"reported, {t['tunnel_peers']} on the tunnel, {t['desyncs']} desyncs")
+                f"{len(self.game_manager.searches)} searching, {self.reports.recorded} matches "
+                f"reported ({self.reports.disputed} disputed), {t['tunnel_peers']} on the "
+                f"tunnel, {self.game_manager.desyncs} desyncs, {self.refused} connections and "
+                f"{self.game_manager.refused} game commands refused")
+
+    def players_online(self) -> int:
+        return sum(1 for c in self.connections if c.user is not None)
+
+    def is_online(self, user_id: int) -> bool:
+        return any(c.user is not None and c.user.id == user_id for c in self.connections)
+
+    def attach_tunnel(self, tunnel: Tunnel) -> None:
+        """A player's tunnel address counts only if the tunnel has it registered to the
+        identity of the player's own connection."""
+        def owner(vip: int, connection: BlazeConnection) -> bool:
+            peer = tunnel.by_vip.get(vip)
+            return (peer is not None and peer.identity is not None
+                    and connection.identity is not None
+                    and peer.identity[0] == connection.identity[0])
+        self.game_manager.vip_owner = owner
+        self.tunnel = tunnel
+
+    # --- limits and bans ------------------------------------------------------------------
+
+    def admit(self, address: str, what: str) -> bool:
+        """Whether a new TCP connection from this address may stay open; counts it if so."""
+        now = time.monotonic()
+        ban = self.bans.address(address)
+        why = (f"banned ({ban.describe()})" if ban
+               else "too many connections" if sum(self.per_ip.values())
+               >= self.limits.max_connections
+               else "too many connections from it" if self.per_ip.get(address, 0)
+               >= self.limits.max_per_ip
+               else "connecting too often" if not self.connect_rate.setdefault(
+                   address, Bucket(CONNECT_RATE, CONNECT_BURST, now)).allow(now)
+               else "")
+        if why:
+            self.refused += 1
+            log.info("%s: %s refused: %s", what, address, why)
+            return False
+        self.per_ip[address] = self.per_ip.get(address, 0) + 1
+        return True
+
+    def release(self, address: str) -> None:
+        left = self.per_ip.get(address, 0) - 1
+        if left > 0:
+            self.per_ip[address] = left
+        else:
+            self.per_ip.pop(address, None)
+
+    def new_identity_allowed(self, address: str) -> bool:
+        now = time.monotonic()
+        return self.identity_rate.setdefault(address, Bucket(
+            NEW_IDENTITIES_PER_HOUR / 3600, NEW_IDENTITIES_PER_HOUR, now)).allow(now)
+
+    def ban_address_too(self, ban, address: str) -> None:
+        """An identity ban made with --address also bans the address the player connects
+        from (the server keeps no player's address, so it's taken when they're seen)."""
+        if not address or self.bans.address(address):
+            return
+        days = None if ban.expires is None else max(ban.expires - time.time(), 60) / 86400
+        new = self.storage.add_ban(BAN_ADDRESS, address, f"with ban #{ban.id}"
+                                   + (f": {ban.reason}" if ban.reason else ""), days)
+        log.warning("bans: %s banned with ban #%d (ban #%d)", address, ban.id, new)
+        self.bans = self.storage.bans()
+
+    def refresh_bans(self) -> None:
+        """Reloads the bans and closes the connections they now cover, and the ones of players
+        an admin renamed (not in the middle of a match: at its end)."""
+        self.bans = self.storage.bans()
+        users = {c.user.id: c for c in self.connections if c.user}
+        names = self.storage.gamertags(users)
+        for connection in list(self.connections):
+            user = connection.user
+            ban = (self.bans.address(connection.address)
+                   or (self.bans.identity(user.xuid) if user else None))
+            if ban:
+                if user and ban.kind != BAN_ADDRESS and ban.with_address:
+                    self.ban_address_too(ban, connection.address)
+                connection.close(f"banned ({ban.describe()})")
+            elif user and names.get(user.id, user.gamertag) != user.gamertag:
+                game = connection.game
+                if not (game and game.state == game_manager.IN_GAME):
+                    connection.close(f"renamed {names[user.id]} by an admin")
+        if self.tunnel:
+            for peer in list(self.tunnel.by_vip.values()):
+                if self.bans.address(peer.addr[0]) or (
+                        peer.identity and self.bans.identity(peer.identity[0])):
+                    self.tunnel.forget(peer)
+        now = time.monotonic()
+        for table, full in ((self.connect_rate, CONNECT_BURST),
+                            (self.identity_rate, NEW_IDENTITIES_PER_HOUR)):
+            for address, bucket in list(table.items()):
+                if bucket.tokens + (now - bucket.time) * bucket.rate >= full:
+                    del table[address]
 
     def new_playgroup_id(self) -> int:
         self.last_playgroup_id += 1
@@ -740,10 +922,16 @@ class Server:
                 other.writer.close()
 
     async def redirector(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter):
-        peer = "%s:%d" % writer.get_extra_info("peername")[:2]
+        address, port = writer.get_extra_info("peername")[:2]
+        peer = "%s:%d" % (address, port)
+        if not self.admit(address, "redirector"):
+            writer.close()
+            return
         log.info("redirector: %s connected", peer)
+        deadline = time.monotonic() + REDIRECTOR_TIMEOUT
         try:
-            async for packet in read_packets(reader):
+            async for packet in read_packets(reader,
+                                             timeout=lambda: deadline - time.monotonic()):
                 log.info("redirector <- %s\n%s", describe(packet), tdf.dump(packet.fields))
                 if (packet.component, packet.command) == (REDIRECTOR, 0x1):
                     body = server_instance_info(self.host, self.ip, self.blaze_port)
@@ -757,20 +945,35 @@ class Server:
                         log.warning("redirector: %s is on another PC but was told to reach "
                                     "Blaze at %s, its own loopback; start the server with "
                                     "--host <this PC's address>", remote, self.host)
-        except ConnectionError:
+        except (ConnectionError, ValueError):
             pass
+        finally:
+            self.release(address)
         log.info("redirector: %s closed", peer)
         writer.close()
 
     async def blaze(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter):
-        peer = "%s:%d" % writer.get_extra_info("peername")[:2]
+        address, port = writer.get_extra_info("peername")[:2]
+        peer = "%s:%d" % (address, port)
+        if not self.admit(address, "blaze"):
+            writer.close()
+            return
         log.info("blaze: %s connected", peer)
-        connection = BlazeConnection(self, writer, peer)
+        connection = BlazeConnection(self, writer, peer, address)
         self.connections.add(connection)
+        self.game_manager.connected(connection)
         try:
             async for packet in read_packets(
-                    reader, lambda identity: setattr(connection, "identity", identity)):
+                    reader, lambda identity: setattr(connection, "identity", identity),
+                    connection.timeout):
+                await connection.throttle()
                 await connection.handle(packet)
+        except Timeout:
+            log.info("blaze: %s: %s", peer, "no sign-in in time" if connection.user is None
+                     else "nothing heard for too long")
+        except BadRequest as error:  # a request no copy of the game sends
+            log.warning("blaze: %s%s: %s", peer, f" ({connection.user.gamertag})"
+                        if connection.user else "", error)
         except (ConnectionError, ValueError) as error:
             log.info("blaze: %s: %s", peer, error)
         except Exception:  # a bug in a handler: drop this connection, never the server
@@ -778,7 +981,10 @@ class Server:
         finally:
             log.info("blaze: %s closed", peer)
             self.connections.discard(connection)
+            self.release(address)
             self.game_manager.disconnected(connection)
+            if connection.user:
+                self.reports.player_offline(connection.user.id)
             writer.close()
 
 
@@ -819,6 +1025,15 @@ async def log_status(server: Server, tunnel: Tunnel, every: float) -> None:
         status_log.info("%s", server.status(tunnel))
 
 
+async def refresh_bans(server: Server) -> None:
+    while True:
+        await asyncio.sleep(BAN_REFRESH)
+        try:
+            server.refresh_bans()
+        except Exception:  # a locked or broken database: try again next time
+            log.exception("bans: refresh failed")
+
+
 async def main() -> None:
     parser = argparse.ArgumentParser(description="NBA Jam OFE+ online server")
     parser.add_argument("--host", default="127.0.0.1",
@@ -846,6 +1061,12 @@ async def main() -> None:
                         help="plus up to this much more, at random")
     parser.add_argument("--sim-loss", type=float, default=0, metavar="PERCENT",
                         help="drop this share of the datagrams between players")
+    parser.add_argument("--max-connections", type=int, default=Limits.max_connections,
+                        help="TCP connections in all")
+    parser.add_argument("--max-per-ip", type=int, default=Limits.max_per_ip,
+                        help="TCP connections from one address")
+    parser.add_argument("--max-players", type=int, default=Limits.max_players,
+                        help="players signed in at once")
     args = parser.parse_args()
     level = logging.DEBUG if args.verbose else getattr(logging, args.log_level.upper())
     logging.basicConfig(level=level, format="%(asctime)s %(message)s",
@@ -853,23 +1074,26 @@ async def main() -> None:
     status_log.setLevel(logging.INFO)  # the status line shows at any log level
     server = Server(args.host, args.blaze_port, args.qos_port, Storage(args.db),
                     not args.no_qos_sites)
+    server.limits = Limits(args.max_connections, args.max_per_ip, args.max_players)
     redirector = await asyncio.start_server(server.redirector, "0.0.0.0", REDIRECTOR_PORT)
     blaze = await asyncio.start_server(server.blaze, "0.0.0.0", args.blaze_port)
     # NHL's UDP tunnel: every game gets a virtual address (10.66.x.y) and its peer-to-peer
     # traffic goes through here, so nobody opens ports and two copies can share one PC.
     tunnel_class = TracedTunnel if args.trace_tunnel else Tunnel
     if args.sim_latency or args.sim_jitter or args.sim_loss:
-        tunnel = impaired(tunnel_class)(TunnelLobby(server.game_manager, server.storage),
+        tunnel = impaired(tunnel_class)(TunnelLobby(server),
                                         args.sim_latency, args.sim_jitter, args.sim_loss)
         log.info("tunnel: simulating %g ms one way, up to %g ms jitter, %g%% loss",
                  args.sim_latency, args.sim_jitter, args.sim_loss)
     else:
-        tunnel = tunnel_class(TunnelLobby(server.game_manager, server.storage))
+        tunnel = tunnel_class(TunnelLobby(server))
+    server.attach_tunnel(tunnel)
     await asyncio.get_running_loop().create_datagram_endpoint(
         lambda: tunnel, local_addr=("0.0.0.0", TUNNEL_PORT))
     asyncio.ensure_future(tunnel.run())
     if args.status_every > 0:
         asyncio.ensure_future(log_status(server, tunnel, args.status_every))
+    asyncio.ensure_future(refresh_bans(server))
     log.info("redirector on TCP %d, Blaze on TCP %d, tunnel on UDP %d, telling the game %s",
              REDIRECTOR_PORT, args.blaze_port, TUNNEL_PORT, args.host)
     await asyncio.gather(redirector.serve_forever(), blaze.serve_forever())

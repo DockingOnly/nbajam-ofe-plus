@@ -41,6 +41,11 @@ its online_identity.toml. The tunnel keeps the secret's SHA-256 with the peer an
 asks the lobby (identity_allowed) whether that XUID may use it, so an impostor
 gets no virtual address. The sign-in itself is proven on the Blaze connection.
 
+NBA Jam's lobby can also limit the tunnel (both hooks are optional, so NHL's lobby
+works as before): may_reach(source, dest) says whether a datagram may go from one
+virtual address to another (NBA Jam: only between players in one game), and
+address_allowed(ip) whether an address may register (not a banned one).
+
 Relay slots bind to the first virtual address that sends for them. A slot
 silent for SLOT_DEAD seconds (or never heard within SLOT_FIRST of the start)
 is dead: its input is filled with "no input" so the others play on.
@@ -431,6 +436,9 @@ class Tunnel(asyncio.DatagramProtocol):
         self.register_logged = 0
         self.register_unlogged = 0
         self.forwarded = 0
+        self.unreachable = 0  # datagrams to an address the lobby says the sender can't reach
+        self.may_reach = getattr(lobby, "may_reach", None)
+        self.address_allowed = getattr(lobby, "address_allowed", None)
         self.dead_slots = 0
         self.desyncs = 0
         self.rejected = 0
@@ -457,7 +465,10 @@ class Tunnel(asyncio.DatagramProtocol):
         return 0
 
     def admit(self, addr, now):
-        """Rate limit for new registrations and rebinds."""
+        """Rate limit for new registrations and rebinds, and the lobby's address check."""
+        if self.address_allowed and not self.address_allowed(addr[0]):
+            self.rejected += 1
+            return False
         bucket = self.register_ip_rate.get(addr[0])
         if not bucket:
             bucket = self.register_ip_rate[addr[0]] = Bucket(
@@ -618,6 +629,9 @@ class Tunnel(asyncio.DatagramProtocol):
             dest = self.by_vip.get(dest_vip)
             if not dest:
                 return
+            if self.may_reach and not self.may_reach(peer.vip, dest_vip):
+                self.unreachable += 1
+                return
             self.transport.sendto(
                 HEADER.pack(TUNNEL_MAGIC, K_DATA)
                 + struct.pack("<IHH", peer.vip, src_port, dest_port) + body[8:], dest.addr)
@@ -723,5 +737,5 @@ class Tunnel(asyncio.DatagramProtocol):
     def status(self):
         return {"tunnel_peers": len(self.by_vip), "relay_matches": len(self.matches),
                 "dead_slots": self.dead_slots, "desyncs": self.desyncs,
-                "registrations_rejected": self.rejected,
+                "registrations_rejected": self.rejected, "unreachable": self.unreachable,
                 "datagrams_forwarded": self.forwarded}

@@ -147,6 +147,9 @@ class ArenaStats:
         columns = {row[1] for row in self.db.execute("PRAGMA table_info(arena_results)")}
         if "stats" not in columns:
             self.db.execute("ALTER TABLE arena_results ADD COLUMN stats TEXT NOT NULL DEFAULT '{}'")
+        # Every player's challenge totals, read once and then kept up to date (the lobby asks
+        # for them each visit; reading every match each time grows with the server's history).
+        self.totals: dict[int, dict[str, int]] | None = None
 
     # --- weeks ---------------------------------------------------------------------------
 
@@ -173,6 +176,8 @@ class ArenaStats:
                 "VALUES (?, ?, ?, ?, ?, ?, ?)",
                 (user_id, game_id, int(won), seconds, int(finished), int(at or time.time()),
                  json.dumps(stats or {})))
+        if self.totals is not None:
+            self.add_totals(self.totals, user_id, stats or {})
 
     def results(self, user_id: int, since: int = 0, until: int | None = None) -> list[Result]:
         rows = self.db.execute(
@@ -216,15 +221,20 @@ class ArenaStats:
 
     # --- challenge leaderboard -------------------------------------------------------------
 
+    @staticmethod
+    def add_totals(totals: dict[int, dict[str, int]], user_id: int, values: dict) -> None:
+        row = totals.setdefault(user_id, dict.fromkeys(CHALLENGE_COLUMNS, 0))
+        for name, value in values.items():
+            if name in row and isinstance(value, int):
+                row[name] += value
+
     def challenge_totals(self) -> dict[int, dict[str, int]]:
         """Every player's challenge columns, summed over their Arena matches."""
-        totals: dict[int, dict[str, int]] = {}
-        for user_id, text in self.db.execute("SELECT user_id, stats FROM arena_results"):
-            row = totals.setdefault(user_id, dict.fromkeys(CHALLENGE_COLUMNS, 0))
-            for name, value in json.loads(text or "{}").items():
-                if name in row and isinstance(value, int):
-                    row[name] += value
-        return totals
+        if self.totals is None:
+            self.totals = {}
+            for user_id, text in self.db.execute("SELECT user_id, stats FROM arena_results"):
+                self.add_totals(self.totals, user_id, json.loads(text or "{}"))
+        return self.totals
 
     def gamertags(self, user_ids) -> dict[int, str]:
         ids = list(user_ids)

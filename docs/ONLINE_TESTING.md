@@ -27,6 +27,11 @@ copies sharing one file are one player, and the second to sign in closes the fir
 so copies on one PC each need their own `--online_identity` (a file name in the saves folder, or
 a full path). Copy the file to another PC to play as the same player there.
 
+**Limits on one PC:** the server takes at most 16 connections and 10 new identities an hour
+from one address, so a session trying many fresh identity files from one PC can hit
+`too many new players from this address`; restarting the server resets it. The server's own
+tests run without the game: `python server/test_server.py`.
+
 The input scripts in `tests/input/` drive them: `--input_script=<path>` with
 `online_arena_play.txt` on both plays a match.
 
@@ -84,8 +89,9 @@ What to look for:
   server gave it (another player who already owns a name gets a number added, `PlayerA2`; names
   keep letters, digits and single spaces, at most 15 characters). Each copy's log has
   `[net] online identity ...` (or `new online identity ...` the first time). A refused sign-in
-  is a `sign-in as ... refused: <why>` warning on the server, and the game goes back to the
-  main menu.
+  is a `sign-in as ... refused: <why>` warning on the server (also for a banned player, a full
+  server, or too many new identities from one address), and the game goes back to the main
+  menu.
 - **The link:** if a copy drops, the server log says which player left and why; `--trace-tunnel`
   on the server logs the datagrams between the players every second.
 - **Input delay:** how the controls feel at your distance; the game's own lockstep adds about a
@@ -94,7 +100,8 @@ What to look for:
   to the lobby, whose Arena panel then shows the match (SESSION RECORD 1-0 for the winner, 0-1
   for the loser; the medal bar counts the week's wins towards the next medal, BRONZE 1/5 after a
   first win, and five wins in a week earn a bronze medal and the Arena Noob achievement). The
-  server log has `game N report: ... won, ... lost`. Records are kept in
+  server log has `game N report: ... won, ... lost` once both copies' reports agree (or
+  `the reports of A, B disagree; the match doesn't count`). Records are kept in
   `server/data/nbajam.db`.
 - **Discord status** (not checked online yet): with the Discord app running, the profile reads
   "Online Arena: in the lobby", then "Online Arena: in a match" with the online badge. Each change

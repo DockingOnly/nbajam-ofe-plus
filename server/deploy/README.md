@@ -42,7 +42,12 @@ Copy the repo's `server` folder to `/opt/nbajam/server` (from the PC: `rsync -av
 VPS `sudo rsync -a --delete /tmp/server/ /opt/nbajam/server/`). The code stays owned by root, so
 the service can't change it.
 
-Check it starts, then stop it with Ctrl+C:
+Run the tests (about 2 seconds; they use free ports on 127.0.0.1 and touch no database), then
+check it starts and stop it with Ctrl+C:
+
+```
+python3 /opt/nbajam/server/test_server.py
+```
 
 ```
 sudo -u nbajam python3 /opt/nbajam/server/nbajam_server.py --host play.example.com --db /var/lib/nbajam/nbajam.db
@@ -80,7 +85,27 @@ Take a provider snapshot before every update.
   host name, alerting by email or phone.
 - The provider's traffic graph against the expected traffic per match.
 
+## Moderation
+
+`admin.py` works on the live database while the server runs (as the service's user, so the
+file keeps its owner):
+
+```
+alias jam-admin='sudo -u nbajam python3 /opt/nbajam/server/admin.py --db /var/lib/nbajam/nbajam.db'
+jam-admin players Rude                    # find players (gamertag, Blaze id, identity)
+jam-admin rename "Rude Name" --block      # Player and a number, locked; block the old name
+jam-admin ban "Cheater" --days 30 --reason "made-up game reports" --address
+jam-admin ban-address 203.0.113.0/24      # an address or a network
+jam-admin bans                            # bans in force, with their numbers
+jam-admin unban 3
+jam-admin block word                      # no gamertag may contain it
+```
+
+Bans take effect within 10 seconds (the player's connections are closed). A rename takes
+effect at the player's next lobby visit. The log names players whose game reports disagree
+(`the reports of A, B disagree`) and anyone refused or closed, with the reason.
+
 ## Updating
 
-Copy the new `server` folder as in step 2, keeping the old one as `/opt/nbajam/server.prev`, and
-restart the service. To roll back, swap the folders back and restart.
+Copy the new `server` folder as in step 2, keeping the old one as `/opt/nbajam/server.prev`, run
+`test_server.py`, and restart the service. To roll back, swap the folders back and restart.

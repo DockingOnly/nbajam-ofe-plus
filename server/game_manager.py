@@ -11,6 +11,14 @@ record, tells every member who is in it and each player's state, and the game's 
 Phase 3: matchmaking only pairs copies with the same compat id (a hash of the build and mod set,
 which each copy sends the tunnel), and the server compares the desync hashes the players of a
 game send through the tunnel during a match (see src/nbajam_lockstep.h).
+
+Facing the internet (docs/PUBLIC_HOSTING.md item 15): a command on a game comes only from a
+player in it, and the ones that change the game (its state, settings, attributes, session,
+destroying it, removing someone else) only from its host. Values the server passes on to other
+players are checked when they arrive, so a malformed request fails its own sender's connection
+and never a game someone else is in. A player's tunnel address counts only if the tunnel has it
+registered to the same identity as the player's connection; the tunnel forwards a datagram only
+between two addresses in one game (may_reach).
 """
 
 from __future__ import annotations
@@ -95,6 +103,29 @@ LOCALE_EN_US = 0x656E5553
 TUNNEL_NET, TUNNEL_MASK = 0x0A420000, 0xFFFF0000  # the tunnel's virtual addresses, 10.66.x.y
 HASHES_KEPT = 64  # desync hash frames kept per game for comparing
 MATCHES_KEPT = 256  # matches whose players are remembered for their game reports
+# Game attributes a game may have, and their sizes (the game sets a handful of short ones).
+MAX_ATTRIBUTES, MAX_ATTRIBUTE_TEXT = 64, 256
+KNOWN_STATES = frozenset(STATE_NAMES)
+
+
+class BadRequest(ValueError):
+    """A request whose values can't be passed on to other players: it fails its connection."""
+
+
+def check(condition: bool, what: str) -> None:
+    if not condition:
+        raise BadRequest(what)
+
+
+def attribute_items(value) -> list[tuple[str, str]]:
+    """A request's attribute map, checked: string keys and values of a sensible size."""
+    check(isinstance(value, list), "attributes not a map")
+    for item in value:
+        check(isinstance(item, tuple) and len(item) == 2
+              and all(isinstance(x, str) and len(x) <= MAX_ATTRIBUTE_TEXT for x in item),
+              "bad attribute")
+    check(len(value) <= MAX_ATTRIBUTES, "too many attributes")
+    return list(value)
 
 
 def vip_of(network: tuple[int, list[Field] | None]) -> int:
@@ -115,6 +146,7 @@ class Player:
     state: int = ACTIVE_CONNECTING
     joined: int = dataclass_field(default_factory=lambda: int(time.time()))
     attributes: list = dataclass_field(default_factory=list)
+    vip: int = 0  # its tunnel address, once checked against the tunnel (0: none)
 
     @property
     def id(self) -> int:
@@ -221,6 +253,14 @@ class GameManager:
         # Who played each match (game id -> player ids, from IN_GAME on), so a game report
         # that comes after its game is gone can still be checked; the last MATCHES_KEPT.
         self.match_players: dict[int, set[int]] = {}
+        # Whether the tunnel has this address registered to this connection's identity (set
+        # by the server; every address passes without a tunnel, as in tests).
+        self.vip_owner: Callable[[int, BlazeConnection], bool] = lambda vip, connection: True
+        # The game each checked tunnel address is in.
+        self.vip_games: dict[int, Game] = {}
+        # Connections still open (a search of one that closed must not wait on).
+        self.live: set[BlazeConnection] = set()
+        self.refused = 0  # game commands refused (not a member, not the host, bad values)
 
     def handlers(self, connection: BlazeConnection) -> dict:
         def bound(method):
@@ -360,16 +400,60 @@ class GameManager:
 
     def game_of(self, request: list[Field]) -> Game | None:
         gid = next((f.value for f in request if f.tag == "GID"), None)
-        game = self.games.get(gid)
+        game = self.games.get(gid) if isinstance(gid, int) else None
         if game is None:
             log.warning("game manager: no game %r", gid)
         return game
+
+    def member_game(self, connection: BlazeConnection, request: list[Field],
+                    what: str, host_only: bool = False) -> Game | None:
+        """The request's game if the connection's player is in it (and its host, for
+        host_only); else None, logged as refused."""
+        game = self.game_of(request)
+        if game is None:
+            return None
+        player = game.player(connection.user.id)
+        if player is None or (host_only and player is not game.host):
+            self.refused += 1
+            log.warning("game %d: %s refused for %s (%s)", game.id, what,
+                        connection.user.gamertag, "not its host" if player else "not in it")
+            return None
+        return game
+
+    # --- tunnel addresses --------------------------------------------------------------
+
+    def checked_vip(self, connection: BlazeConnection,
+                    network: tuple[int, list[Field] | None]) -> int:
+        """The tunnel address a player advertises, if the tunnel has it registered to the
+        player's own identity; else 0 (and a warning: someone else's address)."""
+        vip = vip_of(network)
+        if vip and not self.vip_owner(vip, connection):
+            log.warning("game manager: %s advertises %s, not theirs on the tunnel",
+                        connection.user.gamertag, ipaddress_text(vip))
+            return 0
+        return vip
+
+    def map_vip(self, game: Game, player: Player) -> None:
+        player.vip = self.checked_vip(player.connection, player.network)
+        if player.vip:
+            self.vip_games[player.vip] = game
+
+    def unmap_vip(self, game: Game, player: Player) -> None:
+        if player.vip and self.vip_games.get(player.vip) is game and not any(
+                p.vip == player.vip for p in game.players if p is not player):
+            del self.vip_games[player.vip]
+
+    def may_reach(self, source_vip: int, dest_vip: int) -> bool:
+        """Whether the tunnel may carry a datagram between these addresses: both in one game."""
+        game = self.vip_games.get(source_vip)
+        return game is not None and self.vip_games.get(dest_vip) is game
 
     # --- commands ----------------------------------------------------------------------
 
     def create_game(self, connection: BlazeConnection, request: list[Field]) -> list[Field]:
         """CreateGameResponse, then NotifyGameSetup with the creator as host. The creator's
         own state starts ACTIVE_CONNECTED: there is nobody yet to connect to."""
+        self.cancel_searches(connection)
         self.leave_all(connection, PLAYER_LEFT)
         fields = {f.tag: f for f in request}
         networks = fields.get("HNET")
@@ -378,9 +462,11 @@ class GameManager:
                       team=fields["TIDX"].value if "TIDX" in fields else 0xFFFF,
                       state=ACTIVE_CONNECTED)
         game = Game(next(self.ids), fields, host, [host],
-                    attributes=list(fields["ATTR"].value) if "ATTR" in fields else [],
+                    attributes=attribute_items(fields["ATTR"].value) if "ATTR" in fields else [],
                     settings=fields["GSET"].value if "GSET" in fields else 0)
+        self.check_game(game)
         self.games[game.id] = game
+        self.map_vip(game, host)
         connection.game = game
         log.info("game %d created by %s (%r, mode %s, up to %d players)", game.id,
                  connection.user.gamertag, game.name,
@@ -390,18 +476,15 @@ class GameManager:
         return [i("GID", game.id)]
 
     def join_game(self, connection: BlazeConnection, request: list[Field]) -> list[Field]:
-        """JoinGameResponse; the joiner gets NotifyGameSetup, the others NotifyPlayerJoining."""
-        game = self.game_of(request)
-        if game is None:
-            return connection.error(GAME_MANAGER, "GAMEMANAGER_ERR_INVALID_GAME_ID")
-        if len(game.players) >= game.capacity:
-            return connection.error(GAME_MANAGER, "GAMEMANAGER_ERR_GAME_FULL")
-        self.leave_all(connection, PLAYER_LEFT)
-        fields = {f.tag: f for f in request}
-        self.add_player(game, connection, fields)
-        connection.notify(GAME_MANAGER, NOTIFY_GAME_SETUP,
-                          self.setup(game, JOIN_GAME_SETUP_CONTEXT))
-        return [i("GID", game.id)]
+        """JoinGameResponse. Online Arena never joins a game by its id (matchmaking puts the
+        players together), and game ids are easy to guess, so joining by id is refused until
+        something needs it (invites to a game would): it would let anyone walk into a
+        stranger's game."""
+        gid = next((f.value for f in request if f.tag == "GID"), None)
+        self.refused += 1
+        log.warning("game manager: %s asked to join game %r by its id: refused",
+                    connection.user.gamertag, gid)
+        return connection.error(GAME_MANAGER, "GAMEMANAGER_ERR_INVALID_GAME_ID")
 
     @staticmethod
     def network_of(fields: dict[str, Field]) -> tuple[int, list[Field] | None]:
@@ -419,6 +502,7 @@ class GameManager:
                         slot=fields["SLOT"].value if "SLOT" in fields else 0,
                         team=fields["TIDX"].value if "TIDX" in fields else 0xFFFF)
         game.players.append(player)
+        self.map_vip(game, player)
         connection.game = game
         log.info("game %d: %s joins (%d of %d)", game.id, connection.user.gamertag,
                  len(game.players), game.capacity)
@@ -438,37 +522,74 @@ class GameManager:
         self.leave_all(connection, PLAYER_LEFT)
         fields = {f.tag: f for f in request}
         search = MatchmakingSession(next(self.search_ids), connection, fields,
-                                    compat=self.compat_of(vip_of(self.network_of(fields))))
+                                    compat=self.compat_of(self.checked_vip(
+                                        connection, self.network_of(fields))))
+        # The game this search would host, built and encoded now, so a malformed search
+        # fails here (its own connection) and not later, in a game another player joins.
+        # With this player also as the joiner: its slot, team and address go to a host.
+        probe = self.game_from_search(search, 0)
+        probe.players.append(Player(connection, self.network_of(fields),
+                                    slot=fields["SLOT"].value if "SLOT" in fields else 0,
+                                    team=fields["TIDX"].value if "TIDX" in fields else 0xFFFF))
+        self.check_game(probe)
         log.info("matchmaking %d: %s searching (compat %08x, key %s, %d ms)", search.id,
                  connection.user.gamertag, search.compat, search.key[:3], search.value("DUR", 0))
+        duration = search.value("DUR", 20000)
+        check(isinstance(duration, int), "bad DUR")
         other = next((o for o in self.searches.values() if o.key == search.key
                       and o.connection.user.id != connection.user.id), None)
         if other is None:
-            self.searches[search.id] = search
-            duration = max(search.value("DUR", 20000), 1000) / 1000
-            search.timer = asyncio.get_running_loop().call_later(
-                duration, self.search_timed_out, search)
+            self.wait_for_match(search)
         else:
             # The reply (with the session id) must reach the game before the setup.
             asyncio.get_running_loop().call_soon(self.matched, other, search)
         return [i("MSID", search.id)]
 
-    def matched(self, host: MatchmakingSession, joiner: MatchmakingSession) -> None:
-        self.end_search(host)
-        if host.connection.user is None or joiner.connection.user is None:
-            return
+    def wait_for_match(self, search: MatchmakingSession) -> None:
+        self.searches[search.id] = search
+        duration = max(search.value("DUR", 20000), 1000) / 1000
+        search.timer = asyncio.get_running_loop().call_later(
+            duration, self.search_timed_out, search)
+
+    def game_from_search(self, host: MatchmakingSession, game_id: int) -> Game:
+        """The game a search hosts once matched (not registered)."""
         fields = dict(host.request)
         size = {f.tag: f.value for f in next(
             (f.value for f in host.value("CRIT", []) if f.tag == "SIZE"), [])}
-        fields["PMAX"] = i("PMAX", max(2, min(size.get("PCAP", 4), 4)))
+        capacity = size.get("PCAP", 4)
+        check(isinstance(capacity, int), "bad PCAP")
+        fields["PMAX"] = i("PMAX", max(2, min(capacity, 4)))
         # A game's CRIT is its entry criteria (a map); a search's CRIT is its rules and its
         # entry criteria come as ECRI.
         fields["CRIT"] = mp("CRIT", STRING, STRING, host.value("ECRI", []))
-        fields["GTYP"] = s("GTYP", f"gameType{dict(host.game_attributes()).get('OSDK_gameMode', 0)}")
+        attributes = attribute_items(host.game_attributes())
+        fields["GTYP"] = s("GTYP", f"gameType{dict(attributes).get('OSDK_gameMode', 0)}")
         player = Player(host.connection, self.network_of(host.request), state=ACTIVE_CONNECTED)
-        game = Game(next(self.ids), fields, player, [player],
-                    attributes=host.game_attributes(), settings=host.value("GSET", 0))
+        return Game(game_id, fields, player, [player], attributes=attributes,
+                    settings=host.value("GSET", 0))
+
+    def check_game(self, game: Game) -> None:
+        """Encodes what other players will be sent about a new game, so a value that can't be
+        sent fails now, in its creator's own request."""
+        try:
+            tdf.encode(self.setup(game, CREATE_GAME_SETUP_CONTEXT))
+        except (TypeError, ValueError, AttributeError, IndexError) as error:
+            raise BadRequest(f"game values that can't be sent: {error}") from error
+
+    def matched(self, host: MatchmakingSession, joiner: MatchmakingSession) -> None:
+        if self.searches.get(host.id) is not host:
+            # The host's search ended (cancelled, or its player left) just before: the
+            # joiner's search waits for another.
+            if joiner.connection.user is not None and joiner.connection in self.live:
+                self.wait_for_match(joiner)
+            return
+        self.end_search(host)
+        if host.connection.user is None or joiner.connection.user is None:
+            return
+        game = self.game_from_search(host, next(self.ids))  # checked in start_matchmaking
+        player = game.host
         self.games[game.id] = game
+        self.map_vip(game, player)
         host.connection.game = game
         game.waiting.append(joiner)
         log.info("matchmaking: %s and %s matched; game %d hosted by %s", host.connection.user
@@ -519,15 +640,17 @@ class GameManager:
             game.waiting = [w for w in game.waiting if w.connection is not connection]
 
     def advance_game_state(self, connection: BlazeConnection, request: list[Field]) -> list[Field]:
-        game = self.game_of(request)
+        game = self.member_game(connection, request, "advanceGameState", host_only=True)
         if game:
-            self.set_state(game, next(f.value for f in request if f.tag == "GSTA"))
+            state = next((f.value for f in request if f.tag == "GSTA"), None)
+            check(state in KNOWN_STATES, f"unknown game state {state!r}")
+            self.set_state(game, state)
         return []
 
     def finalize_game_creation(self, connection: BlazeConnection,
                                request: list[Field]) -> list[Field]:
         """The host has set up its side (its Xbox session); the game opens: PRE_GAME."""
-        game = self.game_of(request)
+        game = self.member_game(connection, request, "finalizeGameCreation", host_only=True)
         if game:
             self.update_session(game, request)
             self.set_state(game, PRE_GAME)
@@ -536,7 +659,7 @@ class GameManager:
 
     def update_game_session(self, connection: BlazeConnection,
                             request: list[Field]) -> list[Field]:
-        game = self.game_of(request)
+        game = self.member_game(connection, request, "updateGameSession", host_only=True)
         if game:
             self.update_session(game, request)
             self.broadcast(game, NOTIFY_GAME_SESSION_UPDATED, [
@@ -547,26 +670,31 @@ class GameManager:
     @staticmethod
     def update_session(game: Game, request: list[Field]) -> None:
         for f in request:
-            if f.tag == "XSES" and f.value:
-                game.session = f.value
-            elif f.tag == "XNNC" and f.value:
-                game.nonce = f.value
+            if f.tag in ("XSES", "XNNC") and f.value:
+                check(isinstance(f.value, bytes) and len(f.value) <= 1024, f"bad {f.tag}")
+                if f.tag == "XSES":
+                    game.session = f.value
+                else:
+                    game.nonce = f.value
 
     def set_game_settings(self, connection: BlazeConnection, request: list[Field]) -> list[Field]:
-        game = self.game_of(request)
+        game = self.member_game(connection, request, "setGameSettings", host_only=True)
         if game:
-            game.settings = next((f.value for f in request if f.tag == "GSET"), game.settings)
+            settings = next((f.value for f in request if f.tag == "GSET"), game.settings)
+            check(isinstance(settings, int), "bad GSET")
+            game.settings = settings
             self.broadcast(game, NOTIFY_GAME_SETTINGS_CHANGE,
                            [i("ATTR", game.settings), i("GID", game.id)])
         return []
 
     def set_game_attributes(self, connection: BlazeConnection,
                             request: list[Field]) -> list[Field]:
-        game = self.game_of(request)
+        game = self.member_game(connection, request, "setGameAttributes", host_only=True)
         if game:
-            changes = next((f.value for f in request if f.tag == "ATTR"), [])
+            changes = attribute_items(next((f.value for f in request if f.tag == "ATTR"), []))
             merged = dict(game.attributes)
             merged.update(changes)
+            check(len(merged) <= MAX_ATTRIBUTES, "too many attributes")
             game.attributes = sorted(merged.items())
             self.broadcast(game, NOTIFY_GAME_ATTRIB_CHANGE,
                            [mp("ATTR", STRING, STRING, changes), i("GID", game.id)])
@@ -579,9 +707,9 @@ class GameManager:
         other member have reported it: the game sets up its side of a link (OSDK's message
         stream to that player) when its own end connects, and a join completed before that
         leaves the stream unmade."""
-        game = self.game_of(request)
+        game = self.member_game(connection, request, "updateMeshConnection")
         me = game and game.player(connection.user.id)
-        if not me:
+        if not game or not me:
             return []
         for target in next((f.value for f in request if f.tag == "TARG"), []):
             values = {f.tag: f.value for f in target}
@@ -603,18 +731,24 @@ class GameManager:
         return []
 
     def remove_player(self, connection: BlazeConnection, request: list[Field]) -> list[Field]:
-        game = self.game_of(request)
+        """A player leaves (Online Arena: always the sender itself); only the host may remove
+        someone else."""
         values = {f.tag: f.value for f in request}
+        pid = values.get("PID", connection.user.id)
+        game = self.member_game(connection, request, "removePlayer",
+                                host_only=pid != connection.user.id)
         if game:
-            player = game.player(values.get("PID", connection.user.id))
+            player = game.player(pid)
+            reason = values.get("REAS", PLAYER_LEFT)
             if player:
-                self.remove(game, player, values.get("REAS", PLAYER_LEFT))
+                self.remove(game, player, reason if isinstance(reason, int) else PLAYER_LEFT)
         return []
 
     def destroy_game(self, connection: BlazeConnection, request: list[Field]) -> list[Field]:
-        game = self.game_of(request)
+        game = self.member_game(connection, request, "destroyGame", host_only=True)
         if game:
-            self.destroy(game, next((f.value for f in request if f.tag == "REAS"), 0))
+            reason = next((f.value for f in request if f.tag == "REAS"), 0)
+            self.destroy(game, reason if isinstance(reason, int) else 0)
             return [i("GID", game.id)]
         return []
 
@@ -625,6 +759,7 @@ class GameManager:
                  reason)
         self.broadcast(game, NOTIFY_PLAYER_REMOVED, [
             i("CNTX", 0), i("GID", game.id), i("PID", player.id), i("REAS", reason)])
+        self.unmap_vip(game, player)
         game.players.remove(player)
         game.links = {link for link in game.links if player.id not in link}
         if player.connection.game is game:
@@ -639,13 +774,19 @@ class GameManager:
     def destroy(self, game: Game, reason: int) -> None:
         log.info("game %d destroyed (reason %d)", game.id, reason)
         self.broadcast(game, NOTIFY_GAME_REMOVED, [i("GID", game.id), i("REAS", reason)])
-        for player in game.players:
+        players = list(game.players)
+        for player in players:
+            self.unmap_vip(game, player)
             if player.connection.game is game:
                 player.connection.game = None
         game.players.clear()
         self.games.pop(game.id, None)
 
+    def connected(self, connection: BlazeConnection) -> None:
+        self.live.add(connection)
+
     def disconnected(self, connection: BlazeConnection) -> None:
+        self.live.discard(connection)
         self.cancel_searches(connection)
         self.leave_all(connection, BLAZESERVER_CONN_LOST)
 
@@ -660,8 +801,7 @@ class GameManager:
     # --- desync hashes -----------------------------------------------------------------
 
     def game_of_vip(self, vip: int) -> Game | None:
-        return next((g for g in self.games.values()
-                     if any(vip_of(p.network) == vip for p in g.players)), None)
+        return self.vip_games.get(vip)
 
     def lockstep_hash(self, vip: int, match: int, frame: int,
                       value: int) -> list[tuple[int, int, int]]:

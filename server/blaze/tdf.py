@@ -6,6 +6,10 @@ continuation bit, a sign bit and 6 bits of value, later bytes 7 bits each.
 
 Read with `decode(data)` (a list of Field) and `dump(fields)` for a readable tree; build
 replies with the encode_* helpers.
+
+The decoder faces the internet: anything malformed raises ValueError, and the work it does is
+bounded by the packet's size (every list or map element takes at least one byte, structs must
+end with their 0 byte, nesting stops at MAX_DEPTH, integers at 64 bits).
 """
 
 from __future__ import annotations
@@ -61,14 +65,41 @@ def encode_tag(tag: str) -> bytes:
     return value.to_bytes(3, "big")
 
 
+MAX_DEPTH = 32       # structs, unions, lists and maps inside each other
+MAX_VARINT_BYTES = 10  # 6 + 9 * 7 bits: a 64-bit value and its sign
+
+
 class Reader:
     def __init__(self, data: bytes, at: int = 0):
         self.data, self.at = data, at
+        self.depth = 0
 
     def byte(self) -> int:
+        if self.at >= len(self.data):
+            raise ValueError("TDF ends early")
         b = self.data[self.at]
         self.at += 1
         return b
+
+    def count(self) -> int:
+        """A list or map length: each element takes at least a byte, so a count larger than
+        what is left is malformed (and would otherwise run on and on)."""
+        n = self.varint()
+        if n < 0 or n > len(self.data) - self.at:
+            raise ValueError(f"TDF count {n} with {len(self.data) - self.at} bytes left")
+        return n
+
+    def nested(self):
+        self.depth += 1
+        if self.depth > MAX_DEPTH:
+            raise ValueError("TDF nested too deep")
+        return self
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        self.depth -= 1
 
     def take(self, n: int) -> bytes:
         out = self.data[self.at:self.at + n]
@@ -80,8 +111,11 @@ class Reader:
     def varint(self) -> int:
         b = self.byte()
         negative = bool(b & 0x40)
-        value, shift = b & 0x3F, 6
+        value, shift, size = b & 0x3F, 6, 1
         while b & 0x80:
+            size += 1
+            if size > MAX_VARINT_BYTES:
+                raise ValueError("TDF integer too long")
             b = self.byte()
             value |= (b & 0x7F) << shift
             shift += 7
@@ -91,34 +125,37 @@ class Reader:
         if kind == INT:
             return self.varint(), None
         if kind == STRING:
-            raw = self.take(self.varint())
+            raw = self.take(self.count())
             return raw.rstrip(b"\0").decode("utf-8", "replace"), None
         if kind == BLOB:
-            return self.take(self.varint()), None
+            return self.take(self.count()), None
         if kind == STRUCT:
-            return self.fields(), None
+            with self.nested():
+                return self.fields(), None
         if kind == LIST:
             element = self.byte()
-            count = self.varint()
-            if element == STRUCT and tag in UNION_LISTS:
-                return [self.union_element() for _ in range(count)], element
-            return [self.value(element)[0] for _ in range(count)], element
+            count = self.count()
+            with self.nested():
+                if element == STRUCT and tag in UNION_LISTS:
+                    return [self.union_element() for _ in range(count)], element
+                return [self.value(element)[0] for _ in range(count)], element
         if kind == MAP:
             key_type, value_type = self.byte(), self.byte()
-            count = self.varint()
+            count = self.count()
             items = []
-            for _ in range(count):
-                k = self.value(key_type)[0]
-                items.append((k, self.value(value_type)[0]))
+            with self.nested():
+                for _ in range(count):
+                    k = self.value(key_type)[0]
+                    items.append((k, self.value(value_type)[0]))
             return items, (key_type, value_type)
         if kind == UNION:
             member = self.byte()
             if member == UNION_UNSET:
                 return None, member
-            inner = self.field()
-            return inner, member
+            with self.nested():
+                return self.field(), member
         if kind == INT_LIST:
-            return [self.varint() for _ in range(self.varint())], None
+            return [self.varint() for _ in range(self.count())], None
         if kind == OBJECT_TYPE:
             return (self.varint(), self.varint()), None
         if kind == OBJECT_ID:
@@ -130,7 +167,10 @@ class Reader:
 
     def union_element(self) -> tuple[int, list[Field] | None]:
         member = self.byte()
-        return (member, None) if member == UNION_UNSET else (member, self.fields())
+        if member == UNION_UNSET:
+            return member, None
+        with self.nested():
+            return member, self.fields()
 
     def field(self) -> Field:
         tag = decode_tag(self.take(3))
@@ -139,13 +179,17 @@ class Reader:
         return Field(tag, kind, value, extra)
 
     def fields(self, top: bool = False) -> list[Field]:
+        """A struct's fields up to its 0 end byte, or (top) every field to the end."""
         out = []
-        while self.at < len(self.data):
+        while True:
+            if self.at >= len(self.data):
+                if top:
+                    return out
+                raise ValueError("TDF struct without its end")
             if not top and self.data[self.at] == 0:
                 self.at += 1
-                break
+                return out
             out.append(self.field())
-        return out
 
 
 def decode(data: bytes) -> list[Field]:
