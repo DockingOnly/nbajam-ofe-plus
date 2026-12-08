@@ -93,10 +93,12 @@ package manager for Clang and CMake. Gamescope for scaling.
 
 ## 2. HD texture packs
 
-**The hook (1–2 weeks):** a `.png` or `.dds` in a mod's `textures/` folder replaces a texture by
-name when the game loads it, with no archive rebuild. It goes where the game turns a loaded blob
-into a texture (`sub_823FC250`, see [docs/MODS.md](docs/MODS.md)). `tools/xenos_tex.py` already
-exports every texture to PNG and imports PNGs back.
+**The hook: done (2026-12-08).** A `.png` or `.dds` in a mod's `textures/` folder replaces a
+texture by name when the game loads it, with no archive rebuild (`src/nbajam_textures.cpp`, see
+[docs/MODS.md](docs/MODS.md)); `tools/xenos_tex.py export ARCHIVE` writes an archive's textures
+under those names. **Left for a pack: mipmaps** (days). A replacement has one level, so an
+upscaled texture drawn small (players across the court) can shimmer; the DDS files already carry
+mips, and the hook needs to lay them out as the GPU reads linear mips.
 
 **A caution about shipping a pack ourselves:** upscaled textures are still EA's art. The project
 ships none of the game's files (`make_release.ps1` refuses them), and a pack would break that.

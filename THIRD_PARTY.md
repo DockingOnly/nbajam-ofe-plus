@@ -16,6 +16,7 @@ The release contains code from these projects. Their license texts are in
 | [xxHash](https://github.com/Cyan4973/xxHash) | BSD 2-Clause | SDK headers in the build kit |
 | [toml++](https://github.com/marzer/tomlplusplus) | MIT | `rexruntime.dll`, `nbajam.exe` (settings and `mod.toml`) |
 | [SIMDe](https://github.com/simd-everywhere/simde) | MIT | `nbajam.exe` (through the recompiled code) |
+| [stb_image](https://github.com/nothings/stb) v2.29 | MIT or public domain (your choice) | `nbajam.exe` (reads the PNG textures of a mod; source in `buildkit/source/thirdparty/stb`) |
 | [UTF8-CPP](https://github.com/nemtrif/utfcpp) | Boost Software License 1.0 | header-only, used by the ReXGlue runtime |
 | [Recomp Achievements](https://github.com/elripalda/RecompAchievements) (rl-achievements), commit `ba51afd`, with [rcheevos](https://github.com/RetroAchievements/rcheevos) (MIT) and [cJSON](https://github.com/DaveGamble/cJSON) (MIT) | Recomp Achievements License 1.0 (see below) | `nbajam.exe` (source in `buildkit/source/thirdparty/rl-achievements`) |
 | [3on3NHL-recomp](https://github.com/Wndwsqrrl/3on3NHL-recomp) by Sage Grohs and DockingOnly (the launcher this one grew from, the kernel stub pattern, the guest logger, the 14 generic SDK patches) | MIT | `NBA Jam OFE+ Launcher.exe`, `nbajam.exe` |

@@ -240,7 +240,7 @@ On Fire Edition's online modes (17 `onl_*`/`fgm_online_*` modes: 2v2, 21, Domina
 
 Not needed for a release; picked up when there's a reason to.
 
-- [ ] **Loose texture replacement** (mod step 3, [docs/MODS.md](docs/MODS.md)): a `.dds` or `.png` in a mod's `textures/` replacing a texture by name at load, without rebuilding an archive. The archive tools now do the same job in three commands, so this is a convenience for mod makers; it needs a hook where the game turns a loaded blob into a texture (`sub_823FC250`) and the texture's name at that point
+- [x] **Loose texture replacement** (2026-12-08, mod step 3, [docs/MODS.md](docs/MODS.md)): a `.png` or `.dds` in a mod's `textures/` replaces a texture by name at load, without rebuilding an archive (`src/nbajam_textures.cpp`, a hook on `sub_823FC250`). Front-end textures, which have no names, go by a CRC that `tools/xenos_tex.py export ARCHIVE` names them by. No mipmaps yet
 - [ ] **Stand-in art** (mod step 4): fall back to the base game's art where a mod lacks some. Only if a mod needs it: the three imported mods play without it
 - [ ] **Rosters**: the game's 2010-11 rosters are in its attribute database (`bounce.db`); a current-roster edition like NHL's is a candidate, with the same rule that only player-made data is shipped. It is content work (the database's format, an editor, players' ratings and photo heads), not porting, and the mods already carry rosters of their own (1990s, 2020s, Legends)
 

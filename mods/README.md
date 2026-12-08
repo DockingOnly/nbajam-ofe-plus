@@ -54,6 +54,7 @@ mods/
         data/
             common/...    files laid out exactly as in the game's own data/common
             xenon/...     and data/xenon
+        textures/         pictures that replace the game's textures by name (optional)
 ```
 
 `mod.toml` is optional and describes the mod:
@@ -92,14 +93,55 @@ What can be replaced:
 - **New files** (ones the game doesn't have) only in `data/common`, `data/xenon/bigs`,
   `genbigs`, `config`, `fe` and `scrape`, and the roster-update archives
   (`rend_roster_update_big.ast`, `db_roster_update_big.ast`) at the top of the mod.
+- **Any texture**, by a `.png` or `.dds` in `textures/` named after it (below).
 - The game reads the mod when it starts, so restart it after changing a mod.
 
 Files are replaced whole: an `.ast` archive in a mod must be a complete archive for this build.
 
 ### Changing a texture
 
-From the repository folder, with Python 3 (nothing else to install). For example the main menu's
-tip banner, the only texture of `fe/bounce/screens/menus/mainmenu.ast`:
+From the repository folder, with Python 3 (nothing else to install). Export the textures of the
+archive that has it, as pictures named the way the game asks for them:
+
+```
+python tools/xenos_tex.py export game/extracted/data/xenon/fe/bounce/screens/menus/mainmenu.ast -o work
+```
+
+That writes `work/50b60717.png`, the main menu's tip banner. Edit it in any image editor and save
+it in the mod's `textures/` folder under the same name:
+
+```
+mods/my-mod/textures/50b60717.png
+```
+
+The next time the game starts with the mod, it uses that picture in place of its own (the
+folder is read once, at the first texture). In-game textures go by their names
+(`data/xenon/bigs/ge_player_big.ast` holds `kobe_bryant_home_head_dif` and `dal_current_home_cm`);
+front-end ones (`data/xenon/fe/...`) have none, so they go by eight hex digits that `export`
+works out. `python tools/xenos_tex.py info ARCHIVE` lists an archive's
+textures with their names and sizes, and `--only NAME` exports just one.
+
+- **Size:** any, up to 8192 a side; it needn't match the original. A texture drawn across a
+  shape (a jersey, a face) has to keep the original's layout, so scale it up rather than redraw
+  it in another arrangement.
+- **PNG** is stored uncompressed, 4 bytes a texel: fine for a few. For many or big textures,
+  **DDS** (DXT1, DXT3 or DXT5) takes a quarter to an eighth of the memory:
+  `python tools/xenos_tex.py dds work/50b60717.png -o mods/my-mod/textures/50b60717.dds` makes
+  one (DXT5 when the picture has transparency, else DXT1). Paint.NET, GIMP and Photoshop's
+  plug-ins write them too.
+- **Only the full-size picture is used**: smaller versions in a DDS (mipmaps) are skipped, so a
+  big, fine pattern can shimmer where the game draws it small.
+- **Subfolders** are fine (`textures/jerseys/dal_current_home_cm.png`); a name must be in the
+  folder once.
+- **Finding a texture's name in game:** `nbajam.exe --log_textures=true` writes each texture's
+  name and size to the log as the game loads it, and each one a mod replaces.
+- A mod with a `base` gets its base's textures too; its own wins where both have one.
+
+#### Inside an archive
+
+If a texture doesn't change through `textures/` (`--log_textures=true` doesn't list it), or for
+a mod that must also play in older versions of the port, change it inside its archive and put the
+archive in the mod:
 
 ```
 python tools/bgfa.py extract game/extracted/data/xenon/fe/bounce/screens/menus/mainmenu.ast -o work
@@ -244,9 +286,23 @@ python tools/attribdb.py import mods/my-mod/data/xenon/bigs/attribdb_big.ast ge_
 Entries are changed in place: new ones can't be added, so a player your mod adds borrows an
 existing entry through his `AttribKey` (change that entry if no one else in your mod uses it).
 Names the tool doesn't know show as hex (`0x225fe9ba`) and are given that way.
-`python tools/attribdb.py check FILE` tells whether a file reads and writes back intact. The
-textures themselves (`KOBE_BRYANT_HOME_HEAD_DIF`, `DAL_CURRENT_HOME_CM`) are in
-`data/xenon/bigs/ge_player_big.ast`, changed as in "Changing a texture" above.
+`python tools/attribdb.py diff GAME_FILE MOD_FILE` lists every value a mod changed (add class
+names to see only those), and `python tools/attribdb.py check FILE` tells whether a file reads
+and writes back intact. The textures themselves (`kobe_bryant_home_head_dif`,
+`dal_current_home_cm`) are changed as in "Changing a texture" above.
+
+### Checking a mod
+
+```
+python tools/mod_check.py mods/my-mod
+```
+
+Lists what would stop the mod working before you play it: a `mod.toml` that doesn't read or
+names a `base` that isn't there; an archive, database or XML file the game can't read; a texture
+whose name no texture has (a misspelling replaces nothing, without a word in game), or a DDS in a
+format the game doesn't take. It notes the files that are new rather than replacing one of the
+game's. It reads the game from `game/extracted` (or `game/` in a release folder); `--game DIR`
+names another.
 
 Mods are never part of this repository: only this README is. Everything else in this folder is
 ignored by git.

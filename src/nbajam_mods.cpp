@@ -405,9 +405,11 @@ bool LoadMod(const std::filesystem::path& mods, const std::string& id, ModInfo& 
     g_errors.push_back(fmt::format("mods: {} not found; playing the base game", mod.root.string()));
     return false;
   }
-  if (!std::filesystem::is_directory(mod.root / "data", ec)) {
+  if (!std::filesystem::is_directory(mod.root / "data", ec) &&
+      !std::filesystem::is_directory(mod.root / "textures", ec)) {
     g_notes.push_back(fmt::format(
-        "mods: '{}' has no data folder, so it changes nothing; its files belong under data/", id));
+        "mods: '{}' has no data or textures folder, so it changes nothing; its files belong "
+        "under data/ (and textures under textures/)", id));
   }
   ReadModToml(mod);
   return true;

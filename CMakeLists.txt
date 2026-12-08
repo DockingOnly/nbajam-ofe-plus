@@ -40,6 +40,7 @@ set(NBAJAM_SOURCES
     src/nbajam_patch_notes.cpp
     src/nbajam_recomp_achievements.cpp
     src/nbajam_screens.cpp
+    src/nbajam_textures.cpp
     src/nbajam_video_settings.cpp
 )
 

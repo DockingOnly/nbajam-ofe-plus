@@ -88,7 +88,7 @@ mods/
                             saves (e.g. "1990s_v1.10"), base (the mod it goes on, if any)
         data/common/...     only the files this mod changes, in the game's own layout
         data/xenon/...
-        textures/           optional: loose .dds replacements (step 3)
+        textures/           optional: .png/.dds that replace textures by name (step 3)
 Documents\nbajam\
     <xuid>\584111EC\...     base game saves, as now
     cache\                  shader cache, shared by all mods
@@ -176,22 +176,39 @@ Checked in game (1990s): title, menus and loading screens are the mod's, team se
 teams, logos, rosters and heads (Olajuwon and Drexler, Jordan and Pippen), and a Rockets-Bulls
 match plays in its arena, uniforms and court.
 
-### 3. Loose texture replacement · M · later
+### 3. Loose texture replacement · M · done
 
-For making mods without rebuilding archives: `mods/<id>/textures/<name>.dds` replaces the texture
-of that name when the game loads it.
+`mods/<id>/textures/<name>.png` (or `.dds`) replaces the texture of that name when the game loads
+it, without touching an archive. Done 2026-12-08 in `src/nbajam_textures.cpp`; how to use it is in
+[mods/README.md](../mods/README.md).
 
-- Wrap `sub_823FC250` (weak-symbol override, as the game logger does): before the game reads the
-  blob, if the mod has a `.dds` for it, build a linear `XPR2` blob from it. Needs the texture's
-  name at that point (from the caller or the archive entry) and memory for a larger blob; work
-  both out in the disassembly.
-- Watch for the COFF rule found in M3: callers in the same generated file as the function skip
-  the override. If that bites, use the codegen's mid-function hooks instead.
-- Until then (2026-12-03): `tools/xenos_tex.py export` / `import` and `tools/bgfa.py rebuild`
-  change a texture inside an archive (steps in [mods/README.md](../mods/README.md)). This step
-  moved to the roadmap's Later list.
-
-**Done when:** a `.dds` dropped into a mod's `textures/` shows in game without touching an archive.
+- **The hook:** `sub_823FC250(blob, size, index, 0)` turns an `XPR2` blob into a texture. It
+  copies the 52-byte resource header (seven D3D dwords and the six-dword fetch constant), sizes
+  the data with the game's layout code (`sub_823FC0C8`), allocates GPU memory and copies the data
+  in; the blob is only read during the call. Its callers (`sub_823FC3B8`, `sub_82944CF0`) are in
+  other generated files than it, so the override catches both (the COFF rule doesn't bite).
+- **Names:** an in-game texture's `XPR2` resource is named after its archive entry, lowercased
+  (`kobe_bryant_home_head_dif`; 5,488 names). Every front-end texture is named `strName`, so those
+  go by the CRC-32 of the whole blob as eight hex digits (`50b60717`); the 1,421 are all
+  different. `tools/xenos_tex.py export ARCHIVE` writes each texture under that name, and
+  `--log_textures=true` logs each one as it loads.
+- **The replacement:** a new `XPR2` blob, in guest memory for the call, with the original's
+  header changed to a linear texture: tiled off, endian 0, the format of the file, its size, the
+  pitch rounded up to 128 texels and the rows padded to it, swizzle XYZW, one level. Its data is
+  at least what the game's layout code asks for at that size and format, so the copy never reads
+  past it. PNG (stb_image) goes in as 8-bit RGBA; DDS as DXT1, DXT3, DXT5 or 32-bit RGBA/BGRA,
+  base level only. Each file is read once, the first time its texture loads, and its size needn't
+  match the original's.
+- A mod with a `base` reads its base's `textures/` too; its own file wins where both name a
+  texture.
+- **Checked in game** (2026-12-08): the main menu's tip banner (front end, PNG, by CRC), and in a
+  Jam Now match the Mavericks' away jersey (PNG, 512) and the Heat's home jersey (DXT1 DDS, 1024,
+  twice the original's size); and a mod on top of that one replacing the banner again.
+- **Not done:** mipmaps. A replacement has one level, so a big, fine pattern can shimmer where it
+  is drawn small; HD packs would want them. That needs the GPU's layout for linear mips (the
+  game's layout code sizes them; the offsets are the Xenos rules in the SDK's texture loader).
+  Only colour textures have been tried: a normal map or other data texture should work if the
+  file holds the same channels, untested.
 
 ### 4. Stand-in art · S · later
 

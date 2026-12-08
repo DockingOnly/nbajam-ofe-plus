@@ -32,7 +32,8 @@ Ninja and Python 3.
    LB + RB) while the game starts puts all of them back to their defaults. In the repo layout a
    rebuild copies the repo's `nbajam.toml` over the exe's, which undoes changes made in the menu.
    **Mods** are chosen in the same screen's MODS tab (shown when `mods/` holds any), on restart;
-   see [mods/README.md](../mods/README.md).
+   see [mods/README.md](../mods/README.md). `--log_textures=true` logs each texture as it
+   loads, by the name a mod's `textures/` folder replaces it by, and each one a mod replaces.
    `remap_pad1` .. `remap_pad4` in `nbajam.toml` remap a controller's buttons
    (`remap_pad1 = "a=b, b=a"`); it works on the game's XInput reads, so Steam Input still works
    on top.
@@ -162,10 +163,11 @@ The plugins this repo uses (clangd and Pyright language servers, Context7) are e
 | `tools/audio_meter.ps1` | Prints the peak level and clipped samples per 200 ms of the game's own audio (`-Game`, process loopback) or of everything the PC plays; `-Wav` saves it |
 | `tools/bgfa.py` | Lists, extracts, checks and rebuilds the game's `.ast` archives (`rebuild ARCHIVE DIR -o OUT` puts changed entries back, compressed as before: zlib, or RefPack for `attribdb_big.ast`'s two entries) |
 | `tools/refpack.py` | EA's RefPack (QFS) compression, for `bgfa.py`: `d IN OUT` decompresses, `c IN OUT` compresses |
-| `tools/xenos_tex.py` | Xbox 360 textures (XPR2): `export` to PNG, `import` a PNG back laid out like the original (DXT1/3/5 or ARGB8, mips made), `info`; also converts PS3 textures for `mod_import.py`. How to change a texture: [mods/README.md](../mods/README.md) |
-| `tools/attribdb.py` | Reads and edits the attribute database (`data/xenon/bigs/attribdb_big.ast`, EA's AttribSys vault): each player's body, head, jersey cut, shoes and uniform textures, materials, arenas, HUD and lighting. `classes`, `fields`, `list`, `get --follow`, `set`, `export`/`import` as CSV, `check`, `hash`. Format and findings: [docs/MODS.md](MODS.md#eas-attribute-database-toolsattribdbpy); how to use it: [mods/README.md](../mods/README.md) |
+| `tools/xenos_tex.py` | Xbox 360 textures (XPR2): `export` to PNG, `import` a PNG back laid out like the original (DXT1/3/5 or ARGB8, mips made), `info`; given an archive, `info` and `export` list and write its textures under the names a mod's `textures/` folder replaces them by (`--only NAME`); `dds` turns a PNG into a DDS for that folder; also converts PS3 textures for `mod_import.py`. How to change a texture: [mods/README.md](../mods/README.md) |
+| `tools/attribdb.py` | Reads and edits the attribute database (`data/xenon/bigs/attribdb_big.ast`, EA's AttribSys vault): each player's body, head, jersey cut, shoes and uniform textures, materials, arenas, HUD and lighting. `classes`, `fields`, `list`, `get --follow`, `set`, `export`/`import` as CSV, `diff` (what a mod changed), `check`, `hash`. Format and findings: [docs/MODS.md](MODS.md#eas-attribute-database-toolsattribdbpy); how to use it: [mods/README.md](../mods/README.md) |
 | `tools/mod_import.py` | Converts a PS3 mod (its downloaded `.zip` or `.pkg` files) into a mod folder for this version; the launcher's Add a mod and `--add-mod` run it |
 | `tools/ps3_pkg.py` | Lists or extracts retail PS3 `.pkg` files (no RPCS3), also from inside a `.zip` |
+| `tools/mod_check.py` | Checks a mod folder before playing it: `mod.toml` and its `base`, archives, databases and XML that must read, texture files named after no texture (a misspelling replaces nothing in game) or in a format the game doesn't take; notes files that are new rather than replacing the game's |
 | `tools/sync_mod_tools.ps1` | Copies the mod tools as committed (the release's `tools\` folder) into a checkout of [nbajam-ofe-plus-mod-tools](https://github.com/DockingOnly/nbajam-ofe-plus-mod-tools), which publishes them on their own for mod makers, with its README as the guide; the script's header says how to cut a release there |
 | `tools/make_test_mod.py` | Makes a throwaway mod that changes what JAM NOW plays, from your extracted game: settings (`--onfire`: on fire after one basket; `--set GameClock_TimeLimit=2`) or another mode (`--mode fgm_rx_2v2`); `--roadtrip` changes every Road Trip challenge instead |
 | `tools/button_prompts.py` | Lists the front-end movies the game patches for PlayStation prompts and what changes in each; `mod OUT_DIR` writes them as a mod folder for testing |
