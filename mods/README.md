@@ -162,5 +162,61 @@ change the text of strings the game has rather than adding new ones. A character
 compression table lacks (an accented letter, say) gets a new table built for all the strings.
 `python tools/tdb.py check FILE` tells whether a file reads and writes back intact.
 
+### Changing how players look
+
+What each player's model is made of (body, head, jersey cut, shoes, head size) and which uniform
+textures they wear are in `data/xenon/bigs/attribdb_big.ast`, EA's attribute database.
+`tools/attribdb.py` reads and edits it (Python 3, nothing to install). Start from a copy in your
+mod:
+
+```
+mkdir mods\my-mod\data\xenon\bigs
+copy game\extracted\data\xenon\bigs\attribdb_big.ast mods\my-mod\data\xenon\bigs\
+```
+
+A player's entry is named by `AttribKey` in `bounce.db`'s `player` table (`dwayne_wade`; the one
+ending in `_r` is his reflection on the floor). `list` finds names, `get` shows a player, and
+`--follow` shows what the values point to, here his two uniforms (away, then home):
+
+```
+python tools/attribdb.py list mods/my-mod/data/xenon/bigs/attribdb_big.ast ge_gen3player wade
+python tools/attribdb.py get mods/my-mod/data/xenon/bigs/attribdb_big.ast ge_gen3player dwayne_wade
+python tools/attribdb.py get mods/my-mod/data/xenon/bigs/attribdb_big.ast ge_gen3player dwayne_wade TexturePackCollection --follow 2
+```
+
+Then change what you want. A bigger head and a thinner body, then the Mavericks' uniforms on
+the two texture packs `--follow` showed:
+
+```
+python tools/attribdb.py set mods/my-mod/data/xenon/bigs/attribdb_big.ast ge_gen3player dwayne_wade HeadScale=1.3 Body=thin_body_mesh
+python tools/attribdb.py set mods/my-mod/data/xenon/bigs/attribdb_big.ast ge_gen3texturepack 0x225fe9ba Jersey=dal_current_away_cm
+python tools/attribdb.py set mods/my-mod/data/xenon/bigs/attribdb_big.ast ge_gen3texturepack 0x4c9a4007 Jersey=dal_current_home_cm
+```
+
+- **`Body`**: `average_body_mesh`, `thin_body_mesh`, `ripped_body_mesh`, `fem_body_mesh`, and the
+  specials' (`roswell_`, `hulk_`, `ironman_`, `stickman_`, `mascot_`).
+- **`Jersey`**: the cut and neck, to go with the body: `average_jersey_vneck_mesh`, `_tneck`,
+  `_uneck`, `_vtab`, `average_legend_jersey_mesh`, and the same for `thin_` and `ripped_`.
+- **`Head`**, **`Shoes`**: meshes too (`list FILE ge_mesh shoe` shows the shoes).
+- **`HeadScale`**: the head's size, about 0.65 for most players.
+- **The uniform** (`ge_gen3texturepack`): `Jersey` (a team's `<team>_current_away_cm` and
+  `_home_cm`), `Shoes`, and the player's `Head` and `Body` skin textures.
+
+`python tools/attribdb.py list FILE ge_mesh jersey` (or any word) shows what there is to choose
+from, and `fields FILE CLASS` shows a class's fields. For many players, `export` the class to a
+CSV file, edit it in a spreadsheet and `import` it; only the values you changed are written:
+
+```
+python tools/attribdb.py export mods/my-mod/data/xenon/bigs/attribdb_big.ast ge_gen3player -o players.csv
+python tools/attribdb.py import mods/my-mod/data/xenon/bigs/attribdb_big.ast ge_gen3player players.csv
+```
+
+Entries are changed in place: new ones can't be added, so a player your mod adds borrows an
+existing entry through his `AttribKey` (change that entry if no one else in your mod uses it).
+Names the tool doesn't know show as hex (`0x225fe9ba`) and are given that way.
+`python tools/attribdb.py check FILE` tells whether a file reads and writes back intact. The
+textures themselves (`KOBE_BRYANT_HOME_HEAD_DIF`, `DAL_CURRENT_HOME_CM`) are in
+`data/xenon/bigs/ge_player_big.ast`, changed as in "Changing a texture" above.
+
 Mods are never part of this repository: only this README is. Everything else in this folder is
 ignored by git.

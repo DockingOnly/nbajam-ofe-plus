@@ -15,10 +15,12 @@ Layout (all integers little-endian):
     0x2C  u32  name length   fixed name field per entry, 0 when entries are unnamed
     0x30  16 bytes of zeros
     0x40  u32[type count]    type tags (e.g. "RPX." = XPR2 texture, "FTG." = PS3 GTF texture)
-          entries            u8 flags (bit 0: zlib), then type index, id, offset >> shift,
-                             compressed size and (uncompressed - compressed) size, each in its
-                             width in bytes, then the name
-          data               each entry's blob, zlib-compressed when flags bit 0 is set
+          entries            u8 flags (bit 0: zlib, bit 1: RefPack), then type index, id,
+                             offset >> shift, compressed size and (uncompressed - compressed)
+                             size, each in its width in bytes, then the name
+          data               each entry's blob, zlib-compressed when flags bit 0 is set and
+                             RefPack-compressed (tools/refpack.py) when bit 1 is: only
+                             attribdb_big.ast's two entries are
 
 Front-end archives have no names: an entry's id is (archive hash << 32) | index, and the
 archive hash differs between platforms.
@@ -38,6 +40,9 @@ import os
 import struct
 import sys
 import zlib
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import refpack  # noqa: E402
 
 MAGIC = b"BGFA1.05"
 HEADER_SIZE = 0x40
@@ -82,15 +87,29 @@ class Entry:
         return bool(self.flags & 1)
 
     @property
+    def refpacked(self):
+        return bool(self.flags & 2) and not self.flags & 1
+
+    @property
     def data(self):
         if self._data is None:
-            self._data = zlib.decompress(self.stored) if self.compressed else self.stored
+            if self.compressed:
+                self._data = zlib.decompress(self.stored)
+            elif self.refpacked:
+                self._data = refpack.decompress(self.stored)
+            else:
+                self._data = self.stored
         return self._data
 
     def set_data(self, data, level=9):
         """Replace the contents, compressing as the original entry was."""
         self._data = data
-        self.stored = zlib.compress(data, level) if self.compressed else data
+        if self.compressed:
+            self.stored = zlib.compress(data, level)
+        elif self.refpacked:
+            self.stored = refpack.compress(data)
+        else:
+            self.stored = data
         self.usize_field = None
         self.gap = None                 # recomputed: zero padding to the alignment
 

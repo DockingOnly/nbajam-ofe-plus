@@ -254,6 +254,59 @@ Findings about the strings:
   not known yet). The game's records are in `hashid` order; strings added at import keep it.
   Until the hash is known a mod can change strings but not add new ones.
 
+## EA's attribute database (`tools/attribdb.py`)
+
+`data/xenon/bigs/attribdb_big.ast` holds two entries, `ATTRIBDB_VLT` and `ATTRIBDB_BIN`, the only
+ones in the game's archives compressed with EA's RefPack instead of zlib (archive flags 0x12;
+`tools/refpack.py` does both ways, and `tools/bgfa.py` now uses it). Together they are an EA
+AttribSys vault, the format of Need for Speed: Most Wanted and Carbon, here big-endian with 32-bit
+keys. It says what each player's model is made of and what much of the rest of the game's look
+is: 124 classes (`ge_gen3player`, `ge_mesh`, `ge_texture`, materials, arenas, the HUD, lighting,
+camera effects) and 23,757 collections, one per thing. `tools/attribdb.py` reads and edits it
+(`classes`, `fields`, `list`, `get` with `--follow`, `set`, `export` and `import` as CSV, `check`,
+`hash`); its docstring has the full layout. In short:
+
+- **`attribdb.vlt`** is chunks (`Vers`, `StrN`, `DepN`, `DatN`, `ExpN`, `PtrN`): `ExpN` lists the
+  exports in `DatN` (one `DatabaseLoadData`, a `ClassLoadData` per class, a `CollectionLoadData`
+  per collection, typed by the hash of those names); `PtrN` lists every pointer, in either file,
+  as a file offset, and the pointer's own bytes are 0 in the file.
+- **`attribdb.bin`** is a `StrE` chunk of strings, then the data the pointers reach.
+- **A class** has fields: key, type (the hash of its type's name), offset, size, count, flags
+  (array, in the layout, static) and alignment. **A collection** has a parent, a layout (a struct
+  with the class's layout fields, at their offsets) and entries for its other fields, each inline
+  or a pointer to its value. A collection without an entry takes the field from its parent.
+- **Names** are 32-bit hashes: Bob Jenkins' lookup2 from 0xABCDEF00, with case. The vault keeps
+  its class names (124 of 124) but not field or collection names. The tool knows 231 of the 492
+  field names (the rest show as hex) and finds 20,560 of the 23,757 collection names in the
+  game's own files: the vault's strings, `bounce.db`, and the archives' entry names.
+
+`check` decodes every value (61,609) and pointer (47,784), rebuilds both files and compares them
+with the originals; an `export` and `import` of every class changes nothing. Edits are made in
+place: every collection's layout and entry data are its own, so changing one changes nothing else.
+So `set` can't add a collection or make an array longer than the room it has; new text goes at
+the end of `attribdb.bin`, with a pointer entry for it.
+
+Findings:
+
+- The file in the three mods is the game's own, and the PS3 game's is the same byte for byte.
+  johnz1's new players borrow an existing player's looks through `bounce.db`'s `AttribKey`, which
+  names the player's `ge_gen3player` collection (`ReflectionKey`, the same name with `_r`, is the
+  reflection's).
+- **`ge_gen3player`** (779 collections) has `TexturePackCollection`, `Shoes`, `Jersey`, `Head`,
+  `Body` (each a RefSpec: class and collection), `PlayerName`, `PlayerId`, an Int32 always 0, and
+  `HeadScale`. Bodies are `ge_mesh` collections: `average_body_mesh`, `thin_`, `ripped_`, `fem_`,
+  and the specials' (`roswell_`, `hulk_`, `ironman_`, `stickman_`, `mascot_`). Jerseys come in
+  each body's cut and neck (`average_jersey_vneck_mesh`, `_tneck`, `_uneck`, `_vtab`) and a
+  `legend` cut.
+- **Uniforms**: the texture pack collection has a label set (`[away; home]`) and one
+  `ge_gen3texturepack` per label: `Shoes`, `Jersey`, `Head_Rim`, `Head`, `Body`, each a
+  `ge_texture` (`lal_current_home_cm`, `kobe_bryant_home_head_dif`) whose `FileRef` names the
+  texture.
+- Checked in game with a test mod: `HeadScale` 1.3 on Kidd, Nowitzki, James and Wade gave them
+  big heads, `Body=thin_body_mesh` made James thin, and Wade's texture packs pointed at
+  `dal_current_*_cm` put him in the Mavericks' uniform. Not yet checked in game: a changed Text
+  value (new text) and the legend jersey cut on a player who has another.
+
 ## Rules
 
 - We ship code only: no EA files, no mods, no converted art, no PS3 keys.
