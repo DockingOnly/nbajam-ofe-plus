@@ -368,19 +368,22 @@ uint32_t ComputeCompatId() {
   }
 #endif
   std::string mod_name = "none";
-  if (const nbajam::ModInfo* mod = nbajam::ActiveMod()) {
-    mod_name = mod->id;
+  // Every running mod, lowest first (a mod can go on another). The files count, not the
+  // folders' names: the same mod under another name still matches.
+  size_t layer = 0;
+  for (const nbajam::ModInfo& mod : nbajam::ActiveMods()) {
+    mod_name = layer++ ? mod_name + "+" + mod.id : mod.id;
     std::vector<std::pair<std::string, fs::path>> list;
     std::error_code ec;
-    for (auto it = fs::recursive_directory_iterator(mod->root, ec);
+    for (auto it = fs::recursive_directory_iterator(mod.root, ec);
          !ec && it != fs::recursive_directory_iterator(); it.increment(ec)) {
       if (it->is_regular_file(ec)) {
-        list.emplace_back(fs::relative(it->path(), mod->root, ec).generic_string(), it->path());
+        list.emplace_back(fs::relative(it->path(), mod.root, ec).generic_string(), it->path());
       }
     }
     std::sort(list.begin(), list.end());
     for (const auto& [name, path] : list) {
-      add(path, "mod/" + name);
+      add(path, layer == 1 ? "mod/" + name : fmt::format("mod{}/{}", layer, name));
     }
   }
   const uint64_t hash = XXH3_64bits_digest(&state);
