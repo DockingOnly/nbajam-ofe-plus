@@ -91,9 +91,15 @@ REXCVAR_DEFINE_STRING(online_identity, "", "nbajam/Online",
                       "folder); two copies on one PC need different ones")
     .lifecycle(rex::cvar::Lifecycle::kRequiresRestart);
 
+REXCVAR_DEFINE_STRING(player_name, "", "nbajam/Game",
+                      "Your name: player 1's in the game and your gamertag online. Letters, "
+                      "digits and single spaces, starting with a letter, up to 15 characters "
+                      "(empty = the profile's, \"User\")")
+    .lifecycle(rex::cvar::Lifecycle::kRequiresRestart);
+
 REXCVAR_DEFINE_STRING(online_gamertag, "", "nbajam/Online",
-                      "Gamertag shown online, up to 15 characters (empty = profile name); "
-                      "each local instance needs its own")
+                      "Gamertag shown online instead of player_name, for a second copy on "
+                      "one PC: each local instance needs its own (empty = player_name)")
     .lifecycle(rex::cvar::Lifecycle::kRequiresRestart);
 
 REXCVAR_DEFINE_INT32(online_local_users, 1, "nbajam/Online",
@@ -887,23 +893,55 @@ uint64_t UserXuid(uint32_t user_index) {
   return State().xuid | (uint64_t(user_index & 3) << 32);
 }
 
-// Extra local players are named like Xbox guests: "Gamertag(1)", "Gamertag(2)".
-std::string UserGamertag(uint32_t user_index) {
-  std::string gamertag = REXCVAR_GET(online_gamertag);
-  if (gamertag.empty()) {
-    gamertag = REX_KERNEL_STATE()->user_profile()->name();
+// A name as the online server keeps it (clean_gamertag in server/storage.py), so the game
+// shows the same one: ASCII letters, digits and single spaces, starting with a letter, at
+// most `limit` characters. Other characters are dropped. Empty when nothing is left.
+std::string CleanName(std::string_view raw, size_t limit) {
+  std::string name;
+  bool space = false;
+  for (const char c : raw) {
+    const bool letter = (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z');
+    const bool digit = c >= '0' && c <= '9';
+    if (c == ' ') {
+      space = true;
+    } else if (letter || (digit && !name.empty())) {
+      if (space && !name.empty()) {
+        name += ' ';
+      }
+      name += c;
+      space = false;
+    }
   }
-  if (user_index == 0) {
-    return gamertag.substr(0, 15);
+  name.resize(std::min(name.size(), limit));
+  while (!name.empty() && name.back() == ' ') {
+    name.pop_back();
   }
-  const std::string suffix = "(" + std::to_string(user_index) + ")";
-  return gamertag.substr(0, 15 - suffix.size()) + suffix;
+  return name;
 }
 
-// Overwrites a NUL-terminated guest name buffer with the user's gamertag. User
-// 0 keeps the profile name unless online_gamertag is set.
+// Local player k's name: online_gamertag when online (a second copy on one PC), else
+// player_name, else the profile's ("User"). Extra local players are named like Xbox
+// guests: "Name(1)", "Name(2)".
+std::string UserGamertag(uint32_t user_index) {
+  const std::string suffix = user_index ? "(" + std::to_string(user_index) + ")" : "";
+  const size_t limit = 15 - suffix.size();
+  std::string name = Online() ? CleanName(REXCVAR_GET(online_gamertag), limit) : "";
+  if (name.empty()) {
+    name = CleanName(REXCVAR_GET(player_name), limit);
+  }
+  if (name.empty()) {
+    name = REX_KERNEL_STATE()->user_profile()->name().substr(0, limit);
+  }
+  static std::atomic<bool> logged{false};
+  if (user_index == 0 && !logged.exchange(true)) {
+    REXLOG_INFO("[net] player 1 is named '{}'", name);
+  }
+  return name + suffix;
+}
+
+// Overwrites a NUL-terminated name buffer with the player's name (UserGamertag).
 void StoreGamertag(uint32_t user_index, uint8_t* buffer, uint32_t size) {
-  if (size == 0 || (user_index == 0 && REXCVAR_GET(online_gamertag).empty())) {
+  if (size == 0) {
     return;
   }
   const std::string gamertag = UserGamertag(user_index);
@@ -1001,6 +1039,9 @@ extern "C" REX_FUNC(__imp__XamUserGetSigninInfo) {
     // X_USER_SIGNIN_INFO::szUserName[16]
     StoreGamertag(user_index, base + info + 0x18, 16);
     ctx.r3.u64 = 0;
+  } else if (user_index == 0 && info && ctx.r3.u32 == 0) {
+    // Offline, player 1 keeps the profile and goes by player_name.
+    StoreGamertag(0, base + info + 0x18, 16);
   }
 }
 
@@ -1010,7 +1051,8 @@ extern "C" REX_FUNC(__imp__XamUserGetName) {
   NBAJAM_ORIGINAL(__imp__XamUserGetName);
   const uint32_t user_index = ctx.r3.u32, buffer = ctx.r4.u32, length = ctx.r5.u32;
   original(ctx, base);
-  if (IsOnlineUser(user_index) && buffer && length) {
+  const bool named = IsOnlineUser(user_index) || (user_index == 0 && ctx.r3.u32 == 0);
+  if (named && buffer && length) {
     StoreGamertag(user_index, base + buffer, std::min<uint32_t>(length, 16));
     ctx.r3.u64 = 0;
   }
