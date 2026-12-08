@@ -133,18 +133,22 @@ Mods
 A mod is a folder in the "mods" folder next to nbajam.exe, holding only the game
 files it changes. Choose one in the launcher (the button under Tip Off) or in the
 game (Help and Options > Settings > MODS). The choice plays from the next start, and
-each mod keeps its own saves, in Documents\nbajam\mods\<name>. Removing a mod is
-deleting its folder; your game files are never changed.
+each mod keeps its own saves, in Documents\nbajam\mods. Removing a mod is deleting
+its folder; your game files are never changed. A mod's author is credited on the
+game's Credits page (Help and Options > Credits).
 
 The published NBA JAM: On Fire Edition mods (johnz1's 1990s, 2020s and Legends
 editions) are PlayStation 3 packages. To add one, open Mods in the launcher and
 click Add a mod, then pick the .zip you downloaded (or both of its .pkg files).
-You can also drop them on the launcher window. It takes about two minutes, nothing
-else needs installing, and the new mod is chosen for the next start. The launcher
-reads the packages itself, so RPCS3 isn't needed, and it writes mods\<name> with
-only what the mod changes, converted for this version, plus import_report.txt
-saying what it left out. Adding a mod again replaces it (for a newer version).
-From a command line it is the same tool:
+You can also drop them on the launcher window. The first time, the launcher
+downloads the mod tools and Python (about 11 MB, into the tools and python
+folders); after that it only checks for newer tools. Adding a mod takes about two
+minutes, and the new mod is chosen for the next start. The launcher reads the
+packages itself, so RPCS3 isn't needed, and it writes mods\<name> with only what
+the mod changes, converted for this version, plus import_report.txt saying what it
+left out. Adding a mod again replaces it. Each version of a mod keeps its own
+saves, as on the PS3, so a newer version starts fresh and the older one's progress
+stays where it was. From a command line, after the first Add a mod:
      python\python.exe tools\mod_import.py <the mod's .zip or .pkg files>
 Mods are made from your own downloads, in your own copy: none come with the port.
 

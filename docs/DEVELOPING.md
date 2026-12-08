@@ -56,7 +56,8 @@ a look of its own: an arena at night, the ball on fire. It verifies the copy (ti
 and the `default.xex` hash), unpacks it, finds or installs the build tools, runs ReXGlue's
 codegen and the compile from the release's `buildkit/`, installs `nbajam.exe` next to itself,
 and offers Play, a mod picker that adds PS3 mods from their downloads (Add a mod, or a drop on the
-window; `ModImport.cs` runs `tools/mod_import.py` on the release's bundled Python), video reset,
+window; `ModImport.cs` runs `tools/mod_import.py`, which `ModTools.cs` first downloads with Python
+(the mod tools repository's latest release, and python.org's embeddable build), video reset,
 rebuild and a problem report. `--prepare --game=<path>` and `--play` run it without a window (for
 RecompLauncher, [recomplauncher.json](../recomplauncher.json)); `--add-mod <zip or pkgs>` adds a
 mod the same way. `NBAJAM_LAUNCHER_SCREEN=modimport` shows the Mods window mid-import.
@@ -67,8 +68,8 @@ mod the same way. `NBAJAM_LAUNCHER_SCREEN=modimport` shows the Mods window mid-i
   `NBAJAM_LAUNCHER_SCREEN=mods`, `=build` or `=install` shows that screen or dialog first. The icon is drawn by
   `python tools/make_icon.py`.
 - A release: `pwsh tools/make_release.ps1 -Zip` writes `out/release` and a zip: the launcher,
-  the build kit (this repository's sources and the patched SDK), the mod tools, the player's
-  README and the licences. It refuses to package game files (`.xex`, `.ast`, `.viv`, ...),
+  the build kit (this repository's sources and the patched SDK), the player's README and the
+  licences; no mod tools and no Python, which Add a mod downloads. It refuses to package game files (`.xex`, `.ast`, `.viv`, ...),
   a built `nbajam.exe` or recompiled code, and refuses uncommitted changes (`-AllowDirty` to
   test). It also checks the launcher's title ID and `default.xex` hash against
   [game.lock.toml](../game.lock.toml), and stamps the GitHub repository (`-GitHubRepo owner/name`, or the
@@ -168,10 +169,10 @@ The plugins this repo uses (clangd and Pyright language servers, Context7) are e
 | `tools/mod_import.py` | Converts a PS3 mod (its downloaded `.zip` or `.pkg` files) into a mod folder for this version; the launcher's Add a mod and `--add-mod` run it |
 | `tools/ps3_pkg.py` | Lists or extracts retail PS3 `.pkg` files (no RPCS3), also from inside a `.zip` |
 | `tools/mod_check.py` | Checks a mod folder before playing it: `mod.toml` and its `base`, archives, databases and XML that must read, texture files named after no texture (a misspelling replaces nothing in game) or in a format the game doesn't take; notes files that are new rather than replacing the game's |
-| `tools/sync_mod_tools.ps1` | Copies the mod tools as committed (the game's release ships only the importer among them, `mod_import.py` and the files it uses) into a checkout of [nbajam-ofe-plus-mod-tools](https://github.com/DockingOnly/nbajam-ofe-plus-mod-tools), which publishes them on their own for mod makers, with its README as the guide; the script's header says how to cut a release there |
+| `tools/sync_mod_tools.ps1` | Copies the mod tools as committed (the game's release ships none: the launcher's Add a mod downloads that repository's latest release) into a checkout of [nbajam-ofe-plus-mod-tools](https://github.com/DockingOnly/nbajam-ofe-plus-mod-tools), which publishes them on their own for mod makers, with its README as the guide; the script's header says how to cut a release there |
 | `tools/make_test_mod.py` | Makes a throwaway mod that changes what JAM NOW plays, from your extracted game: settings (`--onfire`: on fire after one basket; `--set GameClock_TimeLimit=2`) or another mode (`--mode fgm_rx_2v2`); `--roadtrip` changes every Road Trip challenge instead |
 | `tools/button_prompts.py` | Lists the front-end movies the game patches for PlayStation prompts and what changes in each; `mod OUT_DIR` writes them as a mod folder for testing |
-| `tools/make_release.ps1` | Assembles a release (launcher, build kit, mod tools, README, licences) and refuses game files or recompiled code in it |
+| `tools/make_release.ps1` | Assembles a release (launcher, build kit, README, licences) and refuses game files or recompiled code in it |
 | `tools/make_icon.py` | Draws `launcher/launcher.ico` (needs Pillow) |
 | `tools/make_discord_art.py` | Draws the Discord application's art in `docs/discord/`: the large logo and the online, Road Trip and mod badges, from the launcher icon's design (needs Pillow). What goes where: [docs/discord/README.md](discord/README.md) |
 | `tools/make_discord_invite.py` | Draws `docs/discord/invite.png`, the 1024 x 576 banner on Discord invites (needs Pillow and NumPy) |

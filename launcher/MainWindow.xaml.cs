@@ -772,7 +772,11 @@ public partial class MainWindow : Window, IBuildReporter
         ModImport.Result result;
         try
         {
-            result = await ModImport.RunAsync(sources, (pct, what) => Dispatcher.BeginInvoke(() =>
+            result = await ModImport.RunAsync(sources, what => Dispatcher.BeginInvoke(() =>
+            {
+                ImportBar.IsIndeterminate = true;
+                ImportStatus.Text = what;
+            }), (pct, what) => Dispatcher.BeginInvoke(() =>
             {
                 ImportBar.IsIndeterminate = false;
                 ImportBar.Value = pct;

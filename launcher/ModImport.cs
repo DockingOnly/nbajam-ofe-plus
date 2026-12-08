@@ -2,8 +2,8 @@ namespace NbaJamLauncher;
 
 /// <summary>Adds a PlayStation 3 mod as the player downloaded it (its .zip, its .pkg files or a
 /// folder holding them) by running tools\mod_import.py, which reads the packages itself (no
-/// RPCS3) and writes mods\&lt;id&gt;\. Python is the release's own (python\python.exe), or one
-/// installed on the PC.</summary>
+/// RPCS3) and writes mods\&lt;id&gt;\. The tools and Python (python\python.exe, else one
+/// installed on the PC) aren't in the release: ModTools fetches them first.</summary>
 static class ModImport
 {
     public sealed record Result(bool Ok, string? ModId, string Message);
@@ -20,7 +20,7 @@ static class ModImport
     /// <summary>The Python to run the tools with, and the arguments that go before the script.</summary>
     public static (string Exe, string[] Prefix)? FindPython()
     {
-        string bundled = Path.Combine(AppPaths.BaseDir, "python", "python.exe");
+        string bundled = Path.Combine(ModTools.PythonDir, "python.exe");
         if (File.Exists(bundled)) return (bundled, []);
         foreach (string dir in (Environment.GetEnvironmentVariable("PATH") ?? "").Split(Path.PathSeparator))
         {
@@ -39,25 +39,35 @@ static class ModImport
         return null;
     }
 
-    public static async Task<Result> RunAsync(IReadOnlyList<string> sources, Action<int, string> progress,
-        CancellationToken cancel)
+    /// <summary>status gets what happens before the import starts (fetching the tools);
+    /// progress gets the import's percentage and step.</summary>
+    public static async Task<Result> RunAsync(IReadOnlyList<string> sources, Action<string> status,
+        Action<int, string> progress, CancellationToken cancel)
     {
-        if (!File.Exists(Script))
-            return new(false, null, "The mod tools are missing (tools\\mod_import.py). Download the release again and unzip all of it.");
         if (!AppPaths.GameUnpacked)
             return new(false, null, "Build the game first: mods are made from your copy of it.");
+
+        Directory.CreateDirectory(AppPaths.LogsDir);
+        using var log = new StreamWriter(Log, append: false);
+        log.WriteLine($"{DateTime.Now:yyyy-MM-dd HH:mm:ss} adding {string.Join(" ", sources.Select(a => "\"" + a + "\""))}");
+        try
+        {
+            if (await ModTools.EnsureAsync(status, line => log.WriteLine(line), cancel) is { } problem)
+                return new(false, null, problem);
+        }
+        catch (OperationCanceledException)
+        {
+            return new(false, null, "Stopped.");
+        }
         var python = FindPython();
         if (python == null)
-            return new(false, null, "Adding a mod needs Python, which this release normally carries in its python folder. Download the release again, or install Python 3 from python.org.");
+            return new(false, null, "Adding a mod needs Python, and none could be downloaded or found. Install Python 3 from python.org and try again.");
 
         // -I: ignore the PC's PYTHON* variables and user packages; -X utf8: any file name prints.
         var args = new List<string>(python.Value.Prefix) { "-I", "-X", "utf8", Script };
         args.AddRange(sources);
         args.AddRange(["--force", "--progress", "--mods", AppPaths.ModsDir]);
-
-        Directory.CreateDirectory(AppPaths.LogsDir);
-        using var log = new StreamWriter(Log, append: false);
-        log.WriteLine($"{DateTime.Now:yyyy-MM-dd HH:mm:ss} {python.Value.Exe} {string.Join(" ", args.Select(a => "\"" + a + "\""))}");
+        log.WriteLine($"{python.Value.Exe} {string.Join(" ", args.Select(a => "\"" + a + "\""))}");
         string? modId = null;
         string lastLine = "";
         int code;

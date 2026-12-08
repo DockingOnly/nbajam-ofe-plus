@@ -39,12 +39,14 @@ The launcher is a .NET 8 application. The self-contained build includes Microsof
 runtime, redistributed under the Microsoft .NET Library License (`dotnet-LICENSE.txt`), with its
 third-party notices in `dotnet-ThirdPartyNotices.txt`.
 
-The mod tools in the release's `tools` folder (`mod_import.py`, `ps3_pkg.py`, `bgfa.py`,
-`xenos_tex.py`) are this project's own and use only Python's standard library. They run on the
-release's `python` folder, [Python](https://www.python.org)'s official embeddable build for
-Windows (3.14.10), redistributed unchanged under the PSF License Agreement; its license, with
+The release ships no mod tools and no Python. The mod tools are this project's own, use only
+Python's standard library, and are released from
+[nbajam-ofe-plus-mod-tools](https://github.com/DockingOnly/nbajam-ofe-plus-mod-tools). The
+launcher's Add a mod downloads them into the `tools` folder, and
+[Python](https://www.python.org)'s official embeddable build for Windows (3.14.10) from
+python.org into the `python` folder, unchanged; Python's license (PSF License Agreement), with
 the notices of the libraries it bundles (OpenSSL, libffi, SQLite, zlib and others), is
-`python\LICENSE.txt`.
+`python\LICENSE.txt` there.
 
 ## Recomp Achievements
 

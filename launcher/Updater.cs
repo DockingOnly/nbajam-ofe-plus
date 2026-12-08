@@ -9,13 +9,13 @@ namespace NbaJamLauncher;
 ///
 /// The release zip (tools/make_release.ps1) is downloaded into .update\ next to the launcher,
 /// checked against the SHA-256 GitHub lists for it, and unpacked there. Then each top-level
-/// file and folder the release ships (the launcher, buildkit\, tools\, python\, licenses\,
-/// README.txt, recomplauncher.json) is swapped in: the old one is moved to .update\old\ and the
-/// new one moved into place. Moves on one drive are renames, so this takes a moment and can be
-/// undone if one fails; Windows lets a running program's file be renamed, which is how the
-/// launcher replaces itself. Everything else stays: the game folder, nbajam.exe, nbajam.toml,
-/// launcher.json, logs, the player's mods (only mods\README.txt is refreshed), and the saves in
-/// Documents. The new launcher starts, deletes .update\ and offers to rebuild the game.</summary>
+/// file and folder the release ships (the launcher, buildkit\, licenses\, README.txt,
+/// recomplauncher.json) is swapped in: the old one is moved to .update\old\ and the new one moved
+/// into place. Moves on one drive are renames, so this takes a moment and can be undone if one
+/// fails; Windows lets a running program's file be renamed, which is how the launcher replaces
+/// itself. Everything else stays: the game folder, nbajam.exe, nbajam.toml, launcher.json, logs,
+/// the player's mods (only mods\README.txt is refreshed), the mod tools and Python that Add a mod
+/// fetched (tools\, python\; ModTools.cs keeps them current), and the saves in Documents. The new launcher starts, deletes .update\ and offers to rebuild the game.</summary>
 static class Updater
 {
     public sealed record Asset(string Name, string Url, long Size, string? Sha256);

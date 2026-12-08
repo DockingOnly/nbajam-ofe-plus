@@ -68,7 +68,8 @@ static class LauncherCli
             return 1;
         }
         Progress(0, "Opening the packages");
-        var result = await ModImport.RunAsync(sources, (pct, what) => Progress(pct / 100.0, what), CancellationToken.None);
+        var result = await ModImport.RunAsync(sources, what => Progress(0, what),
+            (pct, what) => Progress(pct / 100.0, what), CancellationToken.None);
         if (!result.Ok)
         {
             Out.WriteLine(result.Message);

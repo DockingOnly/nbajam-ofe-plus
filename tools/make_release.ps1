@@ -10,14 +10,14 @@
       buildkit\kit.json         kit version and commit; the launcher offers a rebuild when it changes
       buildkit\source\          this repository's sources (CMakeLists.txt, src\, thirdparty\, *.toml, patch notes)
       buildkit\sdk\             the installed, patched ReXGlue SDK, Release files only
-      tools\                    the PS3 mod importer the launcher's "Add a mod" runs (mod_import.py and the files it
-                                uses: ps3_pkg.py, bgfa.py, refpack.py, xenos_tex.py, tdb.py), plain Python. The
-                                tools for making mods aren't shipped: they're released on their own, from
-                                github.com/DockingOnly/nbajam-ofe-plus-mod-tools (tools/sync_mod_tools.ps1)
-      python\                   Python's official embeddable build, which runs it
       mods\                     empty: the player's own mods go here
       recomplauncher.json       setup, Play and settings for RecompLauncher (recomplauncher.com)
       README.txt, licenses\
+
+    No mod tools and no Python ship. The tools are released on their own, from
+    github.com/DockingOnly/nbajam-ofe-plus-mod-tools (tools/sync_mod_tools.ps1), and the
+    launcher's "Add a mod" downloads that repository's latest release into tools\ and python.org's
+    embeddable Python into python\ the first time (launcher/ModTools.cs).
 
     Before it zips anything it refuses game files (.xex, .ast, .viv, .xpr, the game's
     databases), a prebuilt nbajam.exe and recompiled code.
@@ -68,16 +68,9 @@ if ($srcXex -ne $lockXex) { throw "launcher\GameSource.cs expects default.xex $s
 $sourceFiles = 'CMakeLists.txt', 'nbajam.toml', 'nbajam_functions.toml', 'nbajam_manifest.toml',
     'patch_notes.txt', 'LICENSE', 'generated/rexglue.cmake'
 $sourceDirs = 'src', 'thirdparty'
-# The PS3 mod importer ("Add a mod"): mod_import.py and what it imports, nothing more.
-$modTools = 'tools/mod_import.py', 'tools/ps3_pkg.py', 'tools/bgfa.py', 'tools/refpack.py', 'tools/xenos_tex.py',
-    'tools/tdb.py'
-# Python for the mod tools: python.org's embeddable build, checked against the SHA-256 in its
-# SPDX file (python-<version>-embed-amd64.zip.spdx.json), downloaded once into out\cache.
-$pythonVersion = '3.14.10'
-$pythonSha256 = '90905e64a840557d8c1bc4f5b74db3d7ee85e3ffb217611cac1c7813acea4159'
 
 # A release must match a commit: the kit copies the working tree, not HEAD.
-$dirty = git -C $repo status --porcelain --untracked-files=no -- @($sourceFiles + $sourceDirs + $modTools +
+$dirty = git -C $repo status --porcelain --untracked-files=no -- @($sourceFiles + $sourceDirs +
     'launcher', 'dist', 'recomplauncher.json')
 if ($dirty -and -not $AllowDirty) {
     throw "Uncommitted changes in files the release ships; commit them first:`n$($dirty -join "`n")"
@@ -175,19 +168,6 @@ $recomp.repo = $GitHubRepo
 $recomp | ConvertTo-Json -Depth 20 | Set-Content -Encoding utf8 (Join-Path $OutDir 'recomplauncher.json')
 Copy-Item -Recurse (Join-Path $repo 'dist\licenses') (Join-Path $OutDir 'licenses')
 Copy-Item (Join-Path $repo 'LICENSE') (Join-Path $OutDir 'licenses\nbajam-ofe-plus.txt')
-Copy-Tracked $modTools $OutDir | Out-Null
-$pyZip = Join-Path $repo "out\cache\python-$pythonVersion-embed-amd64.zip"
-if (-not (Test-Path $pyZip)) {
-    Write-Host "Downloading Python $pythonVersion (embeddable) from python.org..."
-    New-Item -ItemType Directory -Force (Split-Path $pyZip) | Out-Null
-    Invoke-WebRequest "https://www.python.org/ftp/python/$pythonVersion/python-$pythonVersion-embed-amd64.zip" -OutFile "$pyZip.part"
-    Move-Item -Force "$pyZip.part" $pyZip
-}
-if ((Get-FileHash -Algorithm SHA256 $pyZip).Hash -ne $pythonSha256) {
-    Remove-Item $pyZip
-    throw "$pyZip doesn't match the expected SHA-256; deleted it. Run again to download it again."
-}
-Expand-Archive $pyZip (Join-Path $OutDir 'python')
 New-Item -ItemType Directory -Force (Join-Path $OutDir 'mods') | Out-Null
 Set-Content (Join-Path $OutDir 'mods\README.txt') @'
 Your mods go here: one folder per mod, holding only the game files it changes

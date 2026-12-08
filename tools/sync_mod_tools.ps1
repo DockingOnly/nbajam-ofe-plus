@@ -3,9 +3,11 @@
     Copies the mod tools, as committed here, into a checkout of the NBA Jam OFE+ Mod Tools repository.
 
 .DESCRIPTION
-    The mod tools are developed in this repository: the game's release ships them in its tools\
-    folder, where the launcher's "Add a mod" runs mod_import.py. Mod makers get them on their own
-    from github.com/DockingOnly/nbajam-ofe-plus-mod-tools, whose README is the mod making guide.
+    The mod tools are developed in this repository and released from
+    github.com/DockingOnly/nbajam-ofe-plus-mod-tools, whose README is the mod making guide. The
+    game's release doesn't ship them: the launcher's "Add a mod" downloads that repository's latest
+    release into tools\ (launcher/ModTools.cs) and runs mod_import.py from it, so a tools release
+    is what players' Add a mod uses from then on.
 
     This copies each tool as HEAD has it (never uncommitted edits) into DEST\tools and shows what
     changed there. Then, in DEST: commit, `python make_zip.py VERSION`, tag vVERSION, push, and
@@ -18,8 +20,8 @@ param([Parameter(Mandatory)][string]$Dest)
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path $PSScriptRoot -Parent
 
-# Every mod tool. The game's release ships only the importer among them (make_release.ps1's
-# $modTools), which the launcher's "Add a mod" runs.
+# Every mod tool, including everything mod_import.py imports: the launcher's "Add a mod" runs
+# mod_import.py from the release this makes.
 $tools = 'mod_import.py', 'ps3_pkg.py', 'bgfa.py', 'refpack.py', 'xenos_tex.py', 'tdb.py', 'attribdb.py',
     'mod_check.py'
 $paths = $tools | ForEach-Object { "tools/$_" }

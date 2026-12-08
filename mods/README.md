@@ -27,8 +27,9 @@ have again keeps its progress.
 ## Importing a PlayStation 3 mod
 
 The published NBA JAM: On Fire Edition mods (johnz1's 1990s, 2020s and Legends editions) are PS3
-packages. Players add one in the launcher (Mods > Add a mod, or drop the files on the window). From
-the repository folder it is:
+packages. Players add one in the launcher (Mods > Add a mod, or drop the files on the window), which
+downloads the [mod tools](https://github.com/DockingOnly/nbajam-ofe-plus-mod-tools)' latest release
+and Python the first time. From the repository folder it is:
 
 ```
 python tools/mod_import.py NBA_JAM_1990s_On_Fire_Edition_v1.1_by_johnz1.zip
