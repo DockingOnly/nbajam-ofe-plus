@@ -86,7 +86,9 @@ import bgfa  # noqa: E402
 import refpack  # noqa: E402
 
 REPO = os.path.dirname(HERE)
-GAME = os.path.join(REPO, "game", "extracted")
+# The repository keeps the extracted game in game/extracted; a release folder has it in game/.
+GAME = next((g for g in (os.path.join(REPO, "game", "extracted"), os.path.join(REPO, "game"))
+             if os.path.isdir(os.path.join(g, "data", "xenon"))), os.path.join(REPO, "game", "extracted"))
 VLT_ENTRY, BIN_ENTRY = "ATTRIBDB_VLT", "ATTRIBDB_BIN"
 CLASS_PREFIX = "Attrib::Gen::ClassRefSpec_"
 
@@ -544,7 +546,7 @@ class Vault:
 
 def roots_for(path):
     """The game folders whose files name things: the one the archive is in (a mod or the game)
-    and game/extracted."""
+    and the extracted game (game/extracted, or game/ in a release folder)."""
     roots = []
     parts = os.path.abspath(path).replace("\\", "/").split("/")
     if len(parts) > 4 and [p.lower() for p in parts[-4:-1]] == ["data", "xenon", "bigs"]:
