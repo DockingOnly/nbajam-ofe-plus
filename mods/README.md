@@ -100,6 +100,36 @@ What can be replaced:
 
 Files are replaced whole: an `.ast` archive in a mod must be a complete archive for this build.
 
+### Finding what to change
+
+```
+python tools/mod_find.py kobe
+python tools/mod_player.py show "Kobe Bryant"
+```
+
+`mod_find.py` looks for a word everywhere at once: textures (by the name `textures/` replaces
+them by, with their size and archive), the attribute database's entries, `bounce.db`'s records
+(players, teams, the Jam Store, Road Trip), the game's text and its file paths. `--only text`
+(or `textures`, `looks`, `records`, `files`) narrows it.
+
+`mod_player.py` puts one player together from the three places he's kept: his record in
+`bounce.db` (team, number, height, ratings), his looks in `attribdb_big.ast` (body, head, jersey
+cut, head size) and the textures his uniforms name (face, skin, jersey, shoes). `show` also says
+who else wears each texture or shares his looks (the PS3 mods' new players borrow an existing
+player's looks, so changing those changes both), and `export` writes his textures as PNGs named
+for `textures/`:
+
+```
+python tools/mod_player.py export "Kobe Bryant" -o work
+python tools/mod_player.py list --team LAL
+```
+
+A player is named as "First Last", part of it, his looks key (`kobe_bryant`) or his record
+number. A face texture is a sheet of photos of the face (expressions and angles) that the game
+switches between: edit every one. With `--mod 2020s` all three read a mod as the game does (its files over
+its base's over the game's, and its `textures/`): `mod_player.py show "Luka Doncic" --mod 2020s`
+shows the 2020s mod's Luka wearing Chris Kaman's looks, with the mod's face in them.
+
 ### Changing a texture
 
 From the repository folder, with Python 3 (nothing else to install). Export the textures of the
@@ -197,7 +227,8 @@ python tools/tdb.py export mods/my-mod/data/xenon/database/bounce.db player -o p
 python tools/tdb.py import mods/my-mod/data/xenon/database/bounce.db player players.csv
 ```
 
-Only the cells you changed are written. Useful tables:
+Only the cells you changed are written. `python tools/tdb.py diff GAME_FILE MOD_FILE` lists what a
+mod changed, record by record (strings by id). Useful tables:
 
 - **`team`**: `City`, `Name`, `Abbreviation`, `PrimaryColour` and `SecondaryColour` (0xRRGGBB as
   a number), `Overall`, `Unlocked`.
@@ -303,7 +334,8 @@ Lists what would stop the mod working before you play it: a `mod.toml` that does
 names a `base` that isn't there; an archive, database or XML file the game can't read; a texture
 whose name no texture has (a misspelling replaces nothing, without a word in game), or a DDS in a
 format the game doesn't take. It notes the files that are new rather than replacing one of the
-game's. It reads the game from `game/extracted` (or `game/` in a release folder); `--game DIR`
+game's, and ones the same as the game's, and ends with what the mod changes in the databases
+(how many players, teams and strings, which looks), against its base or the game. It reads the game from `game/extracted` (or `game/` in a release folder); `--game DIR`
 names another.
 
 ### Sharing a mod
