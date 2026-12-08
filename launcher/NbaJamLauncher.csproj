@@ -10,7 +10,7 @@
     <RootNamespace>NbaJamLauncher</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>launcher.ico</ApplicationIcon>
-    <Version>1.0.5</Version>
+    <Version>1.0.6</Version>
     <Product>NBA Jam OFE+</Product>
     <Description>Builds and starts NBA Jam OFE+, the PC version of NBA JAM: On Fire Edition, from your own copy of the game</Description>
   </PropertyGroup>
