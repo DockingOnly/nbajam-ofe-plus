@@ -25,7 +25,7 @@
 
 ## 🔥 The smoothest NBA Jam ever
 
-The console drew NBA Jam at 60 frames a second. Since 1.0, OFE+ draws it at **120, 144, 240 fps
+The console drew NBA Jam at 60 frames a second. OFE+ draws it at **120, 144, 240 fps
 or your display's own refresh rate**, so every crossover, alley-oop and on-fire dunk is shown two to
 four times as often. The game itself still runs at its normal speed: a match lasts as
 long and plays the same at 240 fps as at 60.
@@ -34,7 +34,7 @@ long and plays the same at 240 fps as at 60.
   highlight reel all run at the high rate.
 - **The same camera and highlights as at 60.** The match camera eases on real time, not per
   frame, so it pans as smoothly at 240 fps as at 60, and the replay records as often as at 60, so
-  the post-match highlights are full length at every rate (1.0.5).
+  the post-match highlights are full length at every rate.
 - **Even frames.** A precise frame clock spaces the frames out evenly instead of letting them
   bunch up, the same clock that holds 60 fps to within 2 ms on 99% of frames.
 - **One setting.** Pick Frame Rate in the game's Settings > VIDEO tab (60, 120, 144 or Display),
@@ -55,7 +55,7 @@ refresh rate display to show off.
 | 🏆 **Achievements** | All 12 (200G), with toasts as they unlock and a list on F7 |
 | 🎮 **Any controller** | Xbox or PlayStation pads, up to four. PlayStation button prompts appear on their own with a DualShock or DualSense. Per-player remapping, the keyboard as player 1, Steam Input friendly |
 | 💬 **Discord status** | Your Discord profile shows what you're playing: JAM NOW, Road Trip, paused or halftime, a running mod with its author, and for how long |
-| 🧩 **Mods** | The community's PS3 mods (johnz1's 1990s, 2020s and Legends): drop the download on the launcher and play, each with its own saves. Or [make your own](#-make-your-own-mods) |
+| 🧩 **Mods** | The community's PS3 mods (johnz1's 1990s, 2020s and Legends): drop the download on the launcher and play, each version with its own saves and its author in the game's Credits. Or [make your own](#-make-your-own-mods) |
 | 🚀 **A launcher** | Checks your copy, builds the game, picks mods, updates itself from GitHub and saves a problem report for bug reports |
 
 <p align="center">
@@ -127,19 +127,22 @@ whose developer turned it on, and NBA Jam OFE+ is a non-Steam game there. Steam'
 ## 🧰 Make your own mods
 
 The **[NBA Jam OFE+ Mod Tools](https://github.com/DockingOnly/nbajam-ofe-plus-mod-tools)** let you
-make mods of your own, working on your own game's files. Plain Python, and the game comes with a
-Python to run them.
+make mods of your own, working on your own game's files. They're plain Python and have their own
+releases.
 
 | What you can change | |
 |---|---|
 | 🏀 **Rosters and ratings** | Teams, players, ratings, the Jam Store and Road Trip, one field at a time or as a spreadsheet |
 | 💬 **Text** | Any line of the game's text |
 | 🧍 **How players look** | Body (average, thin, ripped), head size, jersey cut, shoes, and another team's uniform |
-| 🎨 **Textures** | Export to PNG, edit in any image editor, import back into the game's archives |
+| 🎨 **Textures** | Export to PNG, edit in any image editor, and drop it in your mod's `textures` folder: it replaces the game's texture by name, with no archive to rebuild |
+| 🧱 **Build on a mod** | Put yours on top of another mod (`base` in its `mod.toml`), holding only what you change |
+| ✅ **Check a mod** | Catch files the game can't read and misspelled texture names before you play |
 | 🧩 **PS3 mods** | The importer behind the launcher's Add a mod, to build on johnz1's editions |
 
 **[Download the mod tools](https://github.com/DockingOnly/nbajam-ofe-plus-mod-tools/releases/latest)**
-and unzip them into your NBA Jam OFE+ folder. Their page is the guide to making a mod.
+and unzip them into your NBA Jam OFE+ folder. The launcher's Add a mod also downloads them there,
+with a Python to run them, the first time you use it. Their page is the guide to making a mod.
 
 ## How it works
 
