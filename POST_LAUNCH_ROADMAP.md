@@ -22,8 +22,8 @@ Polish done since, also recorded in ROADMAP.md:
 
 Polish ideas still open (2026-12-08), small enough to fit between the big items:
 
-- **The 240 fps leftovers:** a throw-in that sometimes waits 5 to 10 s, and halftime presses
-  that get missed (ROADMAP.md, M6 open items).
+- **The 240 fps leftover:** halftime presses that get missed (ROADMAP.md, M6 open items). The
+  throw-in that sometimes waited 5 to 10 s is fixed (2026-12-08).
 - **A PC tab in the game's Settings** for the PC-only options that today live in `nbajam.toml` or
   the launcher, such as Discord status, button prompts and the intro.
 - **Mute or pause when the window loses focus**, as most PC games do.
