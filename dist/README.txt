@@ -7,12 +7,12 @@ game's Xbox Live Arcade package. The launcher builds the PC version from your co
 on your PC. Nothing is uploaded.
 
 This release plays the whole offline game: JAM NOW, Road Trip and JAM Central, for
-up to four players, with video settings in the game, achievements,
-PlayStation button prompts, button remapping and mods. Online play isn't in it: the
-game's Xbox LIVE and EA servers are gone. To play with friends over the internet
-anyway, stream the game with Parsec (parsec.app, free): each friend's controller
-joins your game as a local player. Steam Remote Play Together doesn't work, since
-Steam doesn't offer it for non-Steam games.
+up to four players, with video settings in the game, achievements, PlayStation
+button prompts, button remapping, mods and Discord status. Online play isn't in
+it: the game's Xbox LIVE and EA servers are gone. To play with friends over the
+internet anyway, stream the game with Parsec (parsec.app, free): each friend's
+controller joins your game as a local player. Steam Remote Play Together doesn't
+work, since Steam doesn't offer it for non-Steam games.
 
 If you find a bug, click "Report a problem" at the top of the launcher: it saves one
 zip with the game's logs, your settings and your PC's details to attach to a report.

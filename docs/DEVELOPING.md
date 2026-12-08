@@ -168,5 +168,7 @@ The plugins this repo uses (clangd and Pyright language servers, Context7) are e
 | `tools/button_prompts.py` | Lists the front-end movies the game patches for PlayStation prompts and what changes in each; `mod OUT_DIR` writes them as a mod folder for testing |
 | `tools/make_release.ps1` | Assembles a release (launcher, build kit, mod tools, README, licences) and refuses game files or recompiled code in it |
 | `tools/make_icon.py` | Draws `launcher/launcher.ico` (needs Pillow) |
+| `tools/make_discord_art.py` | Draws the Discord application's art in `docs/discord/`: the large logo and the online, Road Trip and mod badges, from the launcher icon's design (needs Pillow). What goes where: [docs/discord/README.md](discord/README.md) |
+| `tools/make_discord_invite.py` | Draws `docs/discord/invite.png`, the 1024 x 576 banner on Discord invites (needs Pillow and NumPy) |
 | `tools/buildtools_size.py` | What the launcher's Build Tools install costs (download and disk), resolved from Microsoft's package catalog without installing; `--add` compares one more component |
 | `tools/ghidra/` | `make_project.cmd` and its scripts `SetupXexImage.java`, `ImportSymbols.java` |

@@ -151,7 +151,7 @@ flowchart LR
 | ✅ | Audio, video, input | Music, commentary, the intro movie, four controllers |
 | ✅ | Fully playable | Every offline mode plays to its end; saves and unlocks persist |
 | ✅ | Sharp and smooth | 4K at 60 fps on an RTX 3070 and an RTX 4070, a precise frame clock, no stutter in play |
-| ✅ | PC features | In-game video settings, achievements, prompts, remapping, mods |
+| ✅ | PC features | In-game video settings, achievements, prompts, remapping, mods, Discord status |
 | ✅ | Release | The launcher builds the game from your own copy in a few clicks |
 | ✅ | Above 60 fps | 120, 144 and 240 fps at the game's own speed (1.0), with the camera and post-match highlights as at 60 (1.0.5) |
 | 💭 | Online play | The game's servers are gone; it talks to EA's Blaze, so it needs a Blaze server of our own. Until then, [Parsec](#play-with-friends-over-the-internet) |

@@ -14,6 +14,21 @@ Done from the same list on 2026-12-03, recorded in ROADMAP.md:
   its XNet layer and tunnel can. The README now explains how to play 2v2 over the internet today
   with Parsec. (Steam Remote Play Together doesn't work for non-Steam games.)
 
+Polish done since, also recorded in ROADMAP.md:
+
+- **Discord status** (1.0.6, 2026-12-08). The player's Discord profile shows what they're
+  playing (JAM NOW, Road Trip, paused, halftime), a running mod with its author, and for how
+  long, with the project's own logo, badges and invite banner ([docs/discord/](docs/discord/README.md)).
+
+Polish ideas still open (2026-12-08), small enough to fit between the big items:
+
+- **The 240 fps leftovers:** a throw-in that sometimes waits 5 to 10 s, and halftime presses
+  that get missed (ROADMAP.md, M6 open items).
+- **A PC tab in the game's Settings** for the PC-only options that today live in `nbajam.toml` or
+  the launcher, such as Discord status, button prompts and the intro.
+- **Mute or pause when the window loses focus**, as most PC games do.
+- **Code-signing the launcher**, so SmartScreen stops warning on first run.
+
 ## Value against time
 
 ```mermaid

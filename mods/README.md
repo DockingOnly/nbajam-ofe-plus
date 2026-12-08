@@ -58,6 +58,9 @@ version = "1.0"
 author = "you"
 ```
 
+While the mod runs, its name, version and author show in the window title ("My Mod v1.0 - a mod
+by you"), and its name and author on the player's Discord status.
+
 What can be replaced:
 
 - **Any file of the game**, by putting a file of the same name at the same place under `data/`.

@@ -21,6 +21,24 @@ All are 1024 x 1024, the size Discord recommends, and the project's own art (non
 game's). `python tools/make_discord_art.py` draws them again from the launcher icon's design
 (`tools/make_icon.py`).
 
+**Rich Presence Invite Image** (the same page, top): [invite.png](invite.png), the banner on chat
+invites. The portal takes exactly 1024 x 576 (16:9), PNG, JPG or WEBP, under 10 MB; this one is a
+PNG of about 0.8 MB. `python tools/make_discord_invite.py` draws it again (seeded, so the same
+image every time).
+
+## The application's details
+
+What we wrote for the portal's General Information page, in case it needs setting up again:
+
+- **Name:** NBA Jam OFE+
+- **App Icon:** [logo.png](logo.png)
+- **Description** (400 characters at most): An unofficial fan port of NBA JAM: On Fire Edition
+  (Xbox Live Arcade, 2011), recompiled to run natively on Windows. Up to 4K, 120, 144 or 240 fps,
+  all 12 achievements, any controller for up to four players, and the community's mods. Bring
+  your own copy: the launcher builds the PC version from it. Not affiliated with EA, the NBA or
+  Microsoft. github.com/DockingOnly/nbajam-ofe-plus
+- **Tags** (5 at most): basketball, arcade, sports, retro, pc port
+
 ## What it shows
 
 The first line is what the player is doing: "In the menus", "JAM NOW: choosing teams",
