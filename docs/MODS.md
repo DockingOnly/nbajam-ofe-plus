@@ -202,7 +202,8 @@ saved as `mod = "<id>"` and plays from the next start; the game isn't restarted 
 unlocks, achievements, user profile) and `data/xenon/loc/eng_us.db` (one table, `LanguageStrings`:
 `stringid`, `sourcetext`, `hashid`) are EA "t3db" databases, the family FIFA and NBA Live used.
 `tools/tdb.py` reads and writes them (`dump`, `find`, `get`, `set`, `add`, `export` and `import`
-as CSV, `check`); its docstring has the full layout. In short, all big-endian:
+as CSV, `check`, and `sort` for the strings); its docstring has the full layout. In short, all
+big-endian:
 
 - **Header**: `DB 00 08`, u32 1, file size, 0, table count, CRC; then each table's four-letter
   name and offset, and a CRC of that list.
@@ -250,9 +251,22 @@ Findings about the strings:
   Each change is a line in `import_report.txt`; the other strings stay as the mod has them, PS3
   wording without a PS3 name included. Checked in game on the 2020s mod: the main menu's
   ONLINE ARENA and Leaderboards descriptions show the 360 game's text.
-- The game finds a string by `hashid`, a 32-bit hash of `stringid` (not CRC-32, FNV or djb2, so
-  not known yet). The game's records are in `hashid` order; strings added at import keep it.
-  Until the hash is known a mod can change strings but not add new ones.
+- The game finds a string by `hashid`, a 32-bit hash of `stringid`. The hash is
+  `sub_824CF908`, which `LocalizationInterface` calls with the id the screen asks for: CRC-32
+  with the reflected polynomial 0xEDB88320 (the usual table, at 0x8209BB58), starting from 0 and
+  not inverted, over the id's bytes with bit 0x20 cleared. So letters count without case, and
+  `TXT_a` is `TXT_A` to the game. `hashid` holds the hash as its stored bits (the meta XML's
+  range shows it less 2^31). It matches all 4401 ids in the 360 file and all 4446 in each
+  imported mod. `tdb.string_hash` computes it; a string the game can't find shows as
+  `(MISSING TXT: <hash>)`.
+- The 360 game's records are in `hashid` order. The PS3 database has 14 records out of that
+  order, the same in all three mods (all three by johnz1). The game finds them anyway: it
+  doesn't binary-search the file. Tested 2026-12-08 with `TXT_ONLINE_ARENA` moved to the end of
+  the 360 file; the main menu showed it. `mod_import.py` still puts the records in order, as
+  the 360 file has them, and every write of the strings table with `tdb.py` keeps them so,
+  setting each `hashid` from its `stringid`. What matters to the game is that each `hashid` is
+  its `stringid`'s hash and that no two ids hash alike. So mods can add strings: `tdb.py add`
+  (or a CSV row with a new `stringid`) puts a new one where its `hashid` goes.
 
 ## EA's attribute database (`tools/attribdb.py`)
 
