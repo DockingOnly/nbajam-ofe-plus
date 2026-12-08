@@ -372,6 +372,29 @@
       "defaults": {
         "skip_intro": "false"
       }
+    },
+    {
+      "id": "discord",
+      "label": "Discord status",
+      "group": "Game",
+      "help": "Shows what you're playing on your Discord profile while Discord runs on this PC.",
+      "choices": [
+        {
+          "label": "On",
+          "set": {
+            "discord_presence": "true"
+          }
+        },
+        {
+          "label": "Off",
+          "set": {
+            "discord_presence": "false"
+          }
+        }
+      ],
+      "defaults": {
+        "discord_presence": "true"
+      }
     }
   ],
   "actions": [

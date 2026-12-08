@@ -112,6 +112,11 @@ button_prompts = "playstation" or "xbox" picks the button prompts; "auto", the
 default, shows PlayStation buttons when a PlayStation controller is connected as
 the game starts.
 
+Discord: while the Discord app runs on your PC, your Discord profile shows that
+you're playing NBA Jam OFE+, what you're doing (the menus, a JAM NOW or Road Trip
+match, paused, halftime), a running mod with its author, and for how long.
+discord_presence = false in nbajam.toml turns it off.
+
 Achievements
 ------------
 Press F7 in the game, or choose the Achievements icon in its menus, to see them.

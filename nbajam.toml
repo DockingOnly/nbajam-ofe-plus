@@ -29,6 +29,11 @@ skip_intro = false
 # controller is connected as the game starts). Also --button_prompts=playstation.
 button_prompts = "auto"
 
+# Show what you're playing on your Discord profile while the Discord app runs on this PC
+# (Discord Rich Presence): the mode, a running mod and its author, and the time. Also
+# --discord_presence=false.
+discord_presence = true
+
 # Controller button remapping per controller, "pad=game" pairs: remap_pad1 = "a=b, b=a" swaps
 # A and B on controller 1. Names: a b x y lb rb lt rt back start ls rs up down left right none.
 # Also remap_pad2 .. remap_pad4. The keyboard (controller 1) has its own keybind_* settings.

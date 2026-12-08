@@ -9,6 +9,7 @@
 // reads the path from the holder.
 
 #include "nbajam_screens.h"
+#include "nbajam_discord.h"
 #include "nbajam_video_settings.h"
 
 #include <algorithm>
@@ -119,6 +120,7 @@ extern "C" REX_FUNC(sub_8299EA00) {
     REXLOG_INFO("screen: {} ({})", screen, id);
     nbajam::NoteScreenForVideoSettings(screen);
   }
+  nbajam::NoteScreenForPresence(screen);
   {
     std::lock_guard lock(nbajam::g_mutex);
     nbajam::g_screen = std::move(screen);

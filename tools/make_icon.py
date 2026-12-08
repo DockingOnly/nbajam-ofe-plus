@@ -59,14 +59,18 @@ def flame_mask():
     return m.filter(ImageFilter.GaussianBlur(6))
 
 
-def draw():
+TILE_STOPS = [(0, (58, 22, 16, 255)), (0.55, (24, 12, 16, 255)), (1, (10, 8, 14, 255))]
+
+
+def draw(tile=True):
+    """The icon at N px. tile=False leaves out the tile: the flames and ball on transparent."""
     img = Image.new("RGBA", (N, N), (0, 0, 0, 0))
 
     # Tile: arena-at-night, warm at the top
     tile_mask = Image.new("L", (N, N), 0)
     ImageDraw.Draw(tile_mask).rounded_rectangle((0, 0, N - 1, N - 1), radius=220, fill=255)
-    tile = vertical_gradient((N, N), [(0, (58, 22, 16, 255)), (0.55, (24, 12, 16, 255)), (1, (10, 8, 14, 255))])
-    img.paste(tile, (0, 0), tile_mask)
+    if tile:
+        img.paste(vertical_gradient((N, N), TILE_STOPS), (0, 0), tile_mask)
 
     # Flames, with a glow
     flames = flame_mask()
@@ -112,7 +116,8 @@ def draw():
     img = Image.alpha_composite(img, ball_layer)
 
     # Keep everything inside the tile
-    img.putalpha(ImageChops.multiply(img.getchannel("A"), tile_mask))
+    if tile:
+        img.putalpha(ImageChops.multiply(img.getchannel("A"), tile_mask))
     return img
 
 

@@ -20,6 +20,7 @@
 #include <rex/ui/window.h>
 
 #include "nbajam_achievements.h"
+#include "nbajam_discord.h"
 #include "nbajam_frame_clock.h"
 #include "nbajam_frame_rate.h"
 #include "nbajam_input_script.h"
@@ -118,6 +119,7 @@ class NbajamApp : public rex::ReXApp {
     }
     nbajam::OverlayGameDrive(runtime(), nbajam::BuildFrontEndMovies(runtime()));
     nbajam::StartInputScript(runtime());
+    nbajam::StartDiscordPresence();  // what you're playing on your Discord profile
   }
 
   // The game's name in the title bar, without the SDK's build stamp (SDK patch 0024); a running
