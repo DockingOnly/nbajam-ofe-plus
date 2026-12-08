@@ -20,6 +20,10 @@ What happens to each file of the mod's data/ (PS3 data/ps3/... maps to data/xeno
   compared by how they look (and PS3 copies padded to powers of two are cropped back to the
   360 size). Models, animation, XML and front-end movies are the same on both consoles and
   are taken as they are. Shaders and audio banks are the 360 game's own and stay;
+- the string database (data/xenon/loc/eng_us.db, read and written with tools/tdb.py) is the
+  mod's, with two things of the 360 game's put back: the main menu's ONLINE ARENA, which the
+  PS3 mods blank to " ----- ", and the strings only the 360 game has (Xbox LIVE, storage
+  devices, achievements), which the mods' PS3 database lacks. Every other string stays the mod's;
 - audio, options.viv, PS3 boot and save icons, EBOOT.BIN: the 360 game's own, left out;
 - the roster-update archives at the root of USRDIR (rend_roster_update_big.ast and friends),
   which the game looks for on its update drive, are converted whole.
@@ -43,6 +47,7 @@ import time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bgfa  # noqa: E402
 import ps3_pkg  # noqa: E402
+import tdb  # noqa: E402
 import xenos_tex as xt  # noqa: E402
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -113,6 +118,65 @@ def index_files(root):
             rel = os.path.relpath(full, root).replace(os.sep, "/")
             idx[rel.lower()] = rel
     return idx
+
+
+# ---------------------------------------------------------------- strings
+
+# The string database's table and fields (eng_us-meta.xml: LanguageStrings, stringid,
+# sourcetext, hashid). The game finds a string by hashid, a hash of stringid.
+STRINGS_TABLE, F_ID, F_TEXT, F_HASH = "GJCv", "VhAs", "bYbZ", "jKhj"
+# Strings the PS3 mods blank out that this port needs back: the main menu's ONLINE ARENA
+# (PS3 online play is gone; this port has its own).
+RESTORE_STRINGS = ("TXT_ONLINE_ARENA",)
+
+
+def is_blank(text):
+    """No letter or digit: " ----- ", "", "..."."""
+    return not any(c.isalnum() for c in text)
+
+
+def fix_strings(data, base_data, rel, report):
+    """The mod's string database with the 360 game's ONLINE ARENA (RESTORE_STRINGS, when the
+    mod blanked it) and the 360-only strings put back. Other strings stay as the mod has them."""
+    db = tdb.Database.parse(data)
+    base = tdb.Database.parse(base_data)
+    t, bt = db.table(STRINGS_TABLE), base.table(STRINGS_TABLE)
+    fid, ftext, fhash = t.field(F_ID), t.field(F_TEXT), t.field(F_HASH)
+    bid, btext, bhash = bt.field(F_ID), bt.field(F_TEXT), bt.field(F_HASH)
+    mine = {t.get(r, fid): r for r in range(t.nrecords)}
+    changed = 0
+    for sid in RESTORE_STRINGS:
+        r = mine.get(sid)
+        br = next((x for x in range(bt.nrecords) if bt.get(x, bid) == sid), None)
+        if r is None or br is None:
+            continue
+        old, new = t.get(r, ftext), bt.get(br, btext)
+        if is_blank(old) and not is_blank(new):
+            t.set(r, ftext, bt.strings[(br, btext.index)])
+            report.add("string", "%s %s: %r -> %r (the 360 game's)" % (rel, sid, old, new))
+            changed += 1
+    hashes = [t.raw(r, fhash) for r in range(t.nrecords)]
+    for br in range(bt.nrecords):
+        sid = bt.get(br, bid)
+        if sid in mine:
+            continue
+        h = bt.raw(br, bhash)
+        # Keep the records in hashid order, as the game's own database has them.
+        at = next((r for r, x in enumerate(hashes) if x > h), len(hashes))
+        hashes.insert(at, h)
+        t.insert(at)
+        t.set(at, fid, bt.strings[(br, bid.index)])
+        if bt.strings[(br, btext.index)] is not None:
+            t.set(at, ftext, bt.strings[(br, btext.index)])
+        t.set_raw(at, fhash, h)
+        report.add("string", "%s %s: added, a 360 string the mod's database lacks (%r)" % (
+            rel, sid, bt.get(br, btext)[:60]))
+        changed += 1
+    if not changed:
+        return data
+    out = db.build()
+    tdb.Database.parse(out)              # reads back (CRCs, every string decodes)
+    return out
 
 
 # ---------------------------------------------------------------- textures
@@ -409,6 +473,11 @@ def import_mod(src, base_root, out_dir, report, verbose=False, progress=None):
                 old = open(base_path, "rb").read()
                 if old == data or (ext in TEXT_EXT and norm_text(old) == norm_text(data)):
                     continue
+                if ext == ".db" and target_low.startswith("data/xenon/loc/"):
+                    try:
+                        data = fix_strings(data, old, target_rel, report)
+                    except (ValueError, KeyError, IndexError, struct.error) as ex:
+                        report.add("kept mod", "%s: strings not checked, %s" % (target_rel, ex))
         os.makedirs(os.path.dirname(dst), exist_ok=True)
         with open(dst, "wb") as f:
             f.write(data)

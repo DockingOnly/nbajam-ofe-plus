@@ -196,6 +196,52 @@ saved as `mod = "<id>"` and plays from the next start; the game isn't restarted 
 - Still to do: the M9 launcher gets a mod list and an "install mod" button calling
   `mod_import.py`.
 
+## EA's TDB databases (`tools/tdb.py`)
+
+`data/xenon/database/bounce.db` (34 tables: teams, players, Jam Store, Road Trip, Remix,
+unlocks, achievements, user profile) and `data/xenon/loc/eng_us.db` (one table, `LanguageStrings`:
+`stringid`, `sourcetext`, `hashid`) are EA "t3db" databases, the family FIFA and NBA Live used.
+`tools/tdb.py` reads and writes them (`dump`, `find`, `get`, `set`, `add`, `export` and `import`
+as CSV, `check`); its docstring has the full layout. In short, all big-endian:
+
+- **Header**: `DB 00 08`, u32 1, file size, 0, table count, CRC; then each table's four-letter
+  name and offset, and a CRC of that list.
+- **Table**: flags (0x02, | 0x40 with compressed strings), record size in bytes and in bits - 1,
+  string area size, record count and valid count (u16 each), 0x0000FFFF, field count; a CRC of
+  those 32 bytes; 16-byte field descriptors (type, bit offset, name, bits); the records; the
+  string area; zero padding to 4 bytes; a CRC from the descriptors to the padding.
+- **Records** are bit strings: a field is `bits` bits at its bit offset, most significant bit
+  first. Types: 0 text (NUL padded), 3 integer, 4 float, 13 and 14 compressed text. An integer
+  is stored as its value minus the meta XML's `rangelow` (BirthYear 1981 with 1900 as 81, a
+  rating of -1 as 0); without the meta XML that is the only thing a raw dump gets wrong.
+- **Compressed text** (the strings database only): the field holds an offset into the string
+  area, 0xFFFFFFFF for none (4 records have no `sourcetext`). The area starts with a Huffman
+  tree: 2 bytes per child, `node, char`, node 0 meaning a leaf; node 0 is the root, node n's
+  children are entries 2n (bit 0) and 2n + 1. Then each string: its length (u8 for type 13, u16
+  for 14), then its codes, most significant bit first, in `bits / 8 + 1` bytes (EA's encoder
+  writes a zero byte more when the codes fill whole bytes). Strings are in record order, never
+  shared.
+- **CRCs**: CRC-32/MPEG-2 (polynomial 0x04C11DB7, from 0xFFFFFFFF, not inverted).
+
+`check` decodes every table and rebuilds the file: the game's two databases and the three mods'
+copies come back byte for byte. EA's Huffman trees have no code longer than 12 bits; when a new
+string needs a character the tree lacks, `tdb.py` builds a new tree for all the table's strings
+the same way (package-merge, 12-bit limit). The mods' tree is not the 360 game's (it was built from
+the PS3 strings) and the 360 game reads it, so the game takes any valid tree.
+
+Findings about the strings:
+
+- The mods' `eng_us.db` is the **PS3 game's**, with johnz1's changes: 4377 strings against the
+  360's 4401. It lacks 69 the 360 code uses (`TXT_ACHIEVEMENTS`, `TXT_XBOX_LIVE`, storage
+  device and Xbox LIVE party messages) and has 45 of the PS3's own. 350 to 390 differ from the
+  360's (by mod); part of that is PS3 wording ("Press the L2 button", "PlayStation®Network"), the rest is
+  the mod. `mod_import.py` adds the 69 back, sets `TXT_ONLINE_ARENA` back when the mod blanked
+  it (text with no letter or digit), and lists both in `import_report.txt`; the other strings
+  stay as the mod has them.
+- The game finds a string by `hashid`, a 32-bit hash of `stringid` (not CRC-32, FNV or djb2, so
+  not known yet). The game's records are in `hashid` order; strings added at import keep it.
+  Until the hash is known a mod can change strings but not add new ones.
+
 ## Rules
 
 - We ship code only: no EA files, no mods, no converted art, no PS3 keys.

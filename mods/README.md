@@ -98,5 +98,66 @@ the entries the folder has changed, so the folder may hold only those. In-game a
 number them. `python tools/bgfa.py list ARCHIVE` shows what an archive holds. Converting textures
 takes a few seconds for big ones: the tools are plain Python.
 
+### Changing rosters, ratings, the Jam Store and Road Trip
+
+Teams, players, ratings, the Jam Store, Road Trip and Remix are tables in
+`data/xenon/database/bounce.db`; the game's text is in `data/xenon/loc/eng_us.db`. Both are EA
+TDB databases, which `tools/tdb.py` reads and writes (Python 3.11+, nothing to install). Start
+from a copy in your mod: the game's own, or the mod's you build on.
+
+```
+mkdir mods\my-mod\data\xenon\database
+copy game\extracted\data\xenon\database\bounce.db mods\my-mod\data\xenon\database\
+python tools/tdb.py dump mods/my-mod/data/xenon/database/bounce.db
+python tools/tdb.py dump mods/my-mod/data/xenon/database/bounce.db --table player --limit 5
+```
+
+`dump` lists the tables and their fields with each number's range; with `--table` it prints the
+records too. Table and field names come from the game's `bounce-meta.xml` (found in
+`game/extracted` by itself); the four-letter short names (`mCJj`, `drTv`) work as well. Then
+change what you want:
+
+```
+python tools/tdb.py find mods/my-mod/data/xenon/database/bounce.db "Bibby"
+python tools/tdb.py set mods/my-mod/data/xenon/database/bounce.db player LastName=Bibby Rating_Speed=9 Rating_3PT_Shooting=10
+python tools/tdb.py set mods/my-mod/data/xenon/database/bounce.db team Abbreviation=CHA Name=Hornets
+```
+
+The record is a number (`player 2`) or the first one with a field's value (`LastName=Bibby`).
+For many changes, `export` a table to a CSV file, edit it in a spreadsheet, and `import` it:
+
+```
+python tools/tdb.py export mods/my-mod/data/xenon/database/bounce.db player -o players.csv
+python tools/tdb.py import mods/my-mod/data/xenon/database/bounce.db player players.csv
+```
+
+Only the cells you changed are written. Useful tables:
+
+- **`team`**: `City`, `Name`, `Abbreviation`, `PrimaryColour` and `SecondaryColour` (0xRRGGBB as
+  a number), `Overall`, `Unlocked`.
+- **`player`**: `FirstName`, `LastName`, `TeamId`, `JerseyNum`, `Height` (inches), `Weight`,
+  birth date, the `Rating_*` fields, `Tendency_*`, `Unlocked`. `AssetID`, `AttribKey` and
+  `SpeechID` point at the player's art, attributes and commentary in the game's archives, so a
+  new face or voice takes more than this file.
+- **`storeitems`**: the Jam Store's items, with `Cost`, `Unlocked` and `Purchased`.
+- **`roadtripgames`**: each Road Trip game's opponent (`CPUTeamID`), `Skill` (0 to 3) and
+  `Tier`; `classicschedule` has `Difficulty` for the classic campaign.
+
+Each number must be within the range `dump` shows (the game's own limits, from the meta XML);
+`--ignore-range` lets a value outside it through as long as it fits the field's bits. Records can
+be added with `add` (`--copy ROW` starts from an existing one), but the game has fixed limits of
+its own: 67 teams, for one.
+
+Text works the same way. A string is found by its `stringid`:
+
+```
+python tools/tdb.py set mods/my-mod/data/xenon/loc/eng_us.db LanguageStrings stringid=TXT_ONLINE_ARENA "sourcetext=ONLINE ARENA"
+```
+
+The game finds a string by `hashid`, a hash of `stringid` whose formula isn't known yet, so
+change the text of strings the game has rather than adding new ones. A character the database's
+compression table lacks (an accented letter, say) gets a new table built for all the strings.
+`python tools/tdb.py check FILE` tells whether a file reads and writes back intact.
+
 Mods are never part of this repository: only this README is. Everything else in this folder is
 ignored by git.
