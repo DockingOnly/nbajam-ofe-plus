@@ -21,9 +21,11 @@ What happens to each file of the mod's data/ (PS3 data/ps3/... maps to data/xeno
   360 size). Models, animation, XML and front-end movies are the same on both consoles and
   are taken as they are. Shaders and audio banks are the 360 game's own and stay;
 - the string database (data/xenon/loc/eng_us.db, read and written with tools/tdb.py) is the
-  mod's, with two things of the 360 game's put back: the main menu's ONLINE ARENA, which the
-  PS3 mods blank to " ----- ", and the strings only the 360 game has (Xbox LIVE, storage
-  devices, achievements), which the mods' PS3 database lacks. Every other string stays the mod's;
+  mod's, with three things of the 360 game's put back: the main menu's ONLINE ARENA and
+  LEADERBOARDS, which the PS3 mods blank to " ----- "; the strings only the 360 game has (Xbox
+  LIVE, storage devices, achievements), which the mods' PS3 database lacks; and the 360's text
+  where the mod's has the PS3's words for its own system (PlayStation®Network, Online ID, the L2
+  button). Every other string stays the mod's;
 - audio, options.viv, PS3 boot and save icons, EBOOT.BIN: the 360 game's own, left out;
 - the roster-update archives at the root of USRDIR (rend_roster_update_big.ast and friends),
   which the game looks for on its update drive, are converted whole.
@@ -125,9 +127,9 @@ def index_files(root):
 # The string database's table and fields (eng_us-meta.xml: LanguageStrings, stringid,
 # sourcetext, hashid). The game finds a string by hashid, a hash of stringid.
 STRINGS_TABLE, F_ID, F_TEXT, F_HASH = "GJCv", "VhAs", "bYbZ", "jKhj"
-# Strings the PS3 mods blank out that this port needs back: the main menu's ONLINE ARENA
-# (PS3 online play is gone; this port has its own).
-RESTORE_STRINGS = ("TXT_ONLINE_ARENA",)
+# Strings the PS3 mods blank out that this port needs back: the main menu's ONLINE ARENA and
+# LEADERBOARDS (PS3 online play is gone; this port has its own).
+RESTORE_STRINGS = ("TXT_ONLINE_ARENA", "TXT_LEADERBOARDS")
 
 
 def is_blank(text):
@@ -135,9 +137,40 @@ def is_blank(text):
     return not any(c.isalnum() for c in text)
 
 
+# Words for the PS3's own system: PlayStation®Network, Online ID, the XMB™ menu, the L2 button,
+# the HDD. A PS3 mod's strings are the PS3 game's, and where the mod's maker left such a string
+# as it was, the 360 game's text is the right one here: this is the 360 game, with its own
+# Xbox LIVE and save code, and the base game shows that text too.
+PS3_WORDS = re.compile(
+    r"PlayStation|\bPS3\b|\bPSN\b|\bXMB\b|SIXAXIS|DUALSHOCK|\btroph(?:y|ies)\b|\bOnline IDs?\b|"
+    r"\b[LR][123] button|\b(?:square|triangle|circle|cross) button|\bPS button|\bHDD\b|"
+    r"\bwireless controller|\bsystem storage", re.I)
+# What the game's code fills in when it shows a string: %1s, %2d, <0>.
+PLACEHOLDER = re.compile(r"%\d+[a-z]|<\d+>")
+# The save system's (SL_) and online code's (OSDK_) messages. Their placeholders are filled by
+# the console's own code, and the PS3's filled them differently ("you need at least %2s KB").
+SYSTEM_STRINGS = ("SL_", "OSDK_")
+
+
+def why_360_text(sid, mine, base):
+    """Why the 360 game's text goes in place of the mod's string, or None to keep the mod's."""
+    if not mine or not base or mine == base:
+        return None
+    if PS3_WORDS.search(mine) and not PS3_WORDS.search(base):
+        return "PS3 wording"
+    ours, theirs = PLACEHOLDER.findall(mine), PLACEHOLDER.findall(base)
+    if not set(ours) <= set(theirs):
+        return "placeholders the 360 game doesn't fill"
+    if sid.startswith(SYSTEM_STRINGS) and sorted(ours) != sorted(theirs):
+        return "the 360 game's code fills its placeholders"
+    return None
+
+
 def fix_strings(data, base_data, rel, report):
-    """The mod's string database with the 360 game's ONLINE ARENA (RESTORE_STRINGS, when the
-    mod blanked it) and the 360-only strings put back. Other strings stay as the mod has them."""
+    """The mod's string database with the 360 game's ONLINE ARENA and LEADERBOARDS
+    (RESTORE_STRINGS, when the mod blanked them), its 360-only strings and its text for the
+    mod's strings in PS3 wording (why_360_text) put back. Other strings stay as the mod has
+    them."""
     db = tdb.Database.parse(data)
     base = tdb.Database.parse(base_data)
     t, bt = db.table(STRINGS_TABLE), base.table(STRINGS_TABLE)
@@ -154,6 +187,20 @@ def fix_strings(data, base_data, rel, report):
         if is_blank(old) and not is_blank(new):
             t.set(r, ftext, bt.strings[(br, btext.index)])
             report.add("string", "%s %s: %r -> %r (the 360 game's)" % (rel, sid, old, new))
+            changed += 1
+    # Strings still in the PS3's wording for its own system (why_360_text): the 360 game's.
+    theirs = {bt.get(br, bid): br for br in range(bt.nrecords)}
+    for r in range(t.nrecords):
+        sid = t.get(r, fid)
+        br = theirs.get(sid)
+        if br is None:
+            continue
+        old, new = t.get(r, ftext), bt.get(br, btext)
+        why = why_360_text(sid, old, new)
+        if why:
+            t.set(r, ftext, bt.strings[(br, btext.index)])
+            report.add("string", "%s %s: %r -> %r (the 360 game's: %s)" % (
+                rel, sid, old[:60], new[:60], why))
             changed += 1
     hashes = [t.raw(r, fhash) for r in range(t.nrecords)]
     for br in range(bt.nrecords):

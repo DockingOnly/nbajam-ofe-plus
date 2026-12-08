@@ -234,10 +234,22 @@ Findings about the strings:
 - The mods' `eng_us.db` is the **PS3 game's**, with johnz1's changes: 4377 strings against the
   360's 4401. It lacks 69 the 360 code uses (`TXT_ACHIEVEMENTS`, `TXT_XBOX_LIVE`, storage
   device and Xbox LIVE party messages) and has 45 of the PS3's own. 350 to 390 differ from the
-  360's (by mod); part of that is PS3 wording ("Press the L2 button", "PlayStation®Network"), the rest is
-  the mod. `mod_import.py` adds the 69 back, sets `TXT_ONLINE_ARENA` back when the mod blanked
-  it (text with no letter or digit), and lists both in `import_report.txt`; the other strings
-  stay as the mod has them.
+  360's (by mod). 40 of those, the same in each mod, are the PS3's words for its own system:
+  PlayStation®Network and Online ID for Xbox LIVE and Gamertag, "Press the L2 button" for "Hold
+  the left trigger", the HDD and the PS3™ system in the save messages, and johnz1's "DO NOT
+  CONNECT TO PSN" on ONLINE ARENA and LEADERBOARDS; two save messages
+  (`SL_SAVE_INSUFFICIENT_SPACE`, `SL_YouNeedToCreateALeadProfile`) use their `%1s` and `%2s` for
+  other things than the 360 code fills in ("you need at least %2s KB"). The rest is the mod (How
+  to Play tips, challenges, the welcome message), along with PS3 wording that names nothing of the
+  PS3's ("Play Now" for Quick Match, "Sort By Headset").
+- `mod_import.py` adds the 69 back; sets `TXT_ONLINE_ARENA` and `TXT_LEADERBOARDS` back when
+  the mod blanked them (text with no letter or digit); and puts in the 360 game's text where a
+  mod's string names the PS3 (PlayStation, PSN, PS3, XMB, Online ID, the L2 or square button,
+  HDD, wireless controller) and the 360's doesn't, uses a placeholder (`%1s`, `<0>`) the 360's
+  lacks, or is a save or online message (`SL_`, `OSDK_`) with other placeholders than the 360's.
+  Each change is a line in `import_report.txt`; the other strings stay as the mod has them, PS3
+  wording without a PS3 name included. Checked in game on the 2020s mod: the main menu's
+  ONLINE ARENA and Leaderboards descriptions show the 360 game's text.
 - The game finds a string by `hashid`, a 32-bit hash of `stringid` (not CRC-32, FNV or djb2, so
   not known yet). The game's records are in `hashid` order; strings added at import keep it.
   Until the hash is known a mod can change strings but not add new ones.

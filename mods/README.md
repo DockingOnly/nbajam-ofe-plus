@@ -35,7 +35,10 @@ The download's `.zip` as it is, its two `.pkg` files, or a folder holding them: 
 reads the packages directly (no RPCS3; an installed RPCS3 game folder still works too). This
 writes `mods/1990s` with only what the mod changes, converted for this version (textures re-laid
 for the Xbox 360's GPU), and `mods/1990s/import_report.txt` saying what was left out (the PS3's
-own audio, shaders and icons). The folder name, title, version and author come from the package
+own audio, shaders and icons). The mod's text stays its own, except the ONLINE ARENA and
+LEADERBOARDS labels the PS3 mods blank out and the PS3's words for its own system
+(PlayStation®Network, Online ID, "Press the L2 button"), which read as in the base game; the
+report lists each one. The folder name, title, version and author come from the package
 (`--id`, `--name`, `--author` to choose them); `--force` replaces a mod already there. Play it with
 `mod = "1990s"`.
 
