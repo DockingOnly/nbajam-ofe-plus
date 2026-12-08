@@ -10,7 +10,7 @@
       buildkit\kit.json         kit version and commit; the launcher offers a rebuild when it changes
       buildkit\source\          this repository's sources (CMakeLists.txt, src\, thirdparty\, *.toml, patch notes)
       buildkit\sdk\             the installed, patched ReXGlue SDK, Release files only
-      tools\                    the mod tools (mod_import.py, ps3_pkg.py, bgfa.py, xenos_tex.py), plain Python
+      tools\                    the mod tools (mod_import.py, ps3_pkg.py, bgfa.py, xenos_tex.py, tdb.py), plain Python
       python\                   Python's official embeddable build, which runs them ("Add a mod")
       mods\                     empty: the player's own mods go here
       recomplauncher.json       setup, Play and settings for RecompLauncher (recomplauncher.com)
@@ -65,7 +65,7 @@ if ($srcXex -ne $lockXex) { throw "launcher\GameSource.cs expects default.xex $s
 $sourceFiles = 'CMakeLists.txt', 'nbajam.toml', 'nbajam_functions.toml', 'nbajam_manifest.toml',
     'patch_notes.txt', 'LICENSE', 'generated/rexglue.cmake'
 $sourceDirs = 'src', 'thirdparty'
-$modTools = 'tools/mod_import.py', 'tools/ps3_pkg.py', 'tools/bgfa.py', 'tools/xenos_tex.py'
+$modTools = 'tools/mod_import.py', 'tools/ps3_pkg.py', 'tools/bgfa.py', 'tools/xenos_tex.py', 'tools/tdb.py'
 # Python for the mod tools: python.org's embeddable build, checked against the SHA-256 in its
 # SPDX file (python-<version>-embed-amd64.zip.spdx.json), downloaded once into out\cache.
 $pythonVersion = '3.14.10'
