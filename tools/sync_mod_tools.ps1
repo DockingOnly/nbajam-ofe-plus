@@ -29,7 +29,8 @@ foreach ($p in $paths) {
 
 $tar = Join-Path ([IO.Path]::GetTempPath()) "nbajam-mod-tools-$PID.tar"
 try {
-    git -C $repo archive --format=tar -o $tar HEAD -- @paths
+    # LF, as that repository keeps them, whatever this checkout's core.autocrlf is.
+    git -C $repo -c core.autocrlf=false archive --format=tar -o $tar HEAD -- @paths
     if ($LASTEXITCODE) { throw 'git archive failed' }
     & "$env:SystemRoot\System32\tar.exe" -xf $tar -C $Dest   # Windows' own: Git's tar takes C: for a host
     if ($LASTEXITCODE) { throw 'tar failed' }
