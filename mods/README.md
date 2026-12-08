@@ -7,7 +7,8 @@ a mod is deleting its folder.
 
 ## Playing a mod
 
-Put the mod's folder here and choose it in the game: Help and Options > Settings > MODS (the
+Add a mod's `.zip` in the launcher (Mods > Add a mod, or drop it on the window): it goes in this
+folder and is chosen for the next start. Or unzip it here yourself, and choose it in the game: Help and Options > Settings > MODS (the
 tab shows once this folder holds a mod). The choice plays from the next start. Or set it in
 `nbajam.toml` next to `nbajam.exe`:
 
@@ -304,6 +305,28 @@ whose name no texture has (a misspelling replaces nothing, without a word in gam
 format the game doesn't take. It notes the files that are new rather than replacing one of the
 game's. It reads the game from `game/extracted` (or `game/` in a release folder); `--game DIR`
 names another.
+
+### Sharing a mod
+
+```
+python tools/mod_pack.py mods/my-mod
+```
+
+Checks the mod as above, then writes `my-mod-1.0.zip` (the version from `mod.toml`; `-o DIR` puts
+it elsewhere): one folder, `my-mod`, with `mod.toml`, `data/`, `textures/` and any notes (`.txt`,
+`.md`) at its top. Files the same as the game's (or as the base mod's) are left out, and so is
+what the game doesn't read (a `.psd` next to the textures). Players add the zip with the
+launcher's Add a mod, which copies it into `mods/my-mod` as it is and chooses it, or unzip it
+into their `mods` folder; from a command line `python tools/mod_import.py my-mod-1.0.zip` does
+the same.
+
+Add a mod takes any zip with a mod in it: a folder holding `mod.toml`, `data/` or `textures/`,
+at the zip's top (the mod is then named after the zip) or up to three folders down (a GitHub
+"Download ZIP" of a repository with `mods/my-mod`). A zip may hold several mods, a mod and its
+base say; a mod whose `base` is neither in the zip nor in the player's `mods` folder isn't added,
+and the player is told to add the base first. File names that would land outside the mod's
+folder stop it, with nothing written. A mod imported from a PS3 mod is that mod's author's work:
+`mod_pack.py` says so, and sharing it is their call.
 
 Mods are never part of this repository: only this README is. Everything else in this folder is
 ignored by git.

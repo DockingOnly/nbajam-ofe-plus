@@ -14,7 +14,8 @@ namespace NbaJamLauncher;
 ///       Starts nbajam.exe with the arguments that follow, waits for it and exits with its
 ///       exit code.
 ///   --add-mod &lt;the mod's .zip, .pkg files or folder&gt;...
-///       Adds a PlayStation 3 mod like the Mods window's Add a mod (ModImport.cs), printing
+///       Adds a mod (an NBA Jam OFE+ mod's .zip or folder, or a PlayStation 3 mod's .zip or
+///       .pkg files) like the Mods window's Add a mod (ModImport.cs), printing
 ///       "progress 0.42 Text" lines, and chooses it. Exits with 0 when it was added.
 ///
 /// Without these arguments the launcher opens its window as before.</summary>
@@ -67,7 +68,7 @@ static class LauncherCli
             Out.WriteLine("Name the mod's .zip or .pkg files after --add-mod.");
             return 1;
         }
-        Progress(0, "Opening the packages");
+        Progress(0, "Opening the mod");
         var result = await ModImport.RunAsync(sources, what => Progress(0, what),
             (pct, what) => Progress(pct / 100.0, what), CancellationToken.None);
         if (!result.Ok)

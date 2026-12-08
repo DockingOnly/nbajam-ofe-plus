@@ -1,9 +1,10 @@
 namespace NbaJamLauncher;
 
-/// <summary>Adds a PlayStation 3 mod as the player downloaded it (its .zip, its .pkg files or a
-/// folder holding them) by running tools\mod_import.py, which reads the packages itself (no
-/// RPCS3) and writes mods\&lt;id&gt;\. The tools and Python (python\python.exe, else one
-/// installed on the PC) aren't in the release: ModTools fetches them first.</summary>
+/// <summary>Adds a mod as the player downloaded it by running tools\mod_import.py, which writes
+/// mods\&lt;id&gt;\: an NBA Jam OFE+ mod's .zip (tools\mod_pack.py makes them) or folder, copied
+/// as it is, or a PlayStation 3 mod (its .zip, its .pkg files or a folder holding them), whose
+/// packages it reads itself (no RPCS3) and converts. The tools and Python (python\python.exe, else
+/// one installed on the PC) aren't in the release: ModTools fetches them first.</summary>
 static class ModImport
 {
     public sealed record Result(bool Ok, string? ModId, string Message);

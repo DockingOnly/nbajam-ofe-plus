@@ -152,6 +152,10 @@ stays where it was. From a command line, after the first Add a mod:
      python\python.exe tools\mod_import.py <the mod's .zip or .pkg files>
 Mods are made from your own downloads, in your own copy: none come with the port.
 
+A mod made for NBA Jam OFE+ (a .zip with a mod.toml, data or textures folder in it)
+is added the same way: Add a mod, or a drop on the launcher. It is copied as it is,
+in a moment. A mod that goes on top of another needs that one added first.
+
 Making your own mods: the mod tools (textures, archives, rosters, how players look,
 and a checker) are released on their own, with a guide:
      https://github.com/DockingOnly/nbajam-ofe-plus-mod-tools

@@ -732,8 +732,8 @@ public partial class MainWindow : Window, IBuildReporter
     {
         var dialog = new Microsoft.Win32.OpenFileDialog
         {
-            Title = "Add a mod: its .zip, or both of its .pkg files",
-            Filter = "PlayStation 3 mods (*.zip;*.pkg)|*.zip;*.pkg|All files (*.*)|*.*",
+            Title = "Add a mod: its .zip, or both of a PlayStation 3 mod's .pkg files",
+            Filter = "Mods (*.zip;*.pkg)|*.zip;*.pkg|All files (*.*)|*.*",
             Multiselect = true,
         };
         if (dialog.ShowDialog(this) == true) await ImportModAsync(dialog.FileNames);
@@ -781,7 +781,10 @@ public partial class MainWindow : Window, IBuildReporter
                 ImportBar.IsIndeterminate = false;
                 ImportBar.Value = pct;
                 TaskbarItemInfo.ProgressValue = pct / 100.0;
-                ImportStatus.Text = (pct < 40 ? "Unpacking the packages" : "Converting it for this version")
+                // An NBA Jam OFE+ mod is only copied ("Adding <name>"); a PS3 mod is unpacked,
+                // then converted.
+                ImportStatus.Text = (what.StartsWith("Adding ", StringComparison.Ordinal) ? what
+                                     : pct < 40 ? "Unpacking the packages" : "Converting it for this version")
                                     + $" · {pct}%";
             }), _importCancel.Token);
         }
