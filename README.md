@@ -195,6 +195,34 @@ and [mods/README.md](mods/README.md).
   the way for mod support
 - johnz1, for the 1990s, 2020s and Legends mods
 
+## Code signing policy
+
+The launcher in each release is built from this repository by GitHub Actions
+([launcher.yml](.github/workflows/launcher.yml)). We've applied to have it signed through the free
+SignPath Foundation program, and until that's approved, releases are unsigned. Once it is, every
+signature is approved by hand, and the signed launcher shows SignPath Foundation as its
+publisher. The game itself is never signed or shipped: the launcher builds `nbajam.exe` on your
+PC from your own copy.
+
+- Committers and reviewers: [DockingOnly](https://github.com/DockingOnly)
+- Approvers: [DockingOnly](https://github.com/DockingOnly)
+
+**Privacy:** the launcher and the game send nothing anywhere unless you ask them to, with one
+exception. The launcher asks GitHub for the newest release at most twice a day, to tell you when
+an update is out, and downloads it from GitHub only when you click **Update now**. GitHub sees
+your IP address, as with any visit (see
+[GitHub's privacy statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement)).
+Turn the check off with `"CheckForUpdates": false` in `launcher.json`. It's also off when the game
+runs from RecompLauncher. Everything else happens only when you click for it:
+
+- **Build game**, if Microsoft's C++ Build Tools are missing, downloads their installer from
+  Microsoft.
+- **Add a mod** downloads the mod tools from GitHub, and Python from python.org, the first time.
+- **Report it** saves a zip on your PC and uploads nothing.
+
+Discord status talks only to the Discord app on your own PC; turn it off with
+`discord_presence = false` in `nbajam.toml`.
+
 ## License
 
 This project's own code is [MIT](LICENSE); third-party code and its licences are listed in
