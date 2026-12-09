@@ -30,12 +30,14 @@ POST_LAUNCH_ROADMAP.md as usual.
 
 ## 1. Where things stand (2026-12-08)
 
-**Released: 1.1.0.** The whole offline game, up to 4K, 60 to 240 fps, VIDEO and MODS tabs in the
-game's Settings, achievements (in RecompLauncher too), PlayStation prompts, remapping, Discord
-status, PS3 mods added straight from their download, textures replaced by name, and a mod built on
-another mod. Mod tools 1.3.0 are out from their own repository.
+**Released: 1.2.0** (2026-12-09). The whole offline game, up to 4K, 60 to 240 fps, VIDEO and MODS
+tabs in the game's Settings, achievements (in RecompLauncher too), PlayStation prompts, remapping,
+Discord status, PS3 mods added straight from their download, textures replaced by name, a mod
+built on another mod, and since 1.2.0 the EDITION picker that restarts into a mod, your name in
+the game, lettered jerseys for a mod's teams 67 and up, mods shared as one zip, and every frame
+on G-SYNC. Mod tools 1.6.0 are out from their own repository, with the commentary names.
 
-**On local main but not on GitHub** (27 commits ahead of origin):
+**On local main but not on GitHub** (everything after 1.2.0 is online play or this plan):
 
 - **Online play**, phases 0–4 and the server's hardening. Online Arena 2v2 plays end to end on
   one PC, with per-install identity, limits for strangers, game reports that must agree, bans and
@@ -67,7 +69,7 @@ issues list only names SmartScreen.
 ## 2. How we work
 
 - **Small, frequent releases.** Each is cut from origin/main without the online commits, using
-  the same recipe as 1.0.6 and 1.1.0.
+  the same recipe as 1.0.6, 1.1.0 and 1.2.0 (now in docs/DEVELOPING.md).
 - **Online ships once, complete.** Track 4 ends in a single release that pushes the online commits
   and the server.
 - **Fewer, bigger game releases after online launches.** Each game release changes the compat id,
@@ -90,9 +92,9 @@ issues list only names SmartScreen.
 | FX-2 | **Presses missed at halftime at 240 fps.** Then check the other screens at 120, 144 and 240 for the same problem: the screen probably reads "just pressed" on only some of the game's frames. | A single press on Half Time Stats is taken at once at 240, and the other screens pass a timed-press check | S–M | ⬜ |
 | FX-3 | **Frames dropped above about 138 fps on a 144 Hz display.** Measure with the screen on, then either present each game frame once or cap the game at what the display shows. **Re-measured 2026-12-09** (after SDK patch 0029): every frame is presented up to 136 fps, and above that `Present` is held to 138 a second outside the game, covered or not, VSync on or off: it's the user's Max Frame Rate cap in the NVIDIA settings (with G-SYNC and V-Sync, the usual G-SYNC setup). Fixed 2026-12-09: `frame_rate = 0` (Display) notices a cap from the frames that never reach the screen and aims 1% under it, and the guest vblank moves with it (SDK patch 0030). Under the 138 cap: 136.5 fps, every frame presented, worst frame 8.2 ms. A fixed 144 or 240 still runs over a cap. Details in ROADMAP.md M6. | 144 fps on a 144 Hz display gives 144 even presents a second, or, where the driver caps lower, the game runs at the cap and skips no frame | S–M | ✅ 2026-12-09, for Display |
 | FX-4 | **Retro teams' jersey lettering.** Teams numbered under 67 that wear another team's uniforms (the 1990s' Team USA 1992 is ID 30 with `RenderAssetID` 28) may get the wrong jersey font and colours. Check, and if they do, let a table in the mod drive the remap that `nbajam_jerseys.cpp` already does for 67 and up. | The 1990s' retro teams have names and numbers that match their uniforms | S | ⬜ |
-| FX-5 | **Discord status paths never tried:** Road Trip, running without Discord, and `discord_presence = false`. | All three checked | S | ⬜ |
+| FX-5 | **Discord status paths never tried:** Road Trip, running without Discord, and `discord_presence = false`. | All three checked | S | 🔶 2026-12-09: `discord_presence = false` checked in the 1.2 regression run (no connection, nothing logged); Road Trip and running without Discord still untried |
 | FX-6 | **Digits in a last name** come out as junk glyphs, because the name font has none. Make `mod_check.py` warn about them. | The check names the player | S | ✅ 2026-12-09, a note naming the player and team; it reaches mod makers with the next tools release |
-| FX-7 | **Housekeeping.** Close issue #1 with a note about 1.1.0 (the reporter confirms first). List FX-2 in `dist/README.txt` under Known issues until it's fixed, and drop the Match Rewards line the release notes have carried since 1.0.1 (FX-1 was no bug). | Issue closed; README lists the bugs | S | ⬜ |
+| FX-7 | **Housekeeping.** Close issue #1 with a note about 1.1.0 (the reporter confirms first). List FX-2 in `dist/README.txt` under Known issues until it's fixed, and drop the Match Rewards line the release notes have carried since 1.0.1 (FX-1 was no bug). | Issue closed; README lists the bugs | S | 🔶 2026-12-09: `dist/README.txt` and the 1.2.0 notes list FX-2 and a fixed rate over a driver's cap; the Match Rewards line is gone. Left: close issue #1 once its reporter confirms |
 
 ### Track 2: PC polish and quality of life
 
@@ -102,7 +104,7 @@ issues list only names SmartScreen.
 | QL-2 | **Mute or pause when the window loses focus**, as a setting: off, mute or pause. Pause applies only in menus and offline matches, never online. | Alt-Tab mutes the game, and coming back restores the sound | S | ⬜ |
 | QL-3 | **Ultrawide, first look** (POST_LAUNCH 4). Run at 21:9 and see what stretches, using RenderDoc for the HUD's anchoring. Build it only if the HUD anchors to the screen edges. | A go or no-go with captures; if go, 21:9 and 32:9 play with a correct HUD | S, then M | ⬜ |
 | QL-4 | **Controls page in the launcher** for `remap_pad1`–`remap_pad4` and the keyboard binds, so nobody has to edit `nbajam.toml`. | A remap set on the page works in the game | S–M | ⬜ |
-| QL-5 | **Ship the name button offline.** Move `player_name` out of `nbajam_net.cpp` into a file that's on GitHub. | In the next release: player 1's name shows in the game | S | ⬜ |
+| QL-5 | **Ship the name button offline.** Move `player_name` out of `nbajam_net.cpp` into a file that's on GitHub. | In the next release: player 1's name shows in the game | S | ✅ 2026-12-09, in 1.2.0: `src/nbajam_player_name.cpp`; with online built in (`NBAJAM_ONLINE`), `nbajam_net.cpp` answers the name calls. Checked in the 1.2 regression run (`--player_name=Tester`) |
 
 ### Track 3: Content and mods
 
@@ -131,7 +133,8 @@ items. In all, it's about 6 to 10 weeks, including two to three weeks of beta.
 **O1. Finish the client and the server** (M)
 
 - [24] **Clear errors:** server down, update required, name taken and banned. Today the player is
-  dropped back to the main menu without a word. 🔶 a diagnostic is in place.
+  dropped back to the main menu without a word. ⬜ A diagnostic for it was tried on 2026-12-08
+  and dropped without a commit, so this starts over.
 - [12] **Outdated builds** are told to update (this needs 24's messages).
 - [9] **Leaving mid-match.** Every way out (quit, crash, cable pulled, PC asleep) ends the match
   cleanly for the other player, and counts as not finished for the one who left.
@@ -178,7 +181,8 @@ items. In all, it's about 6 to 10 weeks, including two to three weeks of beta.
 - [22] The launcher gets online on/off and a server setting (the name button is already done).
 - [23] A self-test: can this PC reach the server and the tunnel?
 - [25] A README section: how to play online, how to self-host, what the server stores and the
-  house rules. A short privacy note goes with it, which code signing needs too (PH-2).
+  house rules. A short privacy note goes with it, which code signing needs too (PH-2): online
+  play contacts the server, so the README's "Code signing policy" privacy list must name it.
 - [26] Self-host scripts for a PC (a `.cmd`) and Docker. The VPS part is done.
 
 *Gate:* a stranger could play from the README alone.
@@ -232,10 +236,10 @@ items. In all, it's about 6 to 10 weeks, including two to three weeks of beta.
 | ID | Item | Done when | Size | Status |
 |---|---|---|---|---|
 | PH-1 | **CI on GitHub Actions.** Build the launcher, run the Python tools' checks, and run `server/test_server.py` once online is public. It needs no game files, and code signing requires it. | Every push to main builds the launcher | S | ✅ 2026-12-09, `.github/workflows/launcher.yml` and `tools.yml`; they first run once they're on GitHub |
-| PH-2 | **Code-sign the launcher** through the SignPath Foundation, which is free for open source. NHL already has this planned: its `docs/SIGNING.md` has form answers to adapt. The application asks for your own name and email, so you fill it in. Apply early, because approval takes time. | The release's launcher is signed, and SmartScreen stops warning | S, plus the wait | ⬜ |
+| PH-2 | **Code-sign the launcher** through the SignPath Foundation, which is free for open source. NHL already has this planned: its `docs/SIGNING.md` has form answers to adapt. The application asks for your own name and email, so you fill it in. Apply early, because approval takes time. Prepared 2026-12-09: `docs/SIGNING.md` has the steps and the form answers; the README has its "Code signing policy" section; `LICENSE` is plain MIT, so GitHub reads it as MIT, not "Other". All of it, with the CI workflow from PH-1, went to GitHub on 2026-12-09 (GitHub now shows "MIT License"), and the application was sent the same day. Waiting on SignPath. After approval: `docs/SIGNING.md` sections 3 and 4. | The release's launcher is signed, and SmartScreen stops warning | S, plus the wait | 🔶 |
 | PH-3 | **A pre-release check in one command:** scripted matches at 60 and 240 fps (base game and one mod), the launcher smoke test and the mod tools test. | `tools/release_check.ps1` passes before each release | S | ⬜ |
 | PH-4 | **Issue templates:** a bug template (version, frame rate, mod, problem report attached), a mod request and a hardware report. Also a pinned call for reports from older PCs, since the minimum spec column hasn't been tried. | The templates are live | S | ✅ 2026-12-09, the three templates in `.github/ISSUE_TEMPLATE/`; the pinned call for older PCs is issue #2 (2026-12-09) |
-| PH-5 | **Docs upkeep.** POST_LAUNCH_ROADMAP's Suggested order points here. The README's Progress row for online changes at 2.0. DEVELOPING.md gains the release recipe (worktree at origin/main, cherry-pick, smoke test, tag, `gh release create --verify-tag`). | Done with each release | S | ⬜ |
+| PH-5 | **Docs upkeep.** POST_LAUNCH_ROADMAP's Suggested order points here. The README's Progress row for online changes at 2.0. DEVELOPING.md gains the release recipe (worktree at origin/main, cherry-pick, smoke test, tag, `gh release create --verify-tag`). | Done with each release | S | 🔶 ongoing: 1.2.0 added the release recipe to DEVELOPING.md |
 
 ---
 
@@ -246,8 +250,8 @@ hit is fixed. 1.2 to 1.4 can ship while Track 4 runs, because they touch separat
 
 | Release | Theme | What's in it |
 |---|---|---|
-| **1.2** | Mods past the PS3's limits | Jerseys for teams 67 and up, mod zips and Add a mod for OFE+ mods, the name button (QL-5), commentary names (CT-1), Display following a driver's frame cap (FX-3, done), FX-4 to FX-7. It ships once CT-1 is done (decided 2026-12-08) |
-| **1.3** | PC polish | The PC tab (QL-1), mute on focus loss (QL-2), the signed launcher (PH-2), FX-2, two-man teams (CT-2), HD mipmaps (CT-7, first part), ultrawide if it's a go |
+| **1.2** ✅ | Mods past the PS3's limits | Jerseys for teams 67 and up, mod zips and Add a mod for OFE+ mods, the name button (QL-5), commentary names (CT-1), Display following a driver's frame cap (FX-3, done), FX-4 to FX-7. It ships once CT-1 is done (decided 2026-12-08). **Released 2026-12-09** as 1.2.0, without FX-4 and FX-5, which move to 1.3 |
+| **1.3** | PC polish | FX-4 and FX-5 (from 1.2), the PC tab (QL-1), mute on focus loss (QL-2), the signed launcher (PH-2), FX-2, two-man teams (CT-2), HD mipmaps (CT-7, first part), ultrawide if it's a go |
 | **1.4** | More to play offline | The online-only modes, offline (CT-6), arenas (CT-3) and player looks (CT-4) |
 | **2.0** | Online | Online Arena 2v2 on the public server (Track 4, O1 to O7) |
 | **2.x** | Online grows | ON-1 to ON-9, batched (section 2) |
@@ -259,8 +263,8 @@ hit is fixed. 1.2 to 1.4 can ship while Track 4 runs, because they touch separat
 
 Sessions can run in parallel where the code is separate, but only one runs the game at a time.
 
-1. ~~**CT-1**~~ (done 2026-12-09, out in mod tools 1.6.0; FX-1 is done), then **1.2** with the
-   work that's waiting to ship.
+1. ~~**CT-1**~~ (done 2026-12-09, out in mod tools 1.6.0; FX-1 is done), then ~~**1.2**~~
+   (released 2026-12-09; FX-4 and FX-5 move to 1.3).
 2. **O1** in its own session, alongside: online is separate code.
 3. **PH-1**, and apply for **PH-2** early, since approval takes time.
 4. **O2** as soon as a friend can test. It needs people, so book it.
