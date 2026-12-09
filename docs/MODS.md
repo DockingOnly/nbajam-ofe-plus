@@ -237,7 +237,15 @@ code, which this port can change and a PS3 mod can't:
   the voice line of a player with the same last name ("Baron Davis" for Anthony Davis). He
   suggests splicing existing words ("Charlotte" + "Hornets"); a hook on the speech lookup could
   do that from a table in the mod.
+
+  Planned: [POST_LAUNCH_ROADMAP.md, 8a](../POST_LAUNCH_ROADMAP.md#8a-commentary-says-modded-names).
 - **Limits**: 67 teams (a 68th crashes), 39 arenas, a fixed number of player model slots.
+
+  On this port, test mods with 80 teams and 600 players boot and play (2026-12-08). A team
+  numbered 67 or more wears the jersey names and numbers (font and colours) of its
+  `RenderAssetID`, since the game has those only for teams 0–66 (`src/nbajam_jerseys.cpp`).
+  Arenas, player looks and teams with art of their own are still planned:
+  [POST_LAUNCH_ROADMAP.md, 8c](../POST_LAUNCH_ROADMAP.md#8c-more-teams-arenas-and-players).
 - **ATTRIBDB** (`attribdb_big.ast`: uniform, body shape, shorts length per player) can't be
   edited. He reports it is the AttribSys format of Need for Speed and Burnout, which is known.
 
@@ -245,6 +253,8 @@ code, which this port can change and a PS3 mod can't:
   makers how to use it.
 - **Workarounds**: blank players on two-man teams so either can be played, 3PT and STL capped at
   8 for balance.
+
+  Planned for the blank players: [POST_LAUNCH_ROADMAP.md, 8b](../POST_LAUNCH_ROADMAP.md#8b-two-man-teams-without-blank-players).
 - **Saves**: each version is a new PS3 title and saves don't carry over. Done here: `saves`.
 - **The online entry**: the mods' main menu shows "------" for ONLINE ARENA. That label is in
   the mod's strings database (`data/xenon/loc/eng_us.db`): without the mod's main menu change the

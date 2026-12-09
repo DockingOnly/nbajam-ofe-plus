@@ -24,6 +24,7 @@
 #include "nbajam_frame_clock.h"
 #include "nbajam_frame_rate.h"
 #include "nbajam_input_script.h"
+#include "nbajam_jerseys.h"
 #include "nbajam_mods.h"
 #include "nbajam_prompts.h"
 #include "nbajam_recomp_achievements.h"
@@ -118,6 +119,7 @@ class NbajamApp : public rex::ReXApp {
       });
     }
     nbajam::OverlayGameDrive(runtime(), nbajam::BuildFrontEndMovies(runtime()));
+    nbajam::LoadJerseySets(runtime());  // after the mods are laid over the game drive
     nbajam::StartInputScript(runtime());
     nbajam::StartDiscordPresence();  // what you're playing on your Discord profile
   }

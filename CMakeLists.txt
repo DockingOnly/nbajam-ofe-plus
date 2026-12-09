@@ -36,6 +36,7 @@ set(NBAJAM_SOURCES
     src/nbajam_camera.cpp
     src/nbajam_inbound.cpp
     src/nbajam_input_script.cpp
+    src/nbajam_jerseys.cpp
     src/nbajam_mods.cpp
     src/nbajam_patch_notes.cpp
     src/nbajam_recomp_achievements.cpp
