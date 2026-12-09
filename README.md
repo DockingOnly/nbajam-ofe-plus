@@ -194,7 +194,8 @@ whose README is the guide; [mods/README.md](mods/README.md) says how to play mod
   launcher and most SDK patches started
 - [openjam](https://github.com/gtteancum/openjam), whose findings on the PS3 mod formats showed
   the way for mod support
-- johnz1, for the 1990s, 2020s and Legends mods
+- johnz1, for the 1990s, 2020s and Legends mods, and the idea behind the commentary saying a
+  mod's names
 
 ## Code signing policy
 

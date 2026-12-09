@@ -41,6 +41,12 @@ That writes `mods/1990s` with only what the mod changes, and `mods/1990s/import_
 saying what was left out (the PS3's own audio, shaders and icons) or put back (the ONLINE ARENA
 and LEADERBOARDS labels the PS3 mods blank out, and the PS3's words for its own system).
 
+It also makes the commentary say the mod's names where the game's clips can
+(`tools/mod_commentary.py`, johnz1's idea): Anthony Davis is "Davis" and never "Baron Davis
+with", and the Charlotte Hornets are "Charlotte" and "Hornets", never the Bobcats. A mod added
+before this has its names fixed with `python tools/mod_commentary.py write legends` (the mod's
+folder name).
+
 ## Making a mod
 
 The guide is the [NBA Jam OFE+ Mod Tools README](https://github.com/DockingOnly/nbajam-ofe-plus-mod-tools#readme):

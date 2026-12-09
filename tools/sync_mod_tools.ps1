@@ -23,10 +23,11 @@ param([Parameter(Mandatory)][string]$Dest, [switch]$Full)
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path $PSScriptRoot -Parent
 
-# Every mod tool, including everything mod_import.py imports: the launcher's "Add a mod" runs
-# mod_import.py from the release this makes.
+# Every mod tool, including everything mod_import.py imports and reads (mod_commentary.py's
+# catalog of the commentary's name clips): the launcher's "Add a mod" runs mod_import.py from the
+# release this makes.
 $tools = 'mod_import.py', 'ps3_pkg.py', 'bgfa.py', 'refpack.py', 'xenos_tex.py', 'tdb.py', 'attribdb.py',
-    'mod_check.py', 'mod_pack.py', 'mod_player.py', 'mod_find.py'
+    'mod_check.py', 'mod_pack.py', 'mod_player.py', 'mod_find.py', 'mod_commentary.py', 'commentary_clips.tsv'
 $paths = $tools | ForEach-Object { "tools/$_" }
 
 if (-not (Test-Path (Join-Path $Dest '.git'))) { throw "$Dest is not a checkout of the mod tools repository" }

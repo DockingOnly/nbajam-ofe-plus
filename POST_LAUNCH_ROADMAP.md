@@ -62,7 +62,7 @@ quadrantChart
 | 6 | [Smaller Clang](#6-a-smaller-clang) | Medium: the biggest part of the setup left | Days | Fill-in |
 | 1b | [Linux and Steam Deck: the build](#1-linux-and-steam-deck) | High | 2–4 weeks, if the first look is good | Big bet |
 | 7 | [Online play (M8)](#7-online-play-m8) | Highest overall | 6–8 weeks | Big bet |
-| 8a | [Commentary says modded names](#8a-commentary-says-modded-names) | High: the complaint repeated most across the three mods | 1–2 weeks (catalog done; no splicing needed) | Do first |
+| 8a | [Commentary says modded names](#8a-commentary-says-modded-names) | High: the complaint repeated most across the three mods | **Done 2026-12-09** | — |
 | 8b | [Two-man teams without blank players](#8b-two-man-teams-without-blank-players) | Medium: removes a workaround players can see | 1–2 weeks | Fill-in |
 | 8c | [More teams, arenas and players](#8c-more-teams-arenas-and-players) | Highest for mod makers: nothing else lifts it | 2–3 weeks (teams, players and jerseys done) | Big bet |
 
@@ -77,8 +77,8 @@ quadrantChart
 6. **The Linux build**, if the first look says yes.
 7. ~~**120 fps**~~: done, the headline of 1.0.
 8. **The mods' limits** (8a–8c): the clip catalog and the team and player repros first (a few days
-   each, they size the rest; the team and player repros are done), then commentary names, then
-   two-man teams, then jerseys for new teams, arenas and player looks. Order and reasons under [8](#8-past-the-ps3-mods-limits).
+   each, they size the rest; the team and player repros are done), then commentary names (done
+   2026-12-09), then two-man teams, then jerseys for new teams, arenas and player looks. Order and reasons under [8](#8-past-the-ps3-mods-limits).
 
 ## 1. Linux and Steam Deck
 
@@ -233,10 +233,10 @@ already in the player's own copy. New mod-maker tools go in the mod tools reposi
 | # | Step | Done when | Time |
 |---|---|---|---|
 | 1 | **Clip catalog.** Done 2026-12-08: `tools/commentary_clips.tsv` (results below). Get every clip out as WAV and list, per `SpeechID`, what each name clip says: a last name, or a full name. For teams, list per kind of line whether it says the city or the nickname. Also check what `playerID` 9999 is. Use vgmstream if it reads EA's `.sbr`/`.sbs` with XMA; that's a download, so ask first. Otherwise, add a debug flag that plays one clip by id in the game, and record it with `audio_meter.ps1 -Game -Wav`. | A table that says, for every name and team line, what's spoken | 2–3 days |
-| 2 | **Take tables, as data first.** `graffitiruntime.xml` is plain XML the game loads at run time, and a `playerID_<n>_2` table is just a list of clip keys. Test whether a mod's copy is honoured: a new table at an unused value (400) holding only Joe Johnson's last-name takes, and a test player given `SpeechID` 400. If the game reads it, no code is needed. If not, find the graffiti lookup in Ghidra and filter the takes there (`src/nbajam_speech.cpp`). | A player on 400 hears "Johnson" lines and never "Joe Johnson with" | 2–3 days |
-| 3 | **The mod tool.** From the mod's roster: each namesake gets a new `SpeechID` whose table holds the namesake speaker's last-name takes only (no full-name, first-name or nickname takes). Each team on another team's ID gets a table with the city takes of one and the nickname takes of the other (the Charlotte Hornets: the Bobcats' "Charlotte" takes, New Orleans' "Hornets" takes), leaving out intros that name the wrong team. It writes the mod's `graffitiruntime.xml` and the new `SpeechID`s in `bounce.db`, from `tools/commentary_clips.tsv`. | Legends' namesakes and renamed teams are covered | 2–3 days |
+| 2 | **Take tables, as data first.** Done 2026-12-09: the game reads a mod's tables, so no code was needed (results below). `graffitiruntime.xml` is plain XML the game loads at run time, and a `playerID_<n>_2` table is just a list of clip keys. Test whether a mod's copy is honoured: a new table at an unused value (400) holding only Joe Johnson's last-name takes, and a test player given `SpeechID` 400. If the game reads it, no code is needed. If not, find the graffiti lookup in Ghidra and filter the takes there (`src/nbajam_speech.cpp`). | A player on 400 hears "Johnson" lines and never "Joe Johnson with" | 2–3 days |
+| 3 | **The mod tool.** Done 2026-12-09: `tools/mod_commentary.py`, which `mod_import.py` runs on every import. From the mod's roster: each namesake gets a new `SpeechID` whose table holds the namesake speaker's last-name takes only (no full-name, first-name or nickname takes). Each team on another team's ID gets a table with the city takes of one and the nickname takes of the other (the Charlotte Hornets: the Bobcats' "Charlotte" takes, New Orleans' "Hornets" takes), leaving out intros that name the wrong team. It writes the mod's `graffitiruntime.xml` and the new `SpeechID`s in `bounce.db`, from `tools/commentary_clips.tsv`. | Legends' namesakes and renamed teams are covered | 2–3 days |
 | 4 | ~~**Clip splicing and trimming.**~~ Dropped 2026-12-08: the player lines say the last name alone, so no name needs two clips, and no clip in the bank says the surnames of the players who have none. Team intros say city and nickname inside one sentence; a renamed team goes without them. | — | — |
-| 5 | **Checks.** Scripted Legends matches with remapped players and teams. Record the game's audio only and listen; the base game's commentary is unchanged. | Every remapped name is right in every line it gets; nothing else changes | 2 days |
+| 5 | **Checks.** Done 2026-12-09 (results below). Scripted Legends matches with remapped players and teams. Record the game's audio only and listen; the base game's commentary is unchanged. | Every remapped name is right in every line it gets; nothing else changes | 2 days |
 
 **Open questions the catalog answered:** which bank to use for each part of a splice (none:
 the lines say the last name alone, so there's nothing to splice), and whether a player with no
@@ -279,6 +279,54 @@ catalog, `audio_meter.ps1 -Game -Wav` for the checks, and `tools/tdb.py` for `Sp
   of those names at all, and splicing two clips wouldn't change that.
 - **So steps 2 to 4 change:** take selection instead of splicing, perhaps as data alone (steps
   above). Teams gain the most: a renamed team gets every short line right.
+
+**Steps 2, 3 and 5 results (2026-12-09).**
+- **The game reads a mod's tables.** A test mod's `graffitiruntime.xml` added a
+  `playerID_400_2` table holding Joe Johnson's last-name takes, and its `bounce.db` put LeBron
+  James on `SpeechID` 400. In a JAM NOW match he was "Johnson" six times and never "Joe Johnson
+  with". So no code and no Ghidra hook were needed: new tables at unused values work as data.
+- **The tool: `tools/mod_commentary.py`** (`check MOD` says what changes, `write MOD` does it;
+  `mod_import.py` runs it on every import). From the mod's roster:
+  - A player named like one of the game's speakers but put on other clips goes back to his own.
+  - A namesake gets a new `SpeechID` (392 up) whose table holds the speaker's last-name takes
+    only: the eight short phrases and the later takes of `PS_W_SUF_MED`. Left out are the full-name
+    take, first names, nicknames and the `_BOSS` lines ("the Mailman"). Namesakes of one speaker
+    share a number. Names are matched loosely, to get past the game's own typos ("Dwayne" and
+    "Dwyane" Wade, "Mourninig") and suffixes (Jr., II).
+  - A team whose city and nickname the game has, but not together, gets a new `SpeechID` (69,
+    then 71 up). It holds the city takes of the team from that city and the nickname takes of the
+    team with that nickname, in `teamID` `_2` and `_3` (up by, down by) and `tID_scoring_team`
+    (the alley-oop "heating up" and "on fire" lines). Intros and `FE_TEAM` say both names, so
+    they're left out. A team with half a match (the Vancouver Grizzlies, only "Grizzlies") gets
+    that half.
+  - The rest stay as they are, since no clip says their name. Records the same as the game's own
+    (the hidden Shaquille O'Neal on team 99) are never touched.
+  - It's idempotent: a player on a number it made counts as on the clips that number's table
+    holds, so a second run gives the same files. A `graffitiruntime.xml` the mod maker wrote is
+    left alone (a `write` refuses). `tools/test_mod_tools.py` tests all of this.
+- **The catalog gained the alley-oop team lines**: 184 `tID_scoring_team` clips
+  (`ALLEYOOP_TEAM_FIRE`/`_HEAT`), transcribed like the rest. Team `says` was rechecked with the
+  short forms the commentator uses (LA, OKC, Sixers, Blazers, Sonics) and singular nicknames.
+- **What it does to the published mods:** 1990s, 9 players and 4 teams (the Charlotte Hornets
+  twice, the Vancouver Grizzlies and the Washington Bullets, each with the half the game has);
+  2020s, 19 players and 3 teams (the Brooklyn Nets, the Charlotte Hornets, the New Orleans
+  Pelicans); Legends, 15 players and the Charlotte Hornets. A mod added before this gets them
+  with `python tools/mod_commentary.py write <mod>`.
+- **Checks.** Scripted matches recorded only the game's audio (`audio_meter.ps1 -Game -Wav`),
+  then whisper.cpp transcribed it with the names as a hint. In Legends with the tool's tables:
+  - Charlotte Hornets against the Detroit Pistons, whose Ben Wallace is on Gerald Wallace's
+    last-name takes: "Wallace with the touch", "Wallace firing for two", "To Wallace". The
+    commentary said "Charlotte down by two" at the end of the first quarter. The intro named
+    only Detroit, and neither "Bobcats" nor "Gerald" came up.
+  - LA Clippers against the LA Lakers, whose Anthony Davis is on Baron Davis's last-name takes:
+    "Davis.", "Here's Davis!", "Davis is getting into a rhythm", never "Baron". The two teams' own
+    lines were as before ("The Clippers down by four", "Los Angeles down by nine").
+  - The base game with no mod, the Dallas Mavericks against the Miami Heat: the full intro
+    ("the Dallas Mavericks versus the Miami Heat"), "The Mavs win the tip", "LeBron fires",
+    "Here's James", "Here's Wade", "Dirk with a big block". That's as before, since the tool
+    writes only into a mod's folder and the game has no new code.
+  - Not heard in these matches: the Hornets' alley-oop lines (`tID_scoring_team` 69) and their
+    tip-off. They come from the same kind of table as the lines that played.
 
 ### 8b. Two-man teams without blank players
 

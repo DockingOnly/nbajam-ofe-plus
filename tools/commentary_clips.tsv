@@ -2976,6 +2976,190 @@ index	key	clip	tag	speech_id	phrase	code	take	expected	says	transcript	seconds
 10356	0x26a3858	PS_W_SUF_MED_ROBEAUB_03	playerID	9999	PS_W_SUF_MED	ROBEAUB	03		other	Roddy buckets with	0.91
 10209	0x26a37c5	PS_W_SUF_MED_BLTHOUG_R1	playerID	9999	PS_W_SUF_MED	BLTHOUG	R1		other	Black thought was	0.63
 10340	0x26a3848	PS_W_SUF_MED_NWONDER_R1	playerID	9999	PS_W_SUF_MED	NWONDER	R1		other	Nice wonder what?	0.76
+7008	0x26a2ad9	ALLEYOOP_TEAM_FIRE_ATL_01	tID_scoring_team	0	ALLEYOOP_TEAM_FIRE	ATL	01	Atlanta Hawks	nickname	The Hawks are on fire!	1.39
+7009	0x26a2ada	ALLEYOOP_TEAM_FIRE_ATL_02	tID_scoring_team	0	ALLEYOOP_TEAM_FIRE	ATL	02	Atlanta Hawks	city	Atlanta is on fire!	1.45
+7111	0x26a2b46	ALLEYOOP_TEAM_HEAT_ATL_01	tID_scoring_team	0	ALLEYOOP_TEAM_HEAT	ATL	01	Atlanta Hawks	nickname	The hawks are heating up!	1.24
+7112	0x26a2b47	ALLEYOOP_TEAM_HEAT_ATL_02	tID_scoring_team	0	ALLEYOOP_TEAM_HEAT	ATL	02	Atlanta Hawks	city	Atlanta's heating up.	1.12
+7010	0x26a2adb	ALLEYOOP_TEAM_FIRE_BOS_01	tID_scoring_team	1	ALLEYOOP_TEAM_FIRE	BOS	01	Boston Celtics	nickname	The Celtics are on fire!	1.57
+7011	0x26a2adc	ALLEYOOP_TEAM_FIRE_BOS_02	tID_scoring_team	1	ALLEYOOP_TEAM_FIRE	BOS	02	Boston Celtics	city	Boston is on fire!	1.49
+7113	0x26a2b48	ALLEYOOP_TEAM_HEAT_BOS_01	tID_scoring_team	1	ALLEYOOP_TEAM_HEAT	BOS	01	Boston Celtics	nickname	The Celtics are heating up!	1.41
+7114	0x26a2b49	ALLEYOOP_TEAM_HEAT_BOS_02	tID_scoring_team	1	ALLEYOOP_TEAM_HEAT	BOS	02	Boston Celtics	city	Boston's heating up!	1.14
+7016	0x26a2ae3	ALLEYOOP_TEAM_FIRE_CHA_01	tID_scoring_team	2	ALLEYOOP_TEAM_FIRE	CHA	01	Charlotte Bobcats	nickname	The Bobcats are on fire!	1.67
+7017	0x26a2ae4	ALLEYOOP_TEAM_FIRE_CHA_02	tID_scoring_team	2	ALLEYOOP_TEAM_FIRE	CHA	02	Charlotte Bobcats	city	charlatan fire	1.38
+7118	0x26a2b4f	ALLEYOOP_TEAM_HEAT_CHA_01	tID_scoring_team	2	ALLEYOOP_TEAM_HEAT	CHA	01	Charlotte Bobcats	nickname	The bobcats are heating up!	1.49
+7119	0x26a2b50	ALLEYOOP_TEAM_HEAT_CHA_02	tID_scoring_team	2	ALLEYOOP_TEAM_HEAT	CHA	02	Charlotte Bobcats	city	Charlotte's heating up!	1.10
+7018	0x26a2ae5	ALLEYOOP_TEAM_FIRE_CHI_01	tID_scoring_team	3	ALLEYOOP_TEAM_FIRE	CHI	01	Chicago Bulls	nickname	The bowls are on fire!	1.52
+7019	0x26a2ae6	ALLEYOOP_TEAM_FIRE_CHI_02	tID_scoring_team	3	ALLEYOOP_TEAM_FIRE	CHI	02	Chicago Bulls	city	Chicago is on fire!	1.58
+7120	0x26a2b51	ALLEYOOP_TEAM_HEAT_CHI_01	tID_scoring_team	3	ALLEYOOP_TEAM_HEAT	CHI	01	Chicago Bulls	nickname	The bowls are heating up!	1.38
+7121	0x26a2b52	ALLEYOOP_TEAM_HEAT_CHI_02	tID_scoring_team	3	ALLEYOOP_TEAM_HEAT	CHI	02	Chicago Bulls	city	Chicago's heating up.	1.21
+7021	0x26a2ae8	ALLEYOOP_TEAM_FIRE_CLE_01	tID_scoring_team	4	ALLEYOOP_TEAM_FIRE	CLE	01	Cleveland Cavaliers	nickname	The Cavaliers are on fire!	1.78
+7022	0x26a2ae9	ALLEYOOP_TEAM_FIRE_CLE_02	tID_scoring_team	4	ALLEYOOP_TEAM_FIRE	CLE	02	Cleveland Cavaliers	city	Cleveland is on fire!	1.40
+7123	0x26a2b54	ALLEYOOP_TEAM_HEAT_CLE_01	tID_scoring_team	4	ALLEYOOP_TEAM_HEAT	CLE	01	Cleveland Cavaliers	nickname	The cavaliers are heating up.	1.50
+7124	0x26a2b55	ALLEYOOP_TEAM_HEAT_CLE_02	tID_scoring_team	4	ALLEYOOP_TEAM_HEAT	CLE	02	Cleveland Cavaliers	city	Cleveland's heating up!	1.05
+7023	0x26a2aea	ALLEYOOP_TEAM_FIRE_DAL_01	tID_scoring_team	5	ALLEYOOP_TEAM_FIRE	DAL	01	Dallas Mavericks	nickname	The Mavericks are on fire!	1.70
+7024	0x26a2aeb	ALLEYOOP_TEAM_FIRE_DAL_02	tID_scoring_team	5	ALLEYOOP_TEAM_FIRE	DAL	02	Dallas Mavericks	city	Dallas is on fire!	1.47
+7125	0x26a2b56	ALLEYOOP_TEAM_HEAT_DAL_01	tID_scoring_team	5	ALLEYOOP_TEAM_HEAT	DAL	01	Dallas Mavericks	nickname	The Mavericks are heating up!	1.36
+7126	0x26a2b57	ALLEYOOP_TEAM_HEAT_DAL_02	tID_scoring_team	5	ALLEYOOP_TEAM_HEAT	DAL	02	Dallas Mavericks	city	Delos is heating up!	1.17
+7027	0x26a2aee	ALLEYOOP_TEAM_FIRE_DEN_01	tID_scoring_team	6	ALLEYOOP_TEAM_FIRE	DEN	01	Denver Nuggets	nickname	The Nuggets are on fire!	1.58
+7028	0x26a2aef	ALLEYOOP_TEAM_FIRE_DEN_02	tID_scoring_team	6	ALLEYOOP_TEAM_FIRE	DEN	02	Denver Nuggets	city	Denver is on fire!	1.44
+7129	0x26a2b5a	ALLEYOOP_TEAM_HEAT_DEN_01	tID_scoring_team	6	ALLEYOOP_TEAM_HEAT	DEN	01	Denver Nuggets	nickname	The nuggets are heating up!	1.38
+7130	0x26a2b5b	ALLEYOOP_TEAM_HEAT_DEN_02	tID_scoring_team	6	ALLEYOOP_TEAM_HEAT	DEN	02	Denver Nuggets	city	Denver's heating up!	1.08
+7029	0x26a2af0	ALLEYOOP_TEAM_FIRE_DET_01	tID_scoring_team	7	ALLEYOOP_TEAM_FIRE	DET	01	Detroit Pistons	nickname	The pistons are on fire!	1.63
+7030	0x26a2af1	ALLEYOOP_TEAM_FIRE_DET_02	tID_scoring_team	7	ALLEYOOP_TEAM_FIRE	DET	02	Detroit Pistons	city	Detroit is on fire!	1.47
+7131	0x26a2b5c	ALLEYOOP_TEAM_HEAT_DET_01	tID_scoring_team	7	ALLEYOOP_TEAM_HEAT	DET	01	Detroit Pistons	nickname	The pistons are heating up!	1.39
+7132	0x26a2b5d	ALLEYOOP_TEAM_HEAT_DET_02	tID_scoring_team	7	ALLEYOOP_TEAM_HEAT	DET	02	Detroit Pistons	city	Detroit's heating up!	1.11
+7037	0x26a2af9	ALLEYOOP_TEAM_FIRE_GS_01	tID_scoring_team	8	ALLEYOOP_TEAM_FIRE	GS	01	Golden State Warriors	nickname	The warriors are on fire!	1.72
+7038	0x26a2afa	ALLEYOOP_TEAM_FIRE_GS_02	tID_scoring_team	8	ALLEYOOP_TEAM_FIRE	GS	02	Golden State Warriors	city	Golden State is on fire!	1.71
+7139	0x26a2b65	ALLEYOOP_TEAM_HEAT_GS_01	tID_scoring_team	8	ALLEYOOP_TEAM_HEAT	GS	01	Golden State Warriors	nickname	The warriors are heating up!	1.43
+7140	0x26a2b66	ALLEYOOP_TEAM_HEAT_GS_02	tID_scoring_team	8	ALLEYOOP_TEAM_HEAT	GS	02	Golden State Warriors	city	Golden states heating up.	1.29
+7040	0x26a2afc	ALLEYOOP_TEAM_FIRE_HOU_01	tID_scoring_team	9	ALLEYOOP_TEAM_FIRE	HOU	01	Houston Rockets	nickname	The rockets are on fire!	1.63
+7041	0x26a2afd	ALLEYOOP_TEAM_FIRE_HOU_02	tID_scoring_team	9	ALLEYOOP_TEAM_FIRE	HOU	02	Houston Rockets	city	Houston is on fire!	1.49
+7142	0x26a2b68	ALLEYOOP_TEAM_HEAT_HOU_01	tID_scoring_team	9	ALLEYOOP_TEAM_HEAT	HOU	01	Houston Rockets	nickname	The rockets are heating up!	1.44
+7143	0x26a2b69	ALLEYOOP_TEAM_HEAT_HOU_02	tID_scoring_team	9	ALLEYOOP_TEAM_HEAT	HOU	02	Houston Rockets	city	Houston's heating up!	1.04
+7042	0x26a2afe	ALLEYOOP_TEAM_FIRE_IND_01	tID_scoring_team	10	ALLEYOOP_TEAM_FIRE	IND	01	Indiana Pacers	nickname	The patients are on fire!	1.60
+7043	0x26a2aff	ALLEYOOP_TEAM_FIRE_IND_02	tID_scoring_team	10	ALLEYOOP_TEAM_FIRE	IND	02	Indiana Pacers	city	Indiana is on fire!	1.59
+7144	0x26a2b6a	ALLEYOOP_TEAM_HEAT_IND_01	tID_scoring_team	10	ALLEYOOP_TEAM_HEAT	IND	01	Indiana Pacers	nickname	The pacers are heating up!	1.39
+7145	0x26a2b6b	ALLEYOOP_TEAM_HEAT_IND_02	tID_scoring_team	10	ALLEYOOP_TEAM_HEAT	IND	02	Indiana Pacers	city	Indiana's heating up!	1.15
+7044	0x26a2b01	ALLEYOOP_TEAM_FIRE_LAC_01	tID_scoring_team	11	ALLEYOOP_TEAM_FIRE	LAC	01	LA Clippers Clippers	nickname	The clippers are on fire!	1.59
+7045	0x26a2b02	ALLEYOOP_TEAM_FIRE_LAC_02	tID_scoring_team	11	ALLEYOOP_TEAM_FIRE	LAC	02	LA Clippers Clippers	city	Los Angeles is on fire Los Angeles is on fire Los Angeles is on fire Los Angeles is on fire Los Angeles is on fire Los Angeles is on fire	1.71
+7046	0x26a2b03	ALLEYOOP_TEAM_FIRE_LAC_03	tID_scoring_team	11	ALLEYOOP_TEAM_FIRE	LAC	03	LA Clippers Clippers	city	LA is on fire!	1.48
+7146	0x26a2b6d	ALLEYOOP_TEAM_HEAT_LAC_01	tID_scoring_team	11	ALLEYOOP_TEAM_HEAT	LAC	01	LA Clippers Clippers	nickname	The clippers are heating up!	1.33
+7147	0x26a2b6e	ALLEYOOP_TEAM_HEAT_LAC_02	tID_scoring_team	11	ALLEYOOP_TEAM_HEAT	LAC	02	LA Clippers Clippers	city	Los Angeles is heating up.	1.36
+7148	0x26a2b6f	ALLEYOOP_TEAM_HEAT_LAC_03	tID_scoring_team	11	ALLEYOOP_TEAM_HEAT	LAC	03	LA Clippers Clippers	city	LA's heating up.	1.08
+7047	0x26a2b04	ALLEYOOP_TEAM_FIRE_LAL_01	tID_scoring_team	12	ALLEYOOP_TEAM_FIRE	LAL	01	LA Lakers Lakers	nickname	The Lakers are on fire!	1.49
+7048	0x26a2b05	ALLEYOOP_TEAM_FIRE_LAL_02	tID_scoring_team	12	ALLEYOOP_TEAM_FIRE	LAL	02	LA Lakers Lakers	city	Los Angeles is on fire!	1.67
+7049	0x26a2b06	ALLEYOOP_TEAM_FIRE_LAL_03	tID_scoring_team	12	ALLEYOOP_TEAM_FIRE	LAL	03	LA Lakers Lakers	city	LA is on fire!	1.34
+7149	0x26a2b70	ALLEYOOP_TEAM_HEAT_LAL_01	tID_scoring_team	12	ALLEYOOP_TEAM_HEAT	LAL	01	LA Lakers Lakers	nickname	The Lakers are heating up!	1.36
+7150	0x26a2b71	ALLEYOOP_TEAM_HEAT_LAL_02	tID_scoring_team	12	ALLEYOOP_TEAM_HEAT	LAL	02	LA Lakers Lakers	city	Los Angeles is heating up!	1.36
+7151	0x26a2b72	ALLEYOOP_TEAM_HEAT_LAL_03	tID_scoring_team	12	ALLEYOOP_TEAM_HEAT	LAL	03	LA Lakers Lakers	city	LA's heating up.	1.07
+7053	0x26a2b0a	ALLEYOOP_TEAM_FIRE_MEM_01	tID_scoring_team	13	ALLEYOOP_TEAM_FIRE	MEM	01	Memphis Grizzlies	nickname	The Grizzlies are on fire!	1.51
+7054	0x26a2b0b	ALLEYOOP_TEAM_FIRE_MEM_02	tID_scoring_team	13	ALLEYOOP_TEAM_FIRE	MEM	02	Memphis Grizzlies	city	Memphis is on fire!	1.47
+7156	0x26a2b77	ALLEYOOP_TEAM_HEAT_MEM_01	tID_scoring_team	13	ALLEYOOP_TEAM_HEAT	MEM	01	Memphis Grizzlies	nickname	The grizzlies are heating up!	1.40
+7157	0x26a2b78	ALLEYOOP_TEAM_HEAT_MEM_02	tID_scoring_team	13	ALLEYOOP_TEAM_HEAT	MEM	02	Memphis Grizzlies	city	Memphis is heating up!	1.18
+7055	0x26a2b0c	ALLEYOOP_TEAM_FIRE_MIA_01	tID_scoring_team	14	ALLEYOOP_TEAM_FIRE	MIA	01	Miami Heat	nickname	The heater on fire!	1.35
+7056	0x26a2b0d	ALLEYOOP_TEAM_FIRE_MIA_02	tID_scoring_team	14	ALLEYOOP_TEAM_FIRE	MIA	02	Miami Heat	city	Miami is on fire!	1.55
+7158	0x26a2b79	ALLEYOOP_TEAM_HEAT_MIA_01	tID_scoring_team	14	ALLEYOOP_TEAM_HEAT	MIA	01	Miami Heat	nickname	The heat are heating up!	1.17
+7159	0x26a2b7a	ALLEYOOP_TEAM_HEAT_MIA_02	tID_scoring_team	14	ALLEYOOP_TEAM_HEAT	MIA	02	Miami Heat	city	Miami's heating up!	1.15
+7057	0x26a2b0e	ALLEYOOP_TEAM_FIRE_MIL_01	tID_scoring_team	15	ALLEYOOP_TEAM_FIRE	MIL	01	Milwaukee Bucks	nickname	The bucks are on fire!	1.51
+7058	0x26a2b0f	ALLEYOOP_TEAM_FIRE_MIL_02	tID_scoring_team	15	ALLEYOOP_TEAM_FIRE	MIL	02	Milwaukee Bucks	city	Milwaukee is on fire!	1.61
+7160	0x26a2b7b	ALLEYOOP_TEAM_HEAT_MIL_01	tID_scoring_team	15	ALLEYOOP_TEAM_HEAT	MIL	01	Milwaukee Bucks	nickname	The bucks are heating up!	1.29
+7161	0x26a2b7c	ALLEYOOP_TEAM_HEAT_MIL_02	tID_scoring_team	15	ALLEYOOP_TEAM_HEAT	MIL	02	Milwaukee Bucks	city	Milwaukee's heating up!	1.18
+7059	0x26a2b10	ALLEYOOP_TEAM_FIRE_MIN_01	tID_scoring_team	16	ALLEYOOP_TEAM_FIRE	MIN	01	Minnesota Timberwolves	nickname	The Timberwolves are on fire!	1.61
+7060	0x26a2b11	ALLEYOOP_TEAM_FIRE_MIN_02	tID_scoring_team	16	ALLEYOOP_TEAM_FIRE	MIN	02	Minnesota Timberwolves	city	Minnesota's on fire!	1.74
+7162	0x26a2b7d	ALLEYOOP_TEAM_HEAT_MIN_01	tID_scoring_team	16	ALLEYOOP_TEAM_HEAT	MIN	01	Minnesota Timberwolves	nickname	The timber wolves are heating up!	1.48
+7163	0x26a2b7e	ALLEYOOP_TEAM_HEAT_MIN_02	tID_scoring_team	16	ALLEYOOP_TEAM_HEAT	MIN	02	Minnesota Timberwolves	city	Minnesota's heating up!	1.22
+7014	0x26a2adf	ALLEYOOP_TEAM_FIRE_BRO_01	tID_scoring_team	17	ALLEYOOP_TEAM_FIRE	BRO	01	New Jersey Nets	nickname	The nets are on fire!	1.57
+7062	0x26a2b14	ALLEYOOP_TEAM_FIRE_NJ_02	tID_scoring_team	17	ALLEYOOP_TEAM_FIRE	NJ	02	New Jersey Nets	city	New Jersey's on fire!	1.55
+7015	0x26a2ae2	ALLEYOOP_TEAM_FIRE_BRO_04	tID_scoring_team	17	ALLEYOOP_TEAM_FIRE	BRO	04	New Jersey Nets	nickname	The nets are on fire!	1.37
+7117	0x26a2b4c	ALLEYOOP_TEAM_HEAT_BRO_01	tID_scoring_team	17	ALLEYOOP_TEAM_HEAT	BRO	01	New Jersey Nets	nickname	The knits are heating up!	1.29
+7165	0x26a2b81	ALLEYOOP_TEAM_HEAT_NJ_02	tID_scoring_team	17	ALLEYOOP_TEAM_HEAT	NJ	02	New Jersey Nets	city	New Jersey's heating up!	1.21
+7064	0x26a2b16	ALLEYOOP_TEAM_FIRE_NO_01	tID_scoring_team	18	ALLEYOOP_TEAM_FIRE	NO	01	New Orleans Hornets	nickname	The Hornets are on fire!	1.58
+7065	0x26a2b17	ALLEYOOP_TEAM_FIRE_NO_02	tID_scoring_team	18	ALLEYOOP_TEAM_FIRE	NO	02	New Orleans Hornets	city	New Orleans is on fire!	1.59
+7167	0x26a2b83	ALLEYOOP_TEAM_HEAT_NO_01	tID_scoring_team	18	ALLEYOOP_TEAM_HEAT	NO	01	New Orleans Hornets	nickname	The hornets are heating up!	1.32
+7168	0x26a2b84	ALLEYOOP_TEAM_HEAT_NO_02	tID_scoring_team	18	ALLEYOOP_TEAM_HEAT	NO	02	New Orleans Hornets	city	New Orleans is heating up!	1.25
+7067	0x26a2b19	ALLEYOOP_TEAM_FIRE_NY_01	tID_scoring_team	19	ALLEYOOP_TEAM_FIRE	NY	01	New York Knicks	nickname	The Knicks are on fire!	1.51
+7068	0x26a2b1a	ALLEYOOP_TEAM_FIRE_NY_02	tID_scoring_team	19	ALLEYOOP_TEAM_FIRE	NY	02	New York Knicks	city	New York is on fire!	1.56
+7170	0x26a2b86	ALLEYOOP_TEAM_HEAT_NY_01	tID_scoring_team	19	ALLEYOOP_TEAM_HEAT	NY	01	New York Knicks	nickname	The nicks are heating up!	1.31
+7171	0x26a2b87	ALLEYOOP_TEAM_HEAT_NY_02	tID_scoring_team	19	ALLEYOOP_TEAM_HEAT	NY	02	New York Knicks	city	New York's heating up!	1.06
+7071	0x26a2b1e	ALLEYOOP_TEAM_FIRE_ORL_01	tID_scoring_team	20	ALLEYOOP_TEAM_FIRE	ORL	01	Orlando Magic	nickname	The magic are on fire!	1.65
+7072	0x26a2b1f	ALLEYOOP_TEAM_FIRE_ORL_02	tID_scoring_team	20	ALLEYOOP_TEAM_FIRE	ORL	02	Orlando Magic	city	Orlando is on fire!	1.55
+7174	0x26a2b8b	ALLEYOOP_TEAM_HEAT_ORL_01	tID_scoring_team	20	ALLEYOOP_TEAM_HEAT	ORL	01	Orlando Magic	nickname	The magic are heating up!	1.40
+7175	0x26a2b8c	ALLEYOOP_TEAM_HEAT_ORL_02	tID_scoring_team	20	ALLEYOOP_TEAM_HEAT	ORL	02	Orlando Magic	city	Orlando's heating up.	1.17
+7074	0x26a2b21	ALLEYOOP_TEAM_FIRE_PHI_01	tID_scoring_team	21	ALLEYOOP_TEAM_FIRE	PHI	01	Philadelphia 76ers	nickname	The 76ers are on fire!	1.97
+7075	0x26a2b22	ALLEYOOP_TEAM_FIRE_PHI_02	tID_scoring_team	21	ALLEYOOP_TEAM_FIRE	PHI	02	Philadelphia 76ers	city	Philadelphia's on fire!	1.56
+7177	0x26a2b8e	ALLEYOOP_TEAM_HEAT_PHI_01	tID_scoring_team	21	ALLEYOOP_TEAM_HEAT	PHI	01	Philadelphia 76ers	nickname	The 76ers are heating up!	1.65
+7178	0x26a2b8f	ALLEYOOP_TEAM_HEAT_PHI_02	tID_scoring_team	21	ALLEYOOP_TEAM_HEAT	PHI	02	Philadelphia 76ers	city	Philadelphia's heating up!	1.28
+7076	0x26a2b23	ALLEYOOP_TEAM_FIRE_PHO_01	tID_scoring_team	22	ALLEYOOP_TEAM_FIRE	PHO	01	Phoenix Suns	nickname	The suns are on fire!	1.48
+7077	0x26a2b24	ALLEYOOP_TEAM_FIRE_PHO_02	tID_scoring_team	22	ALLEYOOP_TEAM_FIRE	PHO	02	Phoenix Suns	city	Phoenix is on fire!	1.32
+7179	0x26a2b90	ALLEYOOP_TEAM_HEAT_PHO_01	tID_scoring_team	22	ALLEYOOP_TEAM_HEAT	PHO	01	Phoenix Suns	nickname	The suns are heating up!	1.26
+7180	0x26a2b91	ALLEYOOP_TEAM_HEAT_PHO_02	tID_scoring_team	22	ALLEYOOP_TEAM_HEAT	PHO	02	Phoenix Suns	city	Felix is heating up!	1.11
+7078	0x26a2b25	ALLEYOOP_TEAM_FIRE_POR_01	tID_scoring_team	23	ALLEYOOP_TEAM_FIRE	POR	01	Portland Trail Blazers	nickname	The Trailblazers are on fire!	1.75
+7079	0x26a2b26	ALLEYOOP_TEAM_FIRE_POR_02	tID_scoring_team	23	ALLEYOOP_TEAM_FIRE	POR	02	Portland Trail Blazers	city	Portland is on fire!	1.32
+7181	0x26a2b92	ALLEYOOP_TEAM_HEAT_POR_01	tID_scoring_team	23	ALLEYOOP_TEAM_HEAT	POR	01	Portland Trail Blazers	nickname	The trailblazers are heating up!	1.59
+7182	0x26a2b93	ALLEYOOP_TEAM_HEAT_POR_02	tID_scoring_team	23	ALLEYOOP_TEAM_HEAT	POR	02	Portland Trail Blazers	city	Portland's heating up!	1.02
+7084	0x26a2b2b	ALLEYOOP_TEAM_FIRE_SAC_01	tID_scoring_team	24	ALLEYOOP_TEAM_FIRE	SAC	01	Sacramento Kings	nickname	The kings are on fire!	1.52
+7085	0x26a2b2c	ALLEYOOP_TEAM_FIRE_SAC_02	tID_scoring_team	24	ALLEYOOP_TEAM_FIRE	SAC	02	Sacramento Kings	city	Sacramento is on fire!	1.70
+7187	0x26a2b98	ALLEYOOP_TEAM_HEAT_SAC_01	tID_scoring_team	24	ALLEYOOP_TEAM_HEAT	SAC	01	Sacramento Kings	nickname	The kings are heating up!	1.27
+7188	0x26a2b99	ALLEYOOP_TEAM_HEAT_SAC_02	tID_scoring_team	24	ALLEYOOP_TEAM_HEAT	SAC	02	Sacramento Kings	city	Sacramento's heating up!	1.32
+7082	0x26a2b29	ALLEYOOP_TEAM_FIRE_SA_01	tID_scoring_team	25	ALLEYOOP_TEAM_FIRE	SA	01	San Antonio Spurs	nickname	The spurs are on fire!	1.57
+7083	0x26a2b2a	ALLEYOOP_TEAM_FIRE_SA_02	tID_scoring_team	25	ALLEYOOP_TEAM_FIRE	SA	02	San Antonio Spurs	city	San Antonio is on fire!	1.78
+7185	0x26a2b96	ALLEYOOP_TEAM_HEAT_SA_01	tID_scoring_team	25	ALLEYOOP_TEAM_HEAT	SA	01	San Antonio Spurs	nickname	The spurs are heating up!	1.20
+7186	0x26a2b97	ALLEYOOP_TEAM_HEAT_SA_02	tID_scoring_team	25	ALLEYOOP_TEAM_HEAT	SA	02	San Antonio Spurs	city	San Antonio is heating up San Antonio is heating up	1.31
+7069	0x26a2b1c	ALLEYOOP_TEAM_FIRE_OKC_01	tID_scoring_team	26	ALLEYOOP_TEAM_FIRE	OKC	01	Oklahoma City Thunder	nickname	The thunder are on fire!	1.63
+7070	0x26a2b1d	ALLEYOOP_TEAM_FIRE_OKC_02	tID_scoring_team	26	ALLEYOOP_TEAM_FIRE	OKC	02	Oklahoma City Thunder	city	Oklahoma City is on fire!	1.83
+7172	0x26a2b89	ALLEYOOP_TEAM_HEAT_OKC_01	tID_scoring_team	26	ALLEYOOP_TEAM_HEAT	OKC	01	Oklahoma City Thunder	nickname	The fender are heating up!	1.22
+7173	0x26a2b8a	ALLEYOOP_TEAM_HEAT_OKC_02	tID_scoring_team	26	ALLEYOOP_TEAM_HEAT	OKC	02	Oklahoma City Thunder	city	Oklahoma City's heating up!	1.43
+7093	0x26a2b34	ALLEYOOP_TEAM_FIRE_TOR_01	tID_scoring_team	27	ALLEYOOP_TEAM_FIRE	TOR	01	Toronto Raptors	nickname	The Raptors are on fire!	1.61
+7094	0x26a2b35	ALLEYOOP_TEAM_FIRE_TOR_02	tID_scoring_team	27	ALLEYOOP_TEAM_FIRE	TOR	02	Toronto Raptors	city	Toronto is on fire!	1.53
+7196	0x26a2ba1	ALLEYOOP_TEAM_HEAT_TOR_01	tID_scoring_team	27	ALLEYOOP_TEAM_HEAT	TOR	01	Toronto Raptors	nickname	The raptors are heating up!	1.36
+7197	0x26a2ba2	ALLEYOOP_TEAM_HEAT_TOR_02	tID_scoring_team	27	ALLEYOOP_TEAM_HEAT	TOR	02	Toronto Raptors	city	Toronto's heating up!	1.16
+7095	0x26a2b36	ALLEYOOP_TEAM_FIRE_UTA_01	tID_scoring_team	28	ALLEYOOP_TEAM_FIRE	UTA	01	Utah Jazz	nickname	The jazz are on fire!	1.58
+7096	0x26a2b37	ALLEYOOP_TEAM_FIRE_UTA_02	tID_scoring_team	28	ALLEYOOP_TEAM_FIRE	UTA	02	Utah Jazz	city	Utah is on fire!	1.46
+7198	0x26a2ba3	ALLEYOOP_TEAM_HEAT_UTA_01	tID_scoring_team	28	ALLEYOOP_TEAM_HEAT	UTA	01	Utah Jazz	nickname	The jazz are heating up!	1.18
+7199	0x26a2ba4	ALLEYOOP_TEAM_HEAT_UTA_02	tID_scoring_team	28	ALLEYOOP_TEAM_HEAT	UTA	02	Utah Jazz	city	Utah's heating up!	1.16
+7097	0x26a2b38	ALLEYOOP_TEAM_FIRE_WAS_01	tID_scoring_team	29	ALLEYOOP_TEAM_FIRE	WAS	01	Washington Wizards	nickname	The wizards are on fire!	1.58
+7098	0x26a2b39	ALLEYOOP_TEAM_FIRE_WAS_02	tID_scoring_team	29	ALLEYOOP_TEAM_FIRE	WAS	02	Washington Wizards	city	Washington is on fire!	1.59
+7200	0x26a2ba5	ALLEYOOP_TEAM_HEAT_WAS_01	tID_scoring_team	29	ALLEYOOP_TEAM_HEAT	WAS	01	Washington Wizards	nickname	The wizards are heating up!	1.28
+7201	0x26a2ba6	ALLEYOOP_TEAM_HEAT_WAS_02	tID_scoring_team	29	ALLEYOOP_TEAM_HEAT	WAS	02	Washington Wizards	city	Washington's heating up.	1.21
+7020	0x26a2ae7	ALLEYOOP_TEAM_FIRE_CK_01	tID_scoring_team	30	ALLEYOOP_TEAM_FIRE	CK	01	  Cover Kings	nickname	The cover kings are on fire!	1.67
+7122	0x26a2b53	ALLEYOOP_TEAM_HEAT_CK_01	tID_scoring_team	30	ALLEYOOP_TEAM_HEAT	CK	01	  Cover Kings	nickname	The cover kings are heating up!	1.51
+7025	0x26a2aec	ALLEYOOP_TEAM_FIRE_DC_01	tID_scoring_team	31	ALLEYOOP_TEAM_FIRE	DC	01	  Dunk Champs	nickname	The dunk champs are on fire!	1.71
+7127	0x26a2b58	ALLEYOOP_TEAM_HEAT_DC_01	tID_scoring_team	31	ALLEYOOP_TEAM_HEAT	DC	01	  Dunk Champs	nickname	The dunk champs are heating up!	1.51
+7013	0x26a2ade	ALLEYOOP_TEAM_FIRE_BP_01	tID_scoring_team	32	ALLEYOOP_TEAM_FIRE	BP	01	  Block Party	nickname	Black party around fire	1.68
+7116	0x26a2b4b	ALLEYOOP_TEAM_HEAT_BP_01	tID_scoring_team	32	ALLEYOOP_TEAM_HEAT	BP	01	  Block Party	nickname	Block party are heating up!	1.38
+7081	0x26a2b28	ALLEYOOP_TEAM_FIRE_RM_01	tID_scoring_team	33	ALLEYOOP_TEAM_FIRE	RM	01	  Rain Makers	nickname	The Rainmakers are on fire!	1.72
+7184	0x26a2b95	ALLEYOOP_TEAM_HEAT_RM_01	tID_scoring_team	33	ALLEYOOP_TEAM_HEAT	RM	01	  Rain Makers	nickname	The rain makers are heating up!	1.51
+7034	0x26a2af6	ALLEYOOP_TEAM_FIRE_FCP_01	tID_scoring_team	34	ALLEYOOP_TEAM_FIRE	FCP	01	  Full Court Press	nickname	The full court press are on fire!	1.90
+7136	0x26a2b62	ALLEYOOP_TEAM_HEAT_FCP_01	tID_scoring_team	34	ALLEYOOP_TEAM_HEAT	FCP	01	  Full Court Press	nickname	The full-court press are heating up.	1.59
+7033	0x26a2af5	ALLEYOOP_TEAM_FIRE_FB_01	tID_scoring_team	35	ALLEYOOP_TEAM_FIRE	FB	01	  Fast Breaks	nickname	The fast breaks are on fire!	1.76
+7135	0x26a2b61	ALLEYOOP_TEAM_HEAT_FB_01	tID_scoring_team	35	ALLEYOOP_TEAM_HEAT	FB	01	  Fast Breaks	nickname	The fast brakes are heating up!	1.45
+7091	0x26a2b32	ALLEYOOP_TEAM_FIRE_SSX_01	tID_scoring_team	36	ALLEYOOP_TEAM_FIRE	SSX	01	  SSX	nickname	If the six are on fire!	1.73
+7194	0x26a2b9f	ALLEYOOP_TEAM_HEAT_SSX_01	tID_scoring_team	36	ALLEYOOP_TEAM_HEAT	SSX	01	  SSX	nickname	SSX are heating up.	1.26
+7031	0x26a2af2	ALLEYOOP_TEAM_FIRE_DMC_01	tID_scoring_team	37	ALLEYOOP_TEAM_FIRE	DMC	01	Washington, DC Democrats	nickname	The Democrats are on fire!	1.73
+7133	0x26a2b5e	ALLEYOOP_TEAM_HEAT_DMC_01	tID_scoring_team	37	ALLEYOOP_TEAM_HEAT	DMC	01	Washington, DC Democrats	nickname	The Democrats are heating up!	1.47
+7080	0x26a2b27	ALLEYOOP_TEAM_FIRE_REP_01	tID_scoring_team	38	ALLEYOOP_TEAM_FIRE	REP	01	Washington, DC Republican	nickname	The Republicans are on fire!	1.82
+7183	0x26a2b94	ALLEYOOP_TEAM_HEAT_REP_01	tID_scoring_team	38	ALLEYOOP_TEAM_HEAT	REP	01	Washington, DC Republican	nickname	The Republicans are heating up!	1.41
+7092	0x26a2b33	ALLEYOOP_TEAM_FIRE_STK_01	tID_scoring_team	39	ALLEYOOP_TEAM_FIRE	STK	01	Vancouver Stickman	nickname	The stick men are on fire!	1.67
+7195	0x26a2ba0	ALLEYOOP_TEAM_HEAT_STK_01	tID_scoring_team	39	ALLEYOOP_TEAM_HEAT	STK	01	Vancouver Stickman	nickname	The stick men are heating up!	1.37
+7007	0x26a2ad8	ALLEYOOP_TEAM_FIRE_AM_01	tID_scoring_team	46	ALLEYOOP_TEAM_FIRE	AM	01	  Angry Mascots	nickname	The angry mascots are on fire!	2.10
+7110	0x26a2b45	ALLEYOOP_TEAM_HEAT_AM_01	tID_scoring_team	46	ALLEYOOP_TEAM_HEAT	AM	01	  Angry Mascots	nickname	The angry mascots are heating up!	1.59
+7035	0x26a2af7	ALLEYOOP_TEAM_FIRE_FF_01	tID_scoring_team	47	ALLEYOOP_TEAM_FIRE	FF	01		neither	The furious fall are on fire!	1.83
+7137	0x26a2b63	ALLEYOOP_TEAM_HEAT_FF_01	tID_scoring_team	47	ALLEYOOP_TEAM_HEAT	FF	01		neither	The furious foul are heating up.	1.55
+7036	0x26a2af8	ALLEYOOP_TEAM_FIRE_GO_01	tID_scoring_team	48	ALLEYOOP_TEAM_FIRE	GO	01	  The Gobblers	nickname	The gobblers are on fire!	1.68
+7138	0x26a2b64	ALLEYOOP_TEAM_HEAT_GO_01	tID_scoring_team	48	ALLEYOOP_TEAM_HEAT	GO	01	  The Gobblers	nickname	The gobblers are heating up!	1.34
+7090	0x26a2b31	ALLEYOOP_TEAM_FIRE_SS_01	tID_scoring_team	49	ALLEYOOP_TEAM_FIRE	SS	01	  Santa Slammers	nickname	Santa's slammers are on fire!	1.95
+7193	0x26a2b9e	ALLEYOOP_TEAM_HEAT_SS_01	tID_scoring_team	49	ALLEYOOP_TEAM_HEAT	SS	01	  Santa Slammers	nickname	Santa slammers are heating up!	1.74
+7086	0x26a2b2d	ALLEYOOP_TEAM_FIRE_SC_01	tID_scoring_team	50	ALLEYOOP_TEAM_FIRE	SC	01	  Skeleton Crew	nickname	The skeleton crew are on fire!	2.04
+7189	0x26a2b9a	ALLEYOOP_TEAM_HEAT_SC_01	tID_scoring_team	50	ALLEYOOP_TEAM_HEAT	SC	01	  Skeleton Crew	nickname	The skeleton crew are heating up!	1.55
+7089	0x26a2b30	ALLEYOOP_TEAM_FIRE_SP_01	tID_scoring_team	51	ALLEYOOP_TEAM_FIRE	SP	01	  Sad Pandas	nickname	The sad pandas are on fire!	2.00
+7192	0x26a2b9d	ALLEYOOP_TEAM_HEAT_SP_01	tID_scoring_team	51	ALLEYOOP_TEAM_HEAT	SP	01	  Sad Pandas	nickname	The said pandas are heating up!	1.52
+7012	0x26a2add	ALLEYOOP_TEAM_FIRE_BOY_01	tID_scoring_team	53	ALLEYOOP_TEAM_FIRE	BOY	01	New York Beastie Boys	nickname	The Beastie Boys are on fire!	2.01
+7115	0x26a2b4a	ALLEYOOP_TEAM_HEAT_BOY_01	tID_scoring_team	53	ALLEYOOP_TEAM_HEAT	BOY	01	New York Beastie Boys	nickname	The Beastie Boys are heating up!	1.60
+7039	0x26a2afb	ALLEYOOP_TEAM_FIRE_HB_01	tID_scoring_team	55	ALLEYOOP_TEAM_FIRE	HB	01	  Honey Badgers	nickname	The honey badgers are on fire!	1.84
+7141	0x26a2b67	ALLEYOOP_TEAM_HEAT_HB_01	tID_scoring_team	55	ALLEYOOP_TEAM_HEAT	HB	01	  Honey Badgers	nickname	The honey badges are heating up!	1.54
+7063	0x26a2b15	ALLEYOOP_TEAM_FIRE_NN_01	tID_scoring_team	60	ALLEYOOP_TEAM_FIRE	NN	01	  Nimble Ninjas	nickname	The Nimble Ninjas are on fire!	1.95
+7166	0x26a2b82	ALLEYOOP_TEAM_HEAT_NN_01	tID_scoring_team	60	ALLEYOOP_TEAM_HEAT	NN	01	  Nimble Ninjas	nickname	The Nimble Ninjas are heating up!	1.59
+7087	0x26a2b2e	ALLEYOOP_TEAM_FIRE_SEA_01	tID_scoring_team	61	ALLEYOOP_TEAM_FIRE	SEA	01	Seattle Supersonics	nickname	The Supersonics are on fire!	1.93
+7088	0x26a2b2f	ALLEYOOP_TEAM_FIRE_SEA_02	tID_scoring_team	61	ALLEYOOP_TEAM_FIRE	SEA	02	Seattle Supersonics	city	Seattle is on fire!	1.52
+7190	0x26a2b9b	ALLEYOOP_TEAM_HEAT_SEA_01	tID_scoring_team	61	ALLEYOOP_TEAM_HEAT	SEA	01	Seattle Supersonics	nickname	The supersonics are heating up!	1.61
+7191	0x26a2b9c	ALLEYOOP_TEAM_HEAT_SEA_02	tID_scoring_team	61	ALLEYOOP_TEAM_HEAT	SEA	02	Seattle Supersonics	city	Seattle's heating up!	1.14
+7051	0x26a2b08	ALLEYOOP_TEAM_FIRE_MAC_01	tID_scoring_team	62	ALLEYOOP_TEAM_FIRE	MAC	01	Maccabi Electra	both	Maccabi-electra are on fire!	2.02
+7154	0x26a2b75	ALLEYOOP_TEAM_HEAT_MAC_01	tID_scoring_team	62	ALLEYOOP_TEAM_HEAT	MAC	01	Maccabi Electra	nickname	Mikabe Electra are heating up!	1.61
+7061	0x26a2b13	ALLEYOOP_TEAM_FIRE_MON_01	tID_scoring_team	63	ALLEYOOP_TEAM_FIRE	MON	01	Siena Montepaschi	nickname	Montepasque Sienna are on fire!	2.32
+7164	0x26a2b80	ALLEYOOP_TEAM_HEAT_MON_01	tID_scoring_team	63	ALLEYOOP_TEAM_HEAT	MON	01	Siena Montepaschi	nickname	Montepaskisian are heating up!	1.76
+7073	0x26a2b20	ALLEYOOP_TEAM_FIRE_PAN_01	tID_scoring_team	64	ALLEYOOP_TEAM_FIRE	PAN	01	Athens Panathinaikos	nickname	Penicinikos are on fire!	1.74
+7176	0x26a2b8d	ALLEYOOP_TEAM_HEAT_PAN_01	tID_scoring_team	64	ALLEYOOP_TEAM_HEAT	PAN	01	Athens Panathinaikos	nickname	Penafinikos are heating up!	1.52
+7052	0x26a2b09	ALLEYOOP_TEAM_FIRE_MAD_01	tID_scoring_team	65	ALLEYOOP_TEAM_FIRE	MAD	01	Madrid Real Madrid	city	Riele Madrid are on fire!	1.79
+7155	0x26a2b76	ALLEYOOP_TEAM_HEAT_MAD_01	tID_scoring_team	65	ALLEYOOP_TEAM_HEAT	MAD	01	Madrid Real Madrid	both	Real Madrid are heating up!	1.38
+7032	0x26a2af3	ALLEYOOP_TEAM_FIRE_EA_01	tID_scoring_team	66	ALLEYOOP_TEAM_FIRE	EA	01	  Team EA	nickname	T.M.E.A is on fire!	1.55
+7134	0x26a2b5f	ALLEYOOP_TEAM_HEAT_EA_01	tID_scoring_team	66	ALLEYOOP_TEAM_HEAT	EA	01	  Team EA	nickname	TBA is heating up!	1.36
+7026	0x26a2aed	ALLEYOOP_TEAM_FIRE_DD_01	tID_scoring_team	67	ALLEYOOP_TEAM_FIRE	DD	01	  Dime Droppers	nickname	The dime droppers are on fire!	1.79
+7128	0x26a2b59	ALLEYOOP_TEAM_HEAT_DD_01	tID_scoring_team	67	ALLEYOOP_TEAM_HEAT	DD	01	  Dime Droppers	nickname	The dime droppers are heating up!	1.51
+7066	0x26a2b18	ALLEYOOP_TEAM_FIRE_NSA_01	tID_scoring_team	68	ALLEYOOP_TEAM_FIRE	NSA	01	  NBA STREET	nickname	The NBA Street All-Stars are on fire!	2.31
+7169	0x26a2b85	ALLEYOOP_TEAM_HEAT_NSA_01	tID_scoring_team	68	ALLEYOOP_TEAM_HEAT	NSA	01	  NBA STREET	nickname	The NBA Street All-Stars are heating up!	1.91
+7050	0x26a2b07	ALLEYOOP_TEAM_FIRE_LNJF_01	tID_scoring_team	70	ALLEYOOP_TEAM_FIRE	LNJF	01		neither	Team late night is on fire	1.72
+7152	0x26a2b73	ALLEYOOP_TEAM_HEAT_LNJF_01	tID_scoring_team	70	ALLEYOOP_TEAM_HEAT	LNJF	01		neither	Team Late Night is heating up.	1.34
+7153	0x26a2b74	ALLEYOOP_TEAM_HEAT_LNJF_02	tID_scoring_team	70	ALLEYOOP_TEAM_HEAT	LNJF	02		neither	Team late night's heating up!	1.28
 1124	0x576	EOG_LOST_TS_ATL_01	teamID	0	EOG_LOST_TS	ATL	01	Atlanta Hawks	nickname	The Hawks lose the game!	1.60
 1125	0x577	EOG_LOST_TS_ATL_02	teamID	0	EOG_LOST_TS	ATL	02	Atlanta Hawks	city	Atlanta loses the game.	1.70
 1201	0x5dd	EOG_WON_TS_ATL_01	teamID	0	EOG_WON_TS	ATL	01	Atlanta Hawks	nickname	The Hawks win the game!	1.56
@@ -3029,22 +3213,22 @@ index	key	clip	tag	speech_id	phrase	code	take	expected	says	transcript	seconds
 5463	0x1e7a	TS_UP_BY_CHI_01	teamID	3	TS_UP_BY	CHI	01	Chicago Bulls	nickname	The ball's up.	0.99
 5464	0x1e7b	TS_UP_BY_CHI_02	teamID	3	TS_UP_BY	CHI	02	Chicago Bulls	city	Chicago up	0.98
 1133	0x581	EOG_LOST_TS_CLE_01	teamID	4	EOG_LOST_TS	CLE	01	Cleveland Cavaliers	nickname	The Cavaliers lose the game.	1.85
-1134	0x582	EOG_LOST_TS_CLE_02	teamID	4	EOG_LOST_TS	CLE	02	Cleveland Cavaliers	city	The calves lose the game!	1.69
+1134	0x582	EOG_LOST_TS_CLE_02	teamID	4	EOG_LOST_TS	CLE	02	Cleveland Cavaliers	nickname	The calves lose the game!	1.69
 1135	0x583	EOG_LOST_TS_CLE_03	teamID	4	EOG_LOST_TS	CLE	03	Cleveland Cavaliers	city	Cleveland loses the game.	1.55
-1210	0x5e8	EOG_WON_TS_CLE_01	teamID	4	EOG_WON_TS	CLE	01	Cleveland Cavaliers	both	The Cavaliers win the game!	1.97
+1210	0x5e8	EOG_WON_TS_CLE_01	teamID	4	EOG_WON_TS	CLE	01	Cleveland Cavaliers	nickname	The Cavaliers win the game!	1.97
 1211	0x5e9	EOG_WON_TS_CLE_02	teamID	4	EOG_WON_TS	CLE	02	Cleveland Cavaliers	nickname	The Cavs win the game!	1.70
 1212	0x5ea	EOG_WON_TS_CLE_03	teamID	4	EOG_WON_TS	CLE	03	Cleveland Cavaliers	city	Cleveland wins the game!	1.54
 1404	0x6be	FE_TEAM_CLE_01	teamID	4	FE_TEAM	CLE	01	Cleveland Cavaliers	both	Cleveland Cavaliers!	1.45
 1669	0x9db	INTRO_AWAY_CLE_01	teamID	4	INTRO_AWAY	CLE	01	Cleveland Cavaliers	both	It's the Cleveland Cavaliers versus	1.71
 1708	0xa26	INTRO_HOME_CLE_01	teamID	4	INTRO_HOME	CLE	01	Cleveland Cavaliers	both	This is the Cleveland Cavaliers.	2.23
 5388	0x1e06	TS_DOWN_BY_CLE_01	teamID	4	TS_DOWN_BY	CLE	01	Cleveland Cavaliers	nickname	The Cavaliers down.	1.31
-5389	0x1e07	TS_DOWN_BY_CLE_02	teamID	4	TS_DOWN_BY	CLE	02	Cleveland Cavaliers	neither	The calves down	0.96
+5389	0x1e07	TS_DOWN_BY_CLE_02	teamID	4	TS_DOWN_BY	CLE	02	Cleveland Cavaliers	nickname	The calves down	0.96
 5390	0x1e08	TS_DOWN_BY_CLE_03	teamID	4	TS_DOWN_BY	CLE	03	Cleveland Cavaliers	city	Cleveland down	0.74
-5757	0x1ffb	TS_TIP_OFF_CLE_01	teamID	4	TS_TIP_OFF	CLE	01	Cleveland Cavaliers	both	The Cavaliers win the tip.	1.46
-5758	0x1ffc	TS_TIP_OFF_CLE_02	teamID	4	TS_TIP_OFF	CLE	02	Cleveland Cavaliers	city	The calves win the tip.	1.26
+5757	0x1ffb	TS_TIP_OFF_CLE_01	teamID	4	TS_TIP_OFF	CLE	01	Cleveland Cavaliers	nickname	The Cavaliers win the tip.	1.46
+5758	0x1ffc	TS_TIP_OFF_CLE_02	teamID	4	TS_TIP_OFF	CLE	02	Cleveland Cavaliers	nickname	The calves win the tip.	1.26
 5759	0x1ffd	TS_TIP_OFF_CLE_03	teamID	4	TS_TIP_OFF	CLE	03	Cleveland Cavaliers	city	Cleveland wins the tip.	1.20
 5465	0x1e7c	TS_UP_BY_CLE_01	teamID	4	TS_UP_BY	CLE	01	Cleveland Cavaliers	nickname	The Cavalier's up!	1.32
-5466	0x1e7d	TS_UP_BY_CLE_02	teamID	4	TS_UP_BY	CLE	02	Cleveland Cavaliers	neither	The calves up	0.95
+5466	0x1e7d	TS_UP_BY_CLE_02	teamID	4	TS_UP_BY	CLE	02	Cleveland Cavaliers	nickname	The calves up	0.95
 5467	0x1e7e	TS_UP_BY_CLE_03	teamID	4	TS_UP_BY	CLE	03	Cleveland Cavaliers	city	Cleveland up.	0.76
 1136	0x584	EOG_LOST_TS_DAL_01	teamID	5	EOG_LOST_TS	DAL	01	Dallas Mavericks	nickname	The Mavericks lose the game!	1.62
 1137	0x585	EOG_LOST_TS_DAL_02	teamID	5	EOG_LOST_TS	DAL	02	Dallas Mavericks	nickname	The Mavs lose the game!	1.63
@@ -3130,43 +3314,43 @@ index	key	clip	tag	speech_id	phrase	code	take	expected	says	transcript	seconds
 5482	0x1e90	TS_UP_BY_IND_01	teamID	10	TS_UP_BY	IND	01	Indiana Pacers	nickname	The pacer's up!	1.01
 5483	0x1e91	TS_UP_BY_IND_02	teamID	10	TS_UP_BY	IND	02	Indiana Pacers	city	Indiana up.	0.87
 1152	0x59b	EOG_LOST_TS_LAC_01	teamID	11	EOG_LOST_TS	LAC	01	LA Clippers Clippers	nickname	The Clippers lose the game!	1.70
-1153	0x59c	EOG_LOST_TS_LAC_02	teamID	11	EOG_LOST_TS	LAC	02	LA Clippers Clippers	neither	Los Angeles loses the game.	2.04
-1154	0x59d	EOG_LOST_TS_LAC_03	teamID	11	EOG_LOST_TS	LAC	03	LA Clippers Clippers	neither	LA loses the game!	1.59
+1153	0x59c	EOG_LOST_TS_LAC_02	teamID	11	EOG_LOST_TS	LAC	02	LA Clippers Clippers	city	Los Angeles loses the game.	2.04
+1154	0x59d	EOG_LOST_TS_LAC_03	teamID	11	EOG_LOST_TS	LAC	03	LA Clippers Clippers	city	LA loses the game!	1.59
 1229	0x602	EOG_WON_TS_LAC_01	teamID	11	EOG_WON_TS	LAC	01	LA Clippers Clippers	nickname	The Clippers win the game!	1.53
-1230	0x603	EOG_WON_TS_LAC_02	teamID	11	EOG_WON_TS	LAC	02	LA Clippers Clippers	neither	Los Angeles wins the game!	1.84
-1231	0x604	EOG_WON_TS_LAC_03	teamID	11	EOG_WON_TS	LAC	03	LA Clippers Clippers	neither	LA WINS THE GAME!	1.41
-1412	0x6c9	FE_TEAM_LAC_01	teamID	11	FE_TEAM	LAC	01	LA Clippers Clippers	nickname	Los Angeles Clippers	1.56
+1230	0x603	EOG_WON_TS_LAC_02	teamID	11	EOG_WON_TS	LAC	02	LA Clippers Clippers	city	Los Angeles wins the game!	1.84
+1231	0x604	EOG_WON_TS_LAC_03	teamID	11	EOG_WON_TS	LAC	03	LA Clippers Clippers	city	LA WINS THE GAME!	1.41
+1412	0x6c9	FE_TEAM_LAC_01	teamID	11	FE_TEAM	LAC	01	LA Clippers Clippers	both	Los Angeles Clippers	1.56
 1679	0x9ec	INTRO_AWAY_LAC_01	teamID	11	INTRO_AWAY	LAC	01	LA Clippers Clippers	both	It's the la clippers versus	1.54
 1718	0xa37	INTRO_HOME_LAC_01	teamID	11	INTRO_HOME	LAC	01	LA Clippers Clippers	both	This is the LA Clippers	1.88
 5407	0x1e1f	TS_DOWN_BY_LAC_01	teamID	11	TS_DOWN_BY	LAC	01	LA Clippers Clippers	nickname	The Clippers down.	1.09
-5408	0x1e20	TS_DOWN_BY_LAC_02	teamID	11	TS_DOWN_BY	LAC	02	LA Clippers Clippers	neither	Los Angeles down	1.12
-5409	0x1e21	TS_DOWN_BY_LAC_03	teamID	11	TS_DOWN_BY	LAC	03	LA Clippers Clippers	neither	L.A. Down...	0.86
+5408	0x1e20	TS_DOWN_BY_LAC_02	teamID	11	TS_DOWN_BY	LAC	02	LA Clippers Clippers	city	Los Angeles down	1.12
+5409	0x1e21	TS_DOWN_BY_LAC_03	teamID	11	TS_DOWN_BY	LAC	03	LA Clippers Clippers	city	L.A. Down...	0.86
 5773	0x200b	TS_TIP_OFF_LAC_01	teamID	11	TS_TIP_OFF	LAC	01	LA Clippers Clippers	nickname	The Clippers win the tip.	1.36
-5774	0x200c	TS_TIP_OFF_LAC_02	teamID	11	TS_TIP_OFF	LAC	02	LA Clippers Clippers	neither	Los Angeles wins the tip.	1.51
-5775	0x200d	TS_TIP_OFF_LAC_03	teamID	11	TS_TIP_OFF	LAC	03	LA Clippers Clippers	neither	LA wins the tip.	1.27
+5774	0x200c	TS_TIP_OFF_LAC_02	teamID	11	TS_TIP_OFF	LAC	02	LA Clippers Clippers	city	Los Angeles wins the tip.	1.51
+5775	0x200d	TS_TIP_OFF_LAC_03	teamID	11	TS_TIP_OFF	LAC	03	LA Clippers Clippers	city	LA wins the tip.	1.27
 5484	0x1e95	TS_UP_BY_LAC_01	teamID	11	TS_UP_BY	LAC	01	LA Clippers Clippers	nickname	The clippers up.	0.95
-5485	0x1e96	TS_UP_BY_LAC_02	teamID	11	TS_UP_BY	LAC	02	LA Clippers Clippers	neither	Los Angeles up	1.05
-5486	0x1e97	TS_UP_BY_LAC_03	teamID	11	TS_UP_BY	LAC	03	LA Clippers Clippers	neither	LA, up.	0.71
+5485	0x1e96	TS_UP_BY_LAC_02	teamID	11	TS_UP_BY	LAC	02	LA Clippers Clippers	city	Los Angeles up	1.05
+5486	0x1e97	TS_UP_BY_LAC_03	teamID	11	TS_UP_BY	LAC	03	LA Clippers Clippers	city	LA, up.	0.71
 1155	0x59e	EOG_LOST_TS_LAL_01	teamID	12	EOG_LOST_TS	LAL	01	LA Lakers Lakers	nickname	The Lakers lose the game!	1.82
-1156	0x59f	EOG_LOST_TS_LAL_02	teamID	12	EOG_LOST_TS	LAL	02	LA Lakers Lakers	neither	Los Angeles loses the game!	2.01
-1157	0x5a0	EOG_LOST_TS_LAL_03	teamID	12	EOG_LOST_TS	LAL	03	LA Lakers Lakers	neither	LA loses the game.	1.61
+1156	0x59f	EOG_LOST_TS_LAL_02	teamID	12	EOG_LOST_TS	LAL	02	LA Lakers Lakers	city	Los Angeles loses the game!	2.01
+1157	0x5a0	EOG_LOST_TS_LAL_03	teamID	12	EOG_LOST_TS	LAL	03	LA Lakers Lakers	city	LA loses the game.	1.61
 1232	0x605	EOG_WON_TS_LAL_01	teamID	12	EOG_WON_TS	LAL	01	LA Lakers Lakers	nickname	The Lakers win the game!	1.46
-1233	0x606	EOG_WON_TS_LAL_02	teamID	12	EOG_WON_TS	LAL	02	LA Lakers Lakers	neither	Los Angeles wins the game!	1.74
-1234	0x607	EOG_WON_TS_LAL_03	teamID	12	EOG_WON_TS	LAL	03	LA Lakers Lakers	neither	LA wins the game!	1.41
-1413	0x6ca	FE_TEAM_LAL_01	teamID	12	FE_TEAM	LAL	01	LA Lakers Lakers	nickname	Los Angeles Lakers	1.46
+1233	0x606	EOG_WON_TS_LAL_02	teamID	12	EOG_WON_TS	LAL	02	LA Lakers Lakers	city	Los Angeles wins the game!	1.74
+1234	0x607	EOG_WON_TS_LAL_03	teamID	12	EOG_WON_TS	LAL	03	LA Lakers Lakers	city	LA wins the game!	1.41
+1413	0x6ca	FE_TEAM_LAL_01	teamID	12	FE_TEAM	LAL	01	LA Lakers Lakers	both	Los Angeles Lakers	1.46
 1680	0x9ed	INTRO_AWAY_LAL_01	teamID	12	INTRO_AWAY	LAL	01	LA Lakers Lakers	both	It's the LA Lakers versus	1.49
-1681	0x9ee	INTRO_AWAY_LAL_02	teamID	12	INTRO_AWAY	LAL	02	LA Lakers Lakers	nickname	It's the Los Angeles Lakers versus	1.93
+1681	0x9ee	INTRO_AWAY_LAL_02	teamID	12	INTRO_AWAY	LAL	02	LA Lakers Lakers	both	It's the Los Angeles Lakers versus	1.93
 1719	0xa38	INTRO_HOME_LAL_01	teamID	12	INTRO_HOME	LAL	01	LA Lakers Lakers	both	This is the LA Lakers	1.87
-1720	0xa39	INTRO_HOME_LAL_02	teamID	12	INTRO_HOME	LAL	02	LA Lakers Lakers	nickname	This is the Los Angeles Lakers.	2.21
+1720	0xa39	INTRO_HOME_LAL_02	teamID	12	INTRO_HOME	LAL	02	LA Lakers Lakers	both	This is the Los Angeles Lakers.	2.21
 5410	0x1e22	TS_DOWN_BY_LAL_01	teamID	12	TS_DOWN_BY	LAL	01	LA Lakers Lakers	nickname	The Lakers down	1.16
-5411	0x1e23	TS_DOWN_BY_LAL_02	teamID	12	TS_DOWN_BY	LAL	02	LA Lakers Lakers	neither	Los Angeles down	1.14
-5412	0x1e24	TS_DOWN_BY_LAL_03	teamID	12	TS_DOWN_BY	LAL	03	LA Lakers Lakers	neither	L.A.	0.84
+5411	0x1e23	TS_DOWN_BY_LAL_02	teamID	12	TS_DOWN_BY	LAL	02	LA Lakers Lakers	city	Los Angeles down	1.14
+5412	0x1e24	TS_DOWN_BY_LAL_03	teamID	12	TS_DOWN_BY	LAL	03	LA Lakers Lakers	city	L.A.	0.84
 5776	0x200e	TS_TIP_OFF_LAL_01	teamID	12	TS_TIP_OFF	LAL	01	LA Lakers Lakers	nickname	The Lakers win the tip.	1.37
-5777	0x200f	TS_TIP_OFF_LAL_02	teamID	12	TS_TIP_OFF	LAL	02	LA Lakers Lakers	neither	Los Angeles wins the tip.	1.47
-5778	0x2010	TS_TIP_OFF_LAL_03	teamID	12	TS_TIP_OFF	LAL	03	LA Lakers Lakers	neither	LA wins the tip.	1.22
+5777	0x200f	TS_TIP_OFF_LAL_02	teamID	12	TS_TIP_OFF	LAL	02	LA Lakers Lakers	city	Los Angeles wins the tip.	1.47
+5778	0x2010	TS_TIP_OFF_LAL_03	teamID	12	TS_TIP_OFF	LAL	03	LA Lakers Lakers	city	LA wins the tip.	1.22
 5487	0x1e98	TS_UP_BY_LAL_01	teamID	12	TS_UP_BY	LAL	01	LA Lakers Lakers	nickname	The Lakers up!	0.84
-5488	0x1e99	TS_UP_BY_LAL_02	teamID	12	TS_UP_BY	LAL	02	LA Lakers Lakers	neither	Los Angeles up	1.09
-5489	0x1e9a	TS_UP_BY_LAL_03	teamID	12	TS_UP_BY	LAL	03	LA Lakers Lakers	neither	LA, up.	0.72
+5488	0x1e99	TS_UP_BY_LAL_02	teamID	12	TS_UP_BY	LAL	02	LA Lakers Lakers	city	Los Angeles up	1.09
+5489	0x1e9a	TS_UP_BY_LAL_03	teamID	12	TS_UP_BY	LAL	03	LA Lakers Lakers	city	LA, up.	0.72
 1159	0x5a2	EOG_LOST_TS_MEM_01	teamID	13	EOG_LOST_TS	MEM	01	Memphis Grizzlies	nickname	The Grizzlies lose the game!	1.67
 1160	0x5a3	EOG_LOST_TS_MEM_02	teamID	13	EOG_LOST_TS	MEM	02	Memphis Grizzlies	city	Memphis loses the game!	1.60
 1236	0x609	EOG_WON_TS_MEM_01	teamID	13	EOG_WON_TS	MEM	01	Memphis Grizzlies	nickname	The Grizzlies win the game!	1.51
@@ -3207,27 +3391,27 @@ index	key	clip	tag	speech_id	phrase	code	take	expected	says	transcript	seconds
 5495	0x1ea9	TS_UP_BY_MIL_01	teamID	15	TS_UP_BY	MIL	01	Milwaukee Bucks	nickname	The box up	0.97
 5496	0x1eaa	TS_UP_BY_MIL_02	teamID	15	TS_UP_BY	MIL	02	Milwaukee Bucks	city	Milwaukee! Up!	1.31
 1165	0x5a8	EOG_LOST_TS_MIN_01	teamID	16	EOG_LOST_TS	MIN	01	Minnesota Timberwolves	nickname	The Timberwolves lose the game!	1.89
-1166	0x5a9	EOG_LOST_TS_MIN_02	teamID	16	EOG_LOST_TS	MIN	02	Minnesota Timberwolves	neither	The T-Wolves lose the game!	1.72
-1167	0x5aa	EOG_LOST_TS_MIN_03	teamID	16	EOG_LOST_TS	MIN	03	Minnesota Timberwolves	neither	The wolves lose the game!	1.61
+1166	0x5a9	EOG_LOST_TS_MIN_02	teamID	16	EOG_LOST_TS	MIN	02	Minnesota Timberwolves	nickname	The T-Wolves lose the game!	1.72
+1167	0x5aa	EOG_LOST_TS_MIN_03	teamID	16	EOG_LOST_TS	MIN	03	Minnesota Timberwolves	nickname	The wolves lose the game!	1.61
 1168	0x5ab	EOG_LOST_TS_MIN_04	teamID	16	EOG_LOST_TS	MIN	04	Minnesota Timberwolves	city	Minnesota loses the game.	1.75
 1242	0x60f	EOG_WON_TS_MIN_01	teamID	16	EOG_WON_TS	MIN	01	Minnesota Timberwolves	nickname	The Timberwolves win the game!	1.80
-1243	0x610	EOG_WON_TS_MIN_02	teamID	16	EOG_WON_TS	MIN	02	Minnesota Timberwolves	neither	The T-Wolves win the game!	1.72
-1244	0x611	EOG_WON_TS_MIN_03	teamID	16	EOG_WON_TS	MIN	03	Minnesota Timberwolves	neither	The wolves win the game!	1.59
+1243	0x610	EOG_WON_TS_MIN_02	teamID	16	EOG_WON_TS	MIN	02	Minnesota Timberwolves	nickname	The T-Wolves win the game!	1.72
+1244	0x611	EOG_WON_TS_MIN_03	teamID	16	EOG_WON_TS	MIN	03	Minnesota Timberwolves	nickname	The wolves win the game!	1.59
 1245	0x612	EOG_WON_TS_MIN_04	teamID	16	EOG_WON_TS	MIN	04	Minnesota Timberwolves	city	Minnesota wins the game!	1.74
 1418	0x6cf	FE_TEAM_MIN_01	teamID	16	FE_TEAM	MIN	01	Minnesota Timberwolves	both	Minnesota Timberwolves.	1.74
 1686	0x9fb	INTRO_AWAY_MIN_01	teamID	16	INTRO_AWAY	MIN	01	Minnesota Timberwolves	both	It's the Minnesota Timberwolves versus	1.96
 1725	0xa46	INTRO_HOME_MIN_01	teamID	16	INTRO_HOME	MIN	01	Minnesota Timberwolves	both	This is the Minnesota Timberwolves.	2.32
 5420	0x1e36	TS_DOWN_BY_MIN_01	teamID	16	TS_DOWN_BY	MIN	01	Minnesota Timberwolves	nickname	The Timberwolves down	1.21
-5421	0x1e37	TS_DOWN_BY_MIN_02	teamID	16	TS_DOWN_BY	MIN	02	Minnesota Timberwolves	neither	The T-Wolves down.	1.12
-5422	0x1e38	TS_DOWN_BY_MIN_03	teamID	16	TS_DOWN_BY	MIN	03	Minnesota Timberwolves	neither	The wolves down-	1.00
+5421	0x1e37	TS_DOWN_BY_MIN_02	teamID	16	TS_DOWN_BY	MIN	02	Minnesota Timberwolves	nickname	The T-Wolves down.	1.12
+5422	0x1e38	TS_DOWN_BY_MIN_03	teamID	16	TS_DOWN_BY	MIN	03	Minnesota Timberwolves	nickname	The wolves down-	1.00
 5423	0x1e39	TS_DOWN_BY_MIN_04	teamID	16	TS_DOWN_BY	MIN	04	Minnesota Timberwolves	city	Minnesota Down	1.21
 5785	0x2017	TS_TIP_OFF_MIN_01	teamID	16	TS_TIP_OFF	MIN	01	Minnesota Timberwolves	nickname	The Timberwolves win the tip.	1.51
-5786	0x2018	TS_TIP_OFF_MIN_02	teamID	16	TS_TIP_OFF	MIN	02	Minnesota Timberwolves	neither	The tea wolves win the tip.	1.46
-5787	0x2019	TS_TIP_OFF_MIN_03	teamID	16	TS_TIP_OFF	MIN	03	Minnesota Timberwolves	neither	The wolves win the tip.	1.30
+5786	0x2018	TS_TIP_OFF_MIN_02	teamID	16	TS_TIP_OFF	MIN	02	Minnesota Timberwolves	nickname	The tea wolves win the tip.	1.46
+5787	0x2019	TS_TIP_OFF_MIN_03	teamID	16	TS_TIP_OFF	MIN	03	Minnesota Timberwolves	nickname	The wolves win the tip.	1.30
 5788	0x201a	TS_TIP_OFF_MIN_04	teamID	16	TS_TIP_OFF	MIN	04	Minnesota Timberwolves	city	Minnesota wins the tip.	1.49
 5497	0x1eab	TS_UP_BY_MIN_01	teamID	16	TS_UP_BY	MIN	01	Minnesota Timberwolves	nickname	The Timberwolves up.	1.21
-5498	0x1eac	TS_UP_BY_MIN_02	teamID	16	TS_UP_BY	MIN	02	Minnesota Timberwolves	neither	The T-Wolves up.	1.14
-5499	0x1ead	TS_UP_BY_MIN_03	teamID	16	TS_UP_BY	MIN	03	Minnesota Timberwolves	neither	The walls are...	0.82
+5498	0x1eac	TS_UP_BY_MIN_02	teamID	16	TS_UP_BY	MIN	02	Minnesota Timberwolves	nickname	The T-Wolves up.	1.14
+5499	0x1ead	TS_UP_BY_MIN_03	teamID	16	TS_UP_BY	MIN	03	Minnesota Timberwolves	nickname	The walls are...	0.82
 5500	0x1eae	TS_UP_BY_MIN_04	teamID	16	TS_UP_BY	MIN	04	Minnesota Timberwolves	city	Minnesota up.	1.00
 1169	0x5ad	EOG_LOST_TS_NJ_01	teamID	17	EOG_LOST_TS	NJ	01	New Jersey Nets	nickname	The Nets lose the game!	1.55
 8655	0x26a316e	EOG_LOST_TS_BRO_01	teamID	17	EOG_LOST_TS	BRO	01	New Jersey Nets	nickname	The Nets lose the game!	1.45
@@ -3241,7 +3425,7 @@ index	key	clip	tag	speech_id	phrase	code	take	expected	says	transcript	seconds
 5424	0x1e3b	TS_DOWN_BY_NJ_01	teamID	17	TS_DOWN_BY	NJ	01	New Jersey Nets	nickname	The nets down.	0.87
 5425	0x1e3c	TS_DOWN_BY_NJ_02	teamID	17	TS_DOWN_BY	NJ	02	New Jersey Nets	city	New Jersey down.	1.06
 11670	0x26a3d8d	TS_DOWN_BY_BRO_02	teamID	17	TS_DOWN_BY	BRO	02	New Jersey Nets	nickname	The net down.	1.18
-5789	0x201b	TS_TIP_OFF_NJ_01	teamID	17	TS_TIP_OFF	NJ	01	New Jersey Nets	neither	Then match when the tip	1.14
+5789	0x201b	TS_TIP_OFF_NJ_01	teamID	17	TS_TIP_OFF	NJ	01	New Jersey Nets	nickname	Then match when the tip	1.14
 11699	0x26a3dac	TS_TIP_OFF_BRO_01	teamID	17	TS_TIP_OFF	BRO	01	New Jersey Nets	nickname	The Nets win the tip.	1.14
 5790	0x201c	TS_TIP_OFF_NJ_02	teamID	17	TS_TIP_OFF	NJ	02	New Jersey Nets	city	New Jersey wins the tip.	1.43
 5501	0x1eb0	TS_UP_BY_NJ_01	teamID	17	TS_UP_BY	NJ	01	New Jersey Nets	nickname	The nets up.	1.02
@@ -3263,7 +3447,7 @@ index	key	clip	tag	speech_id	phrase	code	take	expected	says	transcript	seconds
 1173	0x5b1	EOG_LOST_TS_NY_01	teamID	19	EOG_LOST_TS	NY	01	New York Knicks	nickname	The Knicks lose the game.	1.57
 1174	0x5b2	EOG_LOST_TS_NY_02	teamID	19	EOG_LOST_TS	NY	02	New York Knicks	city	New York loses the game.	1.60
 1250	0x618	EOG_WON_TS_NY_01	teamID	19	EOG_WON_TS	NY	01	New York Knicks	nickname	The Knicks win the game!	1.47
-1251	0x619	EOG_WON_TS_NY_02	teamID	19	EOG_WON_TS	NY	02	New York Knicks	both	New York wins the game!	1.50
+1251	0x619	EOG_WON_TS_NY_02	teamID	19	EOG_WON_TS	NY	02	New York Knicks	city	New York wins the game!	1.50
 1252	0x61a	EOG_WON_TS_NY_03	teamID	19	EOG_WON_TS	NY	03	New York Knicks	nickname	The Knicks win the game!	1.52
 1421	0x6d2	FE_TEAM_NY_01	teamID	19	FE_TEAM	NY	01	New York Knicks	both	New York Knicks	1.15
 1689	0x9ff	INTRO_AWAY_NY_01	teamID	19	INTRO_AWAY	NY	01	New York Knicks	both	It's the New York Knicks vs.	1.49
@@ -3271,7 +3455,7 @@ index	key	clip	tag	speech_id	phrase	code	take	expected	says	transcript	seconds
 5428	0x1e3f	TS_DOWN_BY_NY_01	teamID	19	TS_DOWN_BY	NY	01	New York Knicks	nickname	The next down-	0.89
 5429	0x1e40	TS_DOWN_BY_NY_02	teamID	19	TS_DOWN_BY	NY	02	New York Knicks	city	New York Down... New York Down...	0.93
 5793	0x201f	TS_TIP_OFF_NY_01	teamID	19	TS_TIP_OFF	NY	01	New York Knicks	nickname	The Knicks win the tip.	1.20
-5794	0x2020	TS_TIP_OFF_NY_02	teamID	19	TS_TIP_OFF	NY	02	New York Knicks	both	New York wins the tip!	1.34
+5794	0x2020	TS_TIP_OFF_NY_02	teamID	19	TS_TIP_OFF	NY	02	New York Knicks	city	New York wins the tip!	1.34
 5505	0x1eb4	TS_UP_BY_NY_01	teamID	19	TS_UP_BY	NY	01	New York Knicks	nickname	The next up.	0.97
 5506	0x1eb5	TS_UP_BY_NY_02	teamID	19	TS_UP_BY	NY	02	New York Knicks	city	New York up	0.99
 1178	0x5b7	EOG_LOST_TS_ORL_01	teamID	20	EOG_LOST_TS	ORL	01	Orlando Magic	nickname	The magic lose the game!	1.65
@@ -3288,22 +3472,22 @@ index	key	clip	tag	speech_id	phrase	code	take	expected	says	transcript	seconds
 5510	0x1eba	TS_UP_BY_ORL_01	teamID	20	TS_UP_BY	ORL	01	Orlando Magic	nickname	The magic up!	1.00
 5511	0x1ebb	TS_UP_BY_ORL_02	teamID	20	TS_UP_BY	ORL	02	Orlando Magic	city	Orlando up.	1.11
 1180	0x5b9	EOG_LOST_TS_PHI_01	teamID	21	EOG_LOST_TS	PHI	01	Philadelphia 76ers	nickname	The 76ers lose the game.	2.01
-1181	0x5ba	EOG_LOST_TS_PHI_02	teamID	21	EOG_LOST_TS	PHI	02	Philadelphia 76ers	neither	The Sixers lose the game!	1.62
+1181	0x5ba	EOG_LOST_TS_PHI_02	teamID	21	EOG_LOST_TS	PHI	02	Philadelphia 76ers	nickname	The Sixers lose the game!	1.62
 1182	0x5bb	EOG_LOST_TS_PHI_03	teamID	21	EOG_LOST_TS	PHI	03	Philadelphia 76ers	city	Philadelphia loses the game.	1.79
 1258	0x621	EOG_WON_TS_PHI_01	teamID	21	EOG_WON_TS	PHI	01	Philadelphia 76ers	nickname	The 76ers win the game!	2.06
-1259	0x622	EOG_WON_TS_PHI_02	teamID	21	EOG_WON_TS	PHI	02	Philadelphia 76ers	neither	The Sixers win the game!	1.63
+1259	0x622	EOG_WON_TS_PHI_02	teamID	21	EOG_WON_TS	PHI	02	Philadelphia 76ers	nickname	The Sixers win the game!	1.63
 1260	0x623	EOG_WON_TS_PHI_03	teamID	21	EOG_WON_TS	PHI	03	Philadelphia 76ers	city	Philadelphia wins the game!	1.70
 1424	0x6d6	FE_TEAM_PHI_01	teamID	21	FE_TEAM	PHI	01	Philadelphia 76ers	both	Philadelphia 76ers.	1.91
 1692	0xa03	INTRO_AWAY_PHI_01	teamID	21	INTRO_AWAY	PHI	01	Philadelphia 76ers	both	It's the Philadelphia 76ers versus	2.23
 1731	0xa4e	INTRO_HOME_PHI_01	teamID	21	INTRO_HOME	PHI	01	Philadelphia 76ers	both	This is the Philadelphia 76ers.	2.57
 5435	0x1e47	TS_DOWN_BY_PHI_01	teamID	21	TS_DOWN_BY	PHI	01	Philadelphia 76ers	nickname	The 76ers downed	1.33
-5436	0x1e48	TS_DOWN_BY_PHI_02	teamID	21	TS_DOWN_BY	PHI	02	Philadelphia 76ers	neither	The Sixers down	1.15
+5436	0x1e48	TS_DOWN_BY_PHI_02	teamID	21	TS_DOWN_BY	PHI	02	Philadelphia 76ers	nickname	The Sixers down	1.15
 5437	0x1e49	TS_DOWN_BY_PHI_03	teamID	21	TS_DOWN_BY	PHI	03	Philadelphia 76ers	city	Philadelphia down	1.03
 5800	0x2026	TS_TIP_OFF_PHI_01	teamID	21	TS_TIP_OFF	PHI	01	Philadelphia 76ers	nickname	The 76ers win the tip!	1.71
-5801	0x2027	TS_TIP_OFF_PHI_02	teamID	21	TS_TIP_OFF	PHI	02	Philadelphia 76ers	neither	The Sixers win the tip.	1.39
+5801	0x2027	TS_TIP_OFF_PHI_02	teamID	21	TS_TIP_OFF	PHI	02	Philadelphia 76ers	nickname	The Sixers win the tip.	1.39
 5802	0x2028	TS_TIP_OFF_PHI_03	teamID	21	TS_TIP_OFF	PHI	03	Philadelphia 76ers	city	Philadelphia wins the tip.	1.42
 5512	0x1ebc	TS_UP_BY_PHI_01	teamID	21	TS_UP_BY	PHI	01	Philadelphia 76ers	nickname	The 76ers up!	1.41
-5513	0x1ebd	TS_UP_BY_PHI_02	teamID	21	TS_UP_BY	PHI	02	Philadelphia 76ers	neither	The Sixers up!	1.03
+5513	0x1ebd	TS_UP_BY_PHI_02	teamID	21	TS_UP_BY	PHI	02	Philadelphia 76ers	nickname	The Sixers up!	1.03
 5514	0x1ebe	TS_UP_BY_PHI_03	teamID	21	TS_UP_BY	PHI	03	Philadelphia 76ers	city	Philadelphia, up.	0.96
 1183	0x5bc	EOG_LOST_TS_PHO_01	teamID	22	EOG_LOST_TS	PHO	01	Phoenix Suns	nickname	The sons lose the game!	1.68
 1184	0x5bd	EOG_LOST_TS_PHO_02	teamID	22	EOG_LOST_TS	PHO	02	Phoenix Suns	city	Phoenix loses the game!	1.47
@@ -3316,26 +3500,26 @@ index	key	clip	tag	speech_id	phrase	code	take	expected	says	transcript	seconds
 5439	0x1e4b	TS_DOWN_BY_PHO_02	teamID	22	TS_DOWN_BY	PHO	02	Phoenix Suns	city	Phoenix down below.	0.78
 5803	0x2029	TS_TIP_OFF_PHO_01	teamID	22	TS_TIP_OFF	PHO	01	Phoenix Suns	nickname	The suns win the tip.	1.32
 5804	0x202a	TS_TIP_OFF_PHO_02	teamID	22	TS_TIP_OFF	PHO	02	Phoenix Suns	city	Phoenix wins the tip.	1.19
-5515	0x1ebf	TS_UP_BY_PHO_01	teamID	22	TS_UP_BY	PHO	01	Phoenix Suns	neither	The song's up.	1.03
+5515	0x1ebf	TS_UP_BY_PHO_01	teamID	22	TS_UP_BY	PHO	01	Phoenix Suns	nickname	The song's up.	1.03
 5516	0x1ec0	TS_UP_BY_PHO_02	teamID	22	TS_UP_BY	PHO	02	Phoenix Suns	city	Phoenix up.	0.66
 1185	0x5be	EOG_LOST_TS_POR_01	teamID	23	EOG_LOST_TS	POR	01	Portland Trail Blazers	nickname	The Trailblazers lose the game!	1.91
-1186	0x5bf	EOG_LOST_TS_POR_02	teamID	23	EOG_LOST_TS	POR	02	Portland Trail Blazers	neither	The Blazers lose the game!	1.66
+1186	0x5bf	EOG_LOST_TS_POR_02	teamID	23	EOG_LOST_TS	POR	02	Portland Trail Blazers	nickname	The Blazers lose the game!	1.66
 1187	0x5c0	EOG_LOST_TS_POR_03	teamID	23	EOG_LOST_TS	POR	03	Portland Trail Blazers	city	Portland loses the game!	1.50
 1263	0x626	EOG_WON_TS_POR_01	teamID	23	EOG_WON_TS	POR	01	Portland Trail Blazers	nickname	The Trailblazers win the game!	1.90
-1264	0x627	EOG_WON_TS_POR_02	teamID	23	EOG_WON_TS	POR	02	Portland Trail Blazers	neither	The Blazers win the game!	1.62
+1264	0x627	EOG_WON_TS_POR_02	teamID	23	EOG_WON_TS	POR	02	Portland Trail Blazers	nickname	The Blazers win the game!	1.62
 1265	0x628	EOG_WON_TS_POR_03	teamID	23	EOG_WON_TS	POR	03	Portland Trail Blazers	city	Portland wins the game!	1.57
 1266	0x629	EOG_WON_TS_POR_04	teamID	23	EOG_WON_TS	POR	04	Portland Trail Blazers	city	Portland wins the game!	1.55
 1426	0x6d8	FE_TEAM_POR_01	teamID	23	FE_TEAM	POR	01	Portland Trail Blazers	both	Portland Trailblazers!	1.46
 1694	0xa05	INTRO_AWAY_POR_01	teamID	23	INTRO_AWAY	POR	01	Portland Trail Blazers	both	It's the Portland Trailblazers versus	1.87
 1733	0xa50	INTRO_HOME_POR_01	teamID	23	INTRO_HOME	POR	01	Portland Trail Blazers	both	This is the Portland Trailblazers.	2.25
-5440	0x1e50	TS_DOWN_BY_POR_01	teamID	23	TS_DOWN_BY	POR	01	Portland Trail Blazers	neither	The Trailblazer is down.	1.34
-5441	0x1e51	TS_DOWN_BY_POR_02	teamID	23	TS_DOWN_BY	POR	02	Portland Trail Blazers	neither	The blazers down...	1.05
+5440	0x1e50	TS_DOWN_BY_POR_01	teamID	23	TS_DOWN_BY	POR	01	Portland Trail Blazers	nickname	The Trailblazer is down.	1.34
+5441	0x1e51	TS_DOWN_BY_POR_02	teamID	23	TS_DOWN_BY	POR	02	Portland Trail Blazers	nickname	The blazers down...	1.05
 5442	0x1e52	TS_DOWN_BY_POR_03	teamID	23	TS_DOWN_BY	POR	03	Portland Trail Blazers	city	Portland down	0.76
 5805	0x202b	TS_TIP_OFF_POR_01	teamID	23	TS_TIP_OFF	POR	01	Portland Trail Blazers	nickname	The Trailblazers win the tip!	1.62
-5806	0x202c	TS_TIP_OFF_POR_02	teamID	23	TS_TIP_OFF	POR	02	Portland Trail Blazers	neither	The Blazers win the tip!	1.35
+5806	0x202c	TS_TIP_OFF_POR_02	teamID	23	TS_TIP_OFF	POR	02	Portland Trail Blazers	nickname	The Blazers win the tip!	1.35
 5807	0x202d	TS_TIP_OFF_POR_03	teamID	23	TS_TIP_OFF	POR	03	Portland Trail Blazers	city	Portland wins the tip.	1.22
 5517	0x1ec5	TS_UP_BY_POR_01	teamID	23	TS_UP_BY	POR	01	Portland Trail Blazers	nickname	The Trailblazers up!	1.24
-5518	0x1ec6	TS_UP_BY_POR_02	teamID	23	TS_UP_BY	POR	02	Portland Trail Blazers	neither	The blazers up!	1.00
+5518	0x1ec6	TS_UP_BY_POR_02	teamID	23	TS_UP_BY	POR	02	Portland Trail Blazers	nickname	The blazers up!	1.00
 5519	0x1ec7	TS_UP_BY_POR_03	teamID	23	TS_UP_BY	POR	03	Portland Trail Blazers	city	Portland up.	0.83
 1191	0x5c5	EOG_LOST_TS_SAC_01	teamID	24	EOG_LOST_TS	SAC	01	Sacramento Kings	nickname	The kings lose the game!	1.69
 1192	0x5c6	EOG_LOST_TS_SAC_02	teamID	24	EOG_LOST_TS	SAC	02	Sacramento Kings	city	Sacramento loses the game!	1.99
@@ -3353,7 +3537,7 @@ index	key	clip	tag	speech_id	phrase	code	take	expected	says	transcript	seconds
 1189	0x5c3	EOG_LOST_TS_SA_01	teamID	25	EOG_LOST_TS	SA	01	San Antonio Spurs	nickname	The Spurs lose the game!	1.69
 1190	0x5c4	EOG_LOST_TS_SA_02	teamID	25	EOG_LOST_TS	SA	02	San Antonio Spurs	city	San Antonio loses the game!	1.92
 1268	0x62c	EOG_WON_TS_SA_01	teamID	25	EOG_WON_TS	SA	01	San Antonio Spurs	nickname	The Spurs win the game!	1.55
-1269	0x62d	EOG_WON_TS_SA_02	teamID	25	EOG_WON_TS	SA	02	San Antonio Spurs	neither	CELENTONIO WINS THE GAME!	1.78
+1269	0x62d	EOG_WON_TS_SA_02	teamID	25	EOG_WON_TS	SA	02	San Antonio Spurs	city	CELENTONIO WINS THE GAME!	1.78
 1428	0x6da	FE_TEAM_SA_01	teamID	25	FE_TEAM	SA	01	San Antonio Spurs	both	San Antonio Spurs!	1.69
 1696	0xa08	INTRO_AWAY_SA_01	teamID	25	INTRO_AWAY	SA	01	San Antonio Spurs	both	It's the San Antonio Spurs vs.	1.97
 1735	0xa53	INTRO_HOME_SA_01	teamID	25	INTRO_HOME	SA	01	San Antonio Spurs	both	This is the San Antonio Spurs.	2.48
@@ -3365,22 +3549,22 @@ index	key	clip	tag	speech_id	phrase	code	take	expected	says	transcript	seconds
 5522	0x1ecb	TS_UP_BY_SA_02	teamID	25	TS_UP_BY	SA	02	San Antonio Spurs	city	San Antonio up	1.11
 1175	0x5b4	EOG_LOST_TS_OKC_01	teamID	26	EOG_LOST_TS	OKC	01	Oklahoma City Thunder	nickname	The Thunder lose the game!	1.67
 1176	0x5b5	EOG_LOST_TS_OKC_02	teamID	26	EOG_LOST_TS	OKC	02	Oklahoma City Thunder	city	Oklahoma City loses the game!	1.94
-1177	0x5b6	EOG_LOST_TS_OKC_03	teamID	26	EOG_LOST_TS	OKC	03	Oklahoma City Thunder	neither	OKC loses the game!	1.90
+1177	0x5b6	EOG_LOST_TS_OKC_03	teamID	26	EOG_LOST_TS	OKC	03	Oklahoma City Thunder	city	OKC loses the game!	1.90
 1253	0x61c	EOG_WON_TS_OKC_01	teamID	26	EOG_WON_TS	OKC	01	Oklahoma City Thunder	nickname	The Thunder win the game!	1.48
 1254	0x61d	EOG_WON_TS_OKC_02	teamID	26	EOG_WON_TS	OKC	02	Oklahoma City Thunder	city	Oklahoma City wins the game!	1.89
-1255	0x61e	EOG_WON_TS_OKC_03	teamID	26	EOG_WON_TS	OKC	03	Oklahoma City Thunder	neither	OKC wins the game!	1.83
+1255	0x61e	EOG_WON_TS_OKC_03	teamID	26	EOG_WON_TS	OKC	03	Oklahoma City Thunder	city	OKC wins the game!	1.83
 1422	0x6d4	FE_TEAM_OKC_01	teamID	26	FE_TEAM	OKC	01	Oklahoma City Thunder	both	Oklahoma City Thunder!	1.57
 1690	0xa01	INTRO_AWAY_OKC_01	teamID	26	INTRO_AWAY	OKC	01	Oklahoma City Thunder	both	It's the Oklahoma City Thunder vs.	1.87
 1729	0xa4c	INTRO_HOME_OKC_01	teamID	26	INTRO_HOME	OKC	01	Oklahoma City Thunder	both	This is the Oklahoma City Thunder.	2.34
 5430	0x1e42	TS_DOWN_BY_OKC_01	teamID	26	TS_DOWN_BY	OKC	01	Oklahoma City Thunder	nickname	The thunder down	1.06
 5431	0x1e43	TS_DOWN_BY_OKC_02	teamID	26	TS_DOWN_BY	OKC	02	Oklahoma City Thunder	city	Oklahoma City down.	1.23
-5432	0x1e44	TS_DOWN_BY_OKC_03	teamID	26	TS_DOWN_BY	OKC	03	Oklahoma City Thunder	neither	Okay, see down	1.08
+5432	0x1e44	TS_DOWN_BY_OKC_03	teamID	26	TS_DOWN_BY	OKC	03	Oklahoma City Thunder	city	Okay, see down	1.08
 5795	0x2021	TS_TIP_OFF_OKC_01	teamID	26	TS_TIP_OFF	OKC	01	Oklahoma City Thunder	nickname	The Thunder win the tip.	1.32
 5796	0x2022	TS_TIP_OFF_OKC_02	teamID	26	TS_TIP_OFF	OKC	02	Oklahoma City Thunder	city	Oklahoma City wins the tip.	1.64
-5797	0x2023	TS_TIP_OFF_OKC_03	teamID	26	TS_TIP_OFF	OKC	03	Oklahoma City Thunder	neither	OKC wins the tip.	1.50
+5797	0x2023	TS_TIP_OFF_OKC_03	teamID	26	TS_TIP_OFF	OKC	03	Oklahoma City Thunder	city	OKC wins the tip.	1.50
 5507	0x1eb7	TS_UP_BY_OKC_01	teamID	26	TS_UP_BY	OKC	01	Oklahoma City Thunder	nickname	The thunder up	1.04
 5508	0x1eb8	TS_UP_BY_OKC_02	teamID	26	TS_UP_BY	OKC	02	Oklahoma City Thunder	city	Oklahoma City up.	1.15
-5509	0x1eb9	TS_UP_BY_OKC_03	teamID	26	TS_UP_BY	OKC	03	Oklahoma City Thunder	neither	Okay, see up.	1.07
+5509	0x1eb9	TS_UP_BY_OKC_03	teamID	26	TS_UP_BY	OKC	03	Oklahoma City Thunder	city	Okay, see up.	1.07
 1194	0x5cb	EOG_LOST_TS_TOR_01	teamID	27	EOG_LOST_TS	TOR	01	Toronto Raptors	nickname	The Raptors lose the game!	1.80
 1195	0x5cc	EOG_LOST_TS_TOR_02	teamID	27	EOG_LOST_TS	TOR	02	Toronto Raptors	city	Toronto loses the game.	1.63
 1273	0x634	EOG_WON_TS_TOR_01	teamID	27	EOG_WON_TS	TOR	01	Toronto Raptors	nickname	The Raptors win the game!	1.67
@@ -3388,7 +3572,7 @@ index	key	clip	tag	speech_id	phrase	code	take	expected	says	transcript	seconds
 1431	0x6de	FE_TEAM_TOR_01	teamID	27	FE_TEAM	TOR	01	Toronto Raptors	both	Toronto Raptors!	1.40
 1699	0xa0e	INTRO_AWAY_TOR_01	teamID	27	INTRO_AWAY	TOR	01	Toronto Raptors	both	It's the Toronto Raptors versus	1.81
 1738	0xa59	INTRO_HOME_TOR_01	teamID	27	INTRO_HOME	TOR	01	Toronto Raptors	both	This is the Toronto Raptors!	1.98
-5449	0x1e5d	TS_DOWN_BY_TOR_01	teamID	27	TS_DOWN_BY	TOR	01	Toronto Raptors	both	The Raptors down to	1.16
+5449	0x1e5d	TS_DOWN_BY_TOR_01	teamID	27	TS_DOWN_BY	TOR	01	Toronto Raptors	nickname	The Raptors down to	1.16
 5450	0x1e5e	TS_DOWN_BY_TOR_02	teamID	27	TS_DOWN_BY	TOR	02	Toronto Raptors	city	Toronto down...	1.02
 5812	0x2032	TS_TIP_OFF_TOR_01	teamID	27	TS_TIP_OFF	TOR	01	Toronto Raptors	nickname	The Raptors win the tip.	1.48
 5813	0x2033	TS_TIP_OFF_TOR_02	teamID	27	TS_TIP_OFF	TOR	02	Toronto Raptors	city	Toronto wins the tip.	1.39
@@ -3419,7 +3603,7 @@ index	key	clip	tag	speech_id	phrase	code	take	expected	says	transcript	seconds
 5816	0x2036	TS_TIP_OFF_WAS_01	teamID	29	TS_TIP_OFF	WAS	01	Washington Wizards	nickname	The Wizards win the tip.	1.43
 5817	0x2037	TS_TIP_OFF_WAS_02	teamID	29	TS_TIP_OFF	WAS	02	Washington Wizards	city	Washington wins the tip.	1.47
 5530	0x1ed6	TS_UP_BY_WAS_01	teamID	29	TS_UP_BY	WAS	01	Washington Wizards	nickname	The wizard appears.	1.12
-5531	0x1ed7	TS_UP_BY_WAS_02	teamID	29	TS_UP_BY	WAS	02	Washington Wizards	both	Wash it in a...	1.01
+5531	0x1ed7	TS_UP_BY_WAS_02	teamID	29	TS_UP_BY	WAS	02	Washington Wizards	city	Wash it in a...	1.01
 8656	0x26a3170	EOG_LOST_TS_CK_01	teamID	30	EOG_LOST_TS	CK	01	  Cover Kings	nickname	The cover kings lose the game!	1.86
 8682	0x26a318e	EOG_WON_TS_CK_01	teamID	30	EOG_WON_TS	CK	01	  Cover Kings	nickname	The Cover Kings win the game!	1.85
 8858	0x26a324c	FE_TEAM_CK_01	teamID	30	FE_TEAM	CK	01	  Cover Kings	nickname	The Cover Kings!	1.22
@@ -3452,7 +3636,7 @@ index	key	clip	tag	speech_id	phrase	code	take	expected	says	transcript	seconds
 8874	0x26a325e	FE_TEAM_RM_01	teamID	33	FE_TEAM	RM	01	  Rain Makers	nickname	The Rainmakers!	1.25
 8973	0x26a32cf	INTRO_AWAY_RM_01	teamID	33	INTRO_AWAY	RM	01	  Rain Makers	nickname	It's the Rainmakers versus	1.44
 8997	0x26a32ea	INTRO_HOME_RM_01	teamID	33	INTRO_HOME	RM	01	  Rain Makers	nickname	This is the rain makers	1.77
-11687	0x26a3da0	TS_DOWN_BY_RM_01	teamID	33	TS_DOWN_BY	RM	01	  Rain Makers	neither	The rainmaker's down	1.12
+11687	0x26a3da0	TS_DOWN_BY_RM_01	teamID	33	TS_DOWN_BY	RM	01	  Rain Makers	nickname	The rainmaker's down	1.12
 11731	0x26a3dd1	TS_TIP_OFF_RM_01	teamID	33	TS_TIP_OFF	RM	01	  Rain Makers	nickname	The Rainmakers win the tip!	1.55
 11732	0x26a3dd2	TS_TIP_OFF_RM_02	teamID	33	TS_TIP_OFF	RM	02	  Rain Makers	nickname	The Rainmakers win the tip.	1.66
 11765	0x26a3df6	TS_UP_BY_RM_01	teamID	33	TS_UP_BY	RM	01	  Rain Makers	nickname	The Rainmakers a-	1.28
@@ -3484,30 +3668,30 @@ index	key	clip	tag	speech_id	phrase	code	take	expected	says	transcript	seconds
 11745	0x26a3ddf	TS_TIP_OFF_SSX_02	teamID	36	TS_TIP_OFF	SSX	02	  SSX	nickname	SSX win the temp.	1.20
 11772	0x26a3dfd	TS_UP_BY_SSX_01	teamID	36	TS_UP_BY	SSX	01	  SSX	nickname	SSX up	0.99
 1143	0x58b	EOG_LOST_TS_DMC_01	teamID	37	EOG_LOST_TS	DMC	01	Washington, DC Democrats	nickname	The Democrats lose the game!	1.82
-1144	0x58c	EOG_LOST_TS_DNK_01	teamID	37	EOG_LOST_TS	DNK	01	Washington, DC Democrats	neither	The donkeys lose the game!	2.98
+1144	0x58c	EOG_LOST_TS_DNK_01	teamID	37	EOG_LOST_TS	DNK	01	Washington, DC Democrats	nickname	The donkeys lose the game!	2.98
 1220	0x5f2	EOG_WON_TS_DMC_01	teamID	37	EOG_WON_TS	DMC	01	Washington, DC Democrats	nickname	The Democrats win the game!	1.71
-1221	0x5f3	EOG_WON_TS_DNK_01	teamID	37	EOG_WON_TS	DNK	01	Washington, DC Democrats	neither	The donkeys win the game!	2.75
+1221	0x5f3	EOG_WON_TS_DNK_01	teamID	37	EOG_WON_TS	DNK	01	Washington, DC Democrats	nickname	The donkeys win the game!	2.75
 1408	0x6c2	FE_TEAM_DMC_01	teamID	37	FE_TEAM	DMC	01	Washington, DC Democrats	nickname	The Democrats!	1.04
 1673	0x9df	INTRO_AWAY_DMC_01	teamID	37	INTRO_AWAY	DMC	01	Washington, DC Democrats	nickname	It's the Democrats versus	1.25
-1674	0x9e0	INTRO_AWAY_DNK_01	teamID	37	INTRO_AWAY	DNK	01	Washington, DC Democrats	neither	It's the donkeys versus	1.42
+1674	0x9e0	INTRO_AWAY_DNK_01	teamID	37	INTRO_AWAY	DNK	01	Washington, DC Democrats	nickname	It's the donkeys versus	1.42
 1712	0xa2a	INTRO_HOME_DMC_01	teamID	37	INTRO_HOME	DMC	01	Washington, DC Democrats	nickname	She's the Democrats!	1.52
-1713	0xa2b	INTRO_HOME_DNK_01	teamID	37	INTRO_HOME	DNK	01	Washington, DC Democrats	neither	Says the donkeys	2.23
+1713	0xa2b	INTRO_HOME_DNK_01	teamID	37	INTRO_HOME	DNK	01	Washington, DC Democrats	nickname	Says the donkeys	2.23
 5398	0x1e10	TS_DOWN_BY_DMC_01	teamID	37	TS_DOWN_BY	DMC	01	Washington, DC Democrats	nickname	The Democrats down-	1.04
-5399	0x1e11	TS_DOWN_BY_DNK_01	teamID	37	TS_DOWN_BY	DNK	01	Washington, DC Democrats	neither	The donkeys down	0.97
+5399	0x1e11	TS_DOWN_BY_DNK_01	teamID	37	TS_DOWN_BY	DNK	01	Washington, DC Democrats	nickname	The donkeys down	0.97
 5475	0x1e86	TS_UP_BY_DMC_01	teamID	37	TS_UP_BY	DMC	01	Washington, DC Democrats	nickname	The Democrat up.	0.97
-5476	0x1e87	TS_UP_BY_DNK_01	teamID	37	TS_UP_BY	DNK	01	Washington, DC Democrats	neither	The donkey's up.	0.92
-1145	0x58e	EOG_LOST_TS_EPH_01	teamID	38	EOG_LOST_TS	EPH	01	Washington, DC Republican	neither	The Elephants lose the game!	3.24
+5476	0x1e87	TS_UP_BY_DNK_01	teamID	37	TS_UP_BY	DNK	01	Washington, DC Democrats	nickname	The donkey's up.	0.92
+1145	0x58e	EOG_LOST_TS_EPH_01	teamID	38	EOG_LOST_TS	EPH	01	Washington, DC Republican	nickname	The Elephants lose the game!	3.24
 1188	0x5c2	EOG_LOST_TS_REP_01	teamID	38	EOG_LOST_TS	REP	01	Washington, DC Republican	nickname	The Republicans lose the game!	1.87
-1222	0x5f5	EOG_WON_TS_EPH_01	teamID	38	EOG_WON_TS	EPH	01	Washington, DC Republican	neither	The elephants win the game!	3.49
+1222	0x5f5	EOG_WON_TS_EPH_01	teamID	38	EOG_WON_TS	EPH	01	Washington, DC Republican	nickname	The elephants win the game!	3.49
 1267	0x62b	EOG_WON_TS_REP_01	teamID	38	EOG_WON_TS	REP	01	Washington, DC Republican	nickname	The Republicans win the game!	1.74
 1427	0x6d9	FE_TEAM_REP_01	teamID	38	FE_TEAM	REP	01	Washington, DC Republican	nickname	The Republicans!	1.14
-1675	0x9e2	INTRO_AWAY_EPH_01	teamID	38	INTRO_AWAY	EPH	01	Washington, DC Republican	neither	It's the elephants versus	1.24
+1675	0x9e2	INTRO_AWAY_EPH_01	teamID	38	INTRO_AWAY	EPH	01	Washington, DC Republican	nickname	It's the elephants versus	1.24
 1695	0xa07	INTRO_AWAY_REP_01	teamID	38	INTRO_AWAY	REP	01	Washington, DC Republican	nickname	It's the Republicans versus	1.28
-1714	0xa2d	INTRO_HOME_EPH_01	teamID	38	INTRO_HOME	EPH	01	Washington, DC Republican	neither	Says the elephants	3.01
+1714	0xa2d	INTRO_HOME_EPH_01	teamID	38	INTRO_HOME	EPH	01	Washington, DC Republican	nickname	Says the elephants	3.01
 1734	0xa52	INTRO_HOME_REP_01	teamID	38	INTRO_HOME	REP	01	Washington, DC Republican	nickname	This is the Republicans	1.65
-5400	0x1e13	TS_DOWN_BY_EPH_01	teamID	38	TS_DOWN_BY	EPH	01	Washington, DC Republican	neither	The Elephants Down-	0.96
+5400	0x1e13	TS_DOWN_BY_EPH_01	teamID	38	TS_DOWN_BY	EPH	01	Washington, DC Republican	nickname	The Elephants Down-	0.96
 5443	0x1e54	TS_DOWN_BY_REP_01	teamID	38	TS_DOWN_BY	REP	01	Washington, DC Republican	nickname	The Republicans down-	1.06
-5477	0x1e89	TS_UP_BY_EPH_01	teamID	38	TS_UP_BY	EPH	01	Washington, DC Republican	neither	The elephants up.	0.91
+5477	0x1e89	TS_UP_BY_EPH_01	teamID	38	TS_UP_BY	EPH	01	Washington, DC Republican	nickname	The elephants up.	0.91
 5520	0x1ec9	TS_UP_BY_REP_01	teamID	38	TS_UP_BY	REP	01	Washington, DC Republican	nickname	The Republicans up!	0.98
 1193	0x5ca	EOG_LOST_TS_STK_01	teamID	39	EOG_LOST_TS	STK	01	Vancouver Stickman	nickname	The stick man lose the game!	1.74
 1272	0x633	EOG_WON_TS_STK_01	teamID	39	EOG_WON_TS	STK	01	Vancouver Stickman	nickname	The stick man win the game!	1.70
@@ -3516,13 +3700,13 @@ index	key	clip	tag	speech_id	phrase	code	take	expected	says	transcript	seconds
 1737	0xa58	INTRO_HOME_STK_01	teamID	39	INTRO_HOME	STK	01	Vancouver Stickman	nickname	This is the stick man.	1.45
 5448	0x1e5c	TS_DOWN_BY_STK_01	teamID	39	TS_DOWN_BY	STK	01	Vancouver Stickman	nickname	The stick man down-	1.04
 5525	0x1ed1	TS_UP_BY_STK_01	teamID	39	TS_UP_BY	STK	01	Vancouver Stickman	nickname	The stick man up.	0.85
-1158	0x5a1	EOG_LOST_TS_MAS_01	teamID	40	EOG_LOST_TS	MAS	01	  Atlantic Mascots	neither	The mascots lose the game!	1.82
-1235	0x608	EOG_WON_TS_MAS_01	teamID	40	EOG_WON_TS	MAS	01	  Atlantic Mascots	neither	The mascots win the game!	1.85
-1414	0x6cb	FE_TEAM_MAS_01	teamID	40	FE_TEAM	MAS	01	  Atlantic Mascots	neither	The mascots!	1.05
-1682	0x9f7	INTRO_AWAY_MAS_01	teamID	40	INTRO_AWAY	MAS	01	  Atlantic Mascots	neither	It's the mascots versus	1.27
-1721	0xa42	INTRO_HOME_MAS_01	teamID	40	INTRO_HOME	MAS	01	  Atlantic Mascots	neither	This is the mascots!	1.52
-5413	0x1e2f	TS_DOWN_BY_MAS_01	teamID	40	TS_DOWN_BY	MAS	01	  Atlantic Mascots	neither	The mascots down	1.04
-5490	0x1ea4	TS_UP_BY_MAS_01	teamID	40	TS_UP_BY	MAS	01	  Atlantic Mascots	neither	The mascots a-	0.92
+1158	0x5a1	EOG_LOST_TS_MAS_01	teamID	40	EOG_LOST_TS	MAS	01	  Atlantic Mascots	nickname	The mascots lose the game!	1.82
+1235	0x608	EOG_WON_TS_MAS_01	teamID	40	EOG_WON_TS	MAS	01	  Atlantic Mascots	nickname	The mascots win the game!	1.85
+1414	0x6cb	FE_TEAM_MAS_01	teamID	40	FE_TEAM	MAS	01	  Atlantic Mascots	nickname	The mascots!	1.05
+1682	0x9f7	INTRO_AWAY_MAS_01	teamID	40	INTRO_AWAY	MAS	01	  Atlantic Mascots	nickname	It's the mascots versus	1.27
+1721	0xa42	INTRO_HOME_MAS_01	teamID	40	INTRO_HOME	MAS	01	  Atlantic Mascots	nickname	This is the mascots!	1.52
+5413	0x1e2f	TS_DOWN_BY_MAS_01	teamID	40	TS_DOWN_BY	MAS	01	  Atlantic Mascots	nickname	The mascots down	1.04
+5490	0x1ea4	TS_UP_BY_MAS_01	teamID	40	TS_UP_BY	MAS	01	  Atlantic Mascots	nickname	The mascots a-	0.92
 8653	0x26a316c	EOG_LOST_TS_AM_01	teamID	46	EOG_LOST_TS	AM	01	  Angry Mascots	nickname	The angry mascots lose the game.	2.06
 8679	0x26a3189	EOG_WON_TS_AM_01	teamID	46	EOG_WON_TS	AM	01	  Angry Mascots	nickname	The angry mascots win the game!	2.07
 8856	0x26a3249	FE_TEAM_AM_01	teamID	46	FE_TEAM	AM	01	  Angry Mascots	nickname	The Angry Mascots	1.63
@@ -3532,15 +3716,15 @@ index	key	clip	tag	speech_id	phrase	code	take	expected	says	transcript	seconds
 11695	0x26a3da8	TS_TIP_OFF_AM_01	teamID	46	TS_TIP_OFF	AM	01	  Angry Mascots	nickname	The angry mascots win the tip!	1.79
 11696	0x26a3da9	TS_TIP_OFF_AM_02	teamID	46	TS_TIP_OFF	AM	02	  Angry Mascots	nickname	And so the angry mascots control the tip.	2.25
 11746	0x26a3de0	TS_UP_BY_AM_01	teamID	46	TS_UP_BY	AM	01	  Angry Mascots	nickname	The angry mascots up	1.42
-8662	0x26a3176	EOG_LOST_TS_FF_01	teamID	47	EOG_LOST_TS	FF	01		other	The furious foul lose the game.	1.98
-8688	0x26a3194	EOG_WON_TS_FF_01	teamID	47	EOG_WON_TS	FF	01		other	The furious foul win the game!	1.89
-8864	0x26a3252	FE_TEAM_FF_01	teamID	47	FE_TEAM	FF	01		other	The furious foul.	1.31
-8963	0x26a32c3	INTRO_AWAY_FF_01	teamID	47	INTRO_AWAY	FF	01		other	It's the furious fall versus	1.46
-8987	0x26a32de	INTRO_HOME_FF_01	teamID	47	INTRO_HOME	FF	01		other	Says the furious foul	1.90
-11677	0x26a3d94	TS_DOWN_BY_FF_01	teamID	47	TS_DOWN_BY	FF	01		other	The furious fall down	1.33
-11712	0x26a3dba	TS_TIP_OFF_FF_01	teamID	47	TS_TIP_OFF	FF	01		other	The furious foul win the tip!	1.69
-11713	0x26a3dbb	TS_TIP_OFF_FF_02	teamID	47	TS_TIP_OFF	FF	02		other	The furious fall when the tip	1.52
-11755	0x26a3dea	TS_UP_BY_FF_01	teamID	47	TS_UP_BY	FF	01		other	The furious fall up	1.37
+8662	0x26a3176	EOG_LOST_TS_FF_01	teamID	47	EOG_LOST_TS	FF	01		neither	The furious foul lose the game.	1.98
+8688	0x26a3194	EOG_WON_TS_FF_01	teamID	47	EOG_WON_TS	FF	01		neither	The furious foul win the game!	1.89
+8864	0x26a3252	FE_TEAM_FF_01	teamID	47	FE_TEAM	FF	01		neither	The furious foul.	1.31
+8963	0x26a32c3	INTRO_AWAY_FF_01	teamID	47	INTRO_AWAY	FF	01		neither	It's the furious fall versus	1.46
+8987	0x26a32de	INTRO_HOME_FF_01	teamID	47	INTRO_HOME	FF	01		neither	Says the furious foul	1.90
+11677	0x26a3d94	TS_DOWN_BY_FF_01	teamID	47	TS_DOWN_BY	FF	01		neither	The furious fall down	1.33
+11712	0x26a3dba	TS_TIP_OFF_FF_01	teamID	47	TS_TIP_OFF	FF	01		neither	The furious foul win the tip!	1.69
+11713	0x26a3dbb	TS_TIP_OFF_FF_02	teamID	47	TS_TIP_OFF	FF	02		neither	The furious fall when the tip	1.52
+11755	0x26a3dea	TS_UP_BY_FF_01	teamID	47	TS_UP_BY	FF	01		neither	The furious fall up	1.37
 8663	0x26a3177	EOG_LOST_TS_GO_01	teamID	48	EOG_LOST_TS	GO	01	  The Gobblers	nickname	The gobblers lose the game.	1.72
 8689	0x26a3195	EOG_WON_TS_GO_01	teamID	48	EOG_WON_TS	GO	01	  The Gobblers	nickname	The Gobblers win the game!	1.65
 8865	0x26a3253	FE_TEAM_GO_01	teamID	48	FE_TEAM	GO	01	  The Gobblers	nickname	The Gobblers!	1.03
@@ -3577,13 +3761,13 @@ index	key	clip	tag	speech_id	phrase	code	take	expected	says	transcript	seconds
 11740	0x26a3dda	TS_TIP_OFF_SP_01	teamID	51	TS_TIP_OFF	SP	01	  Sad Pandas	nickname	The sad pandas win the tip!	1.65
 11741	0x26a3ddb	TS_TIP_OFF_SP_02	teamID	51	TS_TIP_OFF	SP	02	  Sad Pandas	nickname	And so the sad pandas control the tip.	1.96
 11770	0x26a3dfb	TS_UP_BY_SP_01	teamID	51	TS_UP_BY	SP	01	  Sad Pandas	nickname	The sad pan is up	1.26
-1123	0x574	EOG_LOST_TS_ADI_01	teamID	52	EOG_LOST_TS	ADI	01		other	Team Adidas, lose the game!	1.75
-1200	0x5db	EOG_WON_TS_ADI_01	teamID	52	EOG_WON_TS	ADI	01		other	Team Adidas win the game!	1.69
-1398	0x6b8	FE_TEAM_ADI_01	teamID	52	FE_TEAM	ADI	01		other	Team Adidas!	0.98
-1663	0x9c8	INTRO_AWAY_ADI_01	teamID	52	INTRO_AWAY	ADI	01		other	It's team Adidas versus	1.25
-1702	0xa13	INTRO_HOME_ADI_01	teamID	52	INTRO_HOME	ADI	01		other	This is Team Adidas.	1.58
-5378	0x1def	TS_DOWN_BY_ADI_01	teamID	52	TS_DOWN_BY	ADI	01		other	Team Adidas down.	1.02
-5455	0x1e65	TS_UP_BY_ADI_01	teamID	52	TS_UP_BY	ADI	01		other	Team Adidas up.	1.00
+1123	0x574	EOG_LOST_TS_ADI_01	teamID	52	EOG_LOST_TS	ADI	01		neither	Team Adidas, lose the game!	1.75
+1200	0x5db	EOG_WON_TS_ADI_01	teamID	52	EOG_WON_TS	ADI	01		neither	Team Adidas win the game!	1.69
+1398	0x6b8	FE_TEAM_ADI_01	teamID	52	FE_TEAM	ADI	01		neither	Team Adidas!	0.98
+1663	0x9c8	INTRO_AWAY_ADI_01	teamID	52	INTRO_AWAY	ADI	01		neither	It's team Adidas versus	1.25
+1702	0xa13	INTRO_HOME_ADI_01	teamID	52	INTRO_HOME	ADI	01		neither	This is Team Adidas.	1.58
+5378	0x1def	TS_DOWN_BY_ADI_01	teamID	52	TS_DOWN_BY	ADI	01		neither	Team Adidas down.	1.02
+5455	0x1e65	TS_UP_BY_ADI_01	teamID	52	TS_UP_BY	ADI	01		neither	Team Adidas up.	1.00
 1128	0x57b	EOG_LOST_TS_BOY_01	teamID	53	EOG_LOST_TS	BOY	01	New York Beastie Boys	nickname	The Beastie Boys lose the game!	1.96
 1205	0x5e2	EOG_WON_TS_BOY_01	teamID	53	EOG_WON_TS	BOY	01	New York Beastie Boys	nickname	The Beastie Boys win the game!	1.99
 1401	0x6bb	FE_TEAM_BOY_01	teamID	53	FE_TEAM	BOY	01	New York Beastie Boys	nickname	The Beastie Boys!	1.28
@@ -3618,45 +3802,45 @@ index	key	clip	tag	speech_id	phrase	code	take	expected	says	transcript	seconds
 8999	0x26a32ec	INTRO_HOME_SEA_01	teamID	61	INTRO_HOME	SEA	01	Seattle Supersonics	both	This is the Seattle Supersonics!	2.24
 11689	0x26a3da2	TS_DOWN_BY_SEA_01	teamID	61	TS_DOWN_BY	SEA	01	Seattle Supersonics	city	Seattle, downtown.	1.08
 11690	0x26a3da3	TS_DOWN_BY_SEA_02	teamID	61	TS_DOWN_BY	SEA	02	Seattle Supersonics	nickname	The supersonic's down	1.35
-11691	0x26a3da4	TS_DOWN_BY_SEA_03	teamID	61	TS_DOWN_BY	SEA	03	Seattle Supersonics	neither	The Sonics down below.	0.96
+11691	0x26a3da4	TS_DOWN_BY_SEA_03	teamID	61	TS_DOWN_BY	SEA	03	Seattle Supersonics	nickname	The Sonics down below.	0.96
 11735	0x26a3dd5	TS_TIP_OFF_SEA_01	teamID	61	TS_TIP_OFF	SEA	01	Seattle Supersonics	nickname	The Supersonics win the tip!	1.61
-11736	0x26a3dd6	TS_TIP_OFF_SEA_02	teamID	61	TS_TIP_OFF	SEA	02	Seattle Supersonics	neither	The Sonics win the tip!	1.32
+11736	0x26a3dd6	TS_TIP_OFF_SEA_02	teamID	61	TS_TIP_OFF	SEA	02	Seattle Supersonics	nickname	The Sonics win the tip!	1.32
 11737	0x26a3dd7	TS_TIP_OFF_SEA_03	teamID	61	TS_TIP_OFF	SEA	03	Seattle Supersonics	city	Seattle wins the tip!	1.27
 11738	0x26a3dd8	TS_TIP_OFF_SEA_04	teamID	61	TS_TIP_OFF	SEA	04	Seattle Supersonics	nickname	And the Supersonics win the tip.	1.54
 11739	0x26a3dd9	TS_TIP_OFF_SEA_05	teamID	61	TS_TIP_OFF	SEA	05	Seattle Supersonics	city	Seattle wins the tip.	1.11
 11767	0x26a3df8	TS_UP_BY_SEA_01	teamID	61	TS_UP_BY	SEA	01	Seattle Supersonics	city	Seattle up	0.94
 11768	0x26a3df9	TS_UP_BY_SEA_02	teamID	61	TS_UP_BY	SEA	02	Seattle Supersonics	nickname	The supersonic's up	1.33
-11769	0x26a3dfa	TS_UP_BY_SEA_03	teamID	61	TS_UP_BY	SEA	03	Seattle Supersonics	neither	The sonics up	1.09
+11769	0x26a3dfa	TS_UP_BY_SEA_03	teamID	61	TS_UP_BY	SEA	03	Seattle Supersonics	nickname	The sonics up	1.09
 8666	0x26a317b	EOG_LOST_TS_MAC_01	teamID	62	EOG_LOST_TS	MAC	01	Maccabi Electra	both	Maccabi-Electra lose the game!	1.96
 8693	0x26a319a	EOG_WON_TS_MAC_01	teamID	62	EOG_WON_TS	MAC	01	Maccabi Electra	nickname	Mikami Electra win the game.	2.04
 8868	0x26a3257	FE_TEAM_MAC_01	teamID	62	FE_TEAM	MAC	01	Maccabi Electra	both	Maccabi Electra!	1.18
-8967	0x26a32c8	INTRO_AWAY_MAC_01	teamID	62	INTRO_AWAY	MAC	01	Maccabi Electra	both	It's Maccabi-Electroverse!	1.42
+8967	0x26a32c8	INTRO_AWAY_MAC_01	teamID	62	INTRO_AWAY	MAC	01	Maccabi Electra	city	It's Maccabi-Electroverse!	1.42
 8991	0x26a32e3	INTRO_HOME_MAC_01	teamID	62	INTRO_HOME	MAC	01	Maccabi Electra	both	This is Maccabi Electra	1.72
-11681	0x26a3d99	TS_DOWN_BY_MAC_01	teamID	62	TS_DOWN_BY	MAC	01	Maccabi Electra	both	Macami Electra Down-	1.39
-11719	0x26a3dc3	TS_TIP_OFF_MAC_01	teamID	62	TS_TIP_OFF	MAC	01	Maccabi Electra	both	Maccabi Electro wins the tip!	1.69
-11720	0x26a3dc4	TS_TIP_OFF_MAC_02	teamID	62	TS_TIP_OFF	MAC	02	Maccabi Electra	both	Mikabe Electro win the tip.	1.65
+11681	0x26a3d99	TS_DOWN_BY_MAC_01	teamID	62	TS_DOWN_BY	MAC	01	Maccabi Electra	nickname	Macami Electra Down-	1.39
+11719	0x26a3dc3	TS_TIP_OFF_MAC_01	teamID	62	TS_TIP_OFF	MAC	01	Maccabi Electra	city	Maccabi Electro wins the tip!	1.69
+11720	0x26a3dc4	TS_TIP_OFF_MAC_02	teamID	62	TS_TIP_OFF	MAC	02	Maccabi Electra	city	Mikabe Electro win the tip.	1.65
 11759	0x26a3def	TS_UP_BY_MAC_01	teamID	62	TS_UP_BY	MAC	01	Maccabi Electra	nickname	Mikami-electra, up!	1.41
-8668	0x26a317e	EOG_LOST_TS_MON_01	teamID	63	EOG_LOST_TS	MON	01	Siena Montepaschi	both	and Montepasqui Siena lose the game.	2.32
-8695	0x26a319d	EOG_WON_TS_MON_01	teamID	63	EOG_WON_TS	MON	01	Siena Montepaschi	both	Montipaski Siena win the game!	2.16
-8870	0x26a325a	FE_TEAM_MON_01	teamID	63	FE_TEAM	MON	01	Siena Montepaschi	both	Matapaschi Sienna!	1.49
-8969	0x26a32cb	INTRO_AWAY_MON_01	teamID	63	INTRO_AWAY	MON	01	Siena Montepaschi	both	It's Montepasque Siena Versa...	1.68
-8993	0x26a32e6	INTRO_HOME_MON_01	teamID	63	INTRO_HOME	MON	01	Siena Montepaschi	both	This is Montepasque Siena.	1.91
-11683	0x26a3d9c	TS_DOWN_BY_MON_01	teamID	63	TS_DOWN_BY	MON	01	Siena Montepaschi	both	Montepasqui, Ciena, Dambros.	1.56
-11723	0x26a3dc9	TS_TIP_OFF_MON_01	teamID	63	TS_TIP_OFF	MON	01	Siena Montepaschi	both	Montepaski Siena wins the tip!	1.89
-11724	0x26a3dca	TS_TIP_OFF_MON_02	teamID	63	TS_TIP_OFF	MON	02	Siena Montepaschi	both	Montepasqui Siena, win the tip.	1.98
-11761	0x26a3df2	TS_UP_BY_MON_01	teamID	63	TS_UP_BY	MON	01	Siena Montepaschi	both	Montepaski Siena up.	1.49
+8668	0x26a317e	EOG_LOST_TS_MON_01	teamID	63	EOG_LOST_TS	MON	01	Siena Montepaschi	city	and Montepasqui Siena lose the game.	2.32
+8695	0x26a319d	EOG_WON_TS_MON_01	teamID	63	EOG_WON_TS	MON	01	Siena Montepaschi	city	Montipaski Siena win the game!	2.16
+8870	0x26a325a	FE_TEAM_MON_01	teamID	63	FE_TEAM	MON	01	Siena Montepaschi	nickname	Matapaschi Sienna!	1.49
+8969	0x26a32cb	INTRO_AWAY_MON_01	teamID	63	INTRO_AWAY	MON	01	Siena Montepaschi	city	It's Montepasque Siena Versa...	1.68
+8993	0x26a32e6	INTRO_HOME_MON_01	teamID	63	INTRO_HOME	MON	01	Siena Montepaschi	city	This is Montepasque Siena.	1.91
+11683	0x26a3d9c	TS_DOWN_BY_MON_01	teamID	63	TS_DOWN_BY	MON	01	Siena Montepaschi	nickname	Montepasqui, Ciena, Dambros.	1.56
+11723	0x26a3dc9	TS_TIP_OFF_MON_01	teamID	63	TS_TIP_OFF	MON	01	Siena Montepaschi	city	Montepaski Siena wins the tip!	1.89
+11724	0x26a3dca	TS_TIP_OFF_MON_02	teamID	63	TS_TIP_OFF	MON	02	Siena Montepaschi	city	Montepasqui Siena, win the tip.	1.98
+11761	0x26a3df2	TS_UP_BY_MON_01	teamID	63	TS_UP_BY	MON	01	Siena Montepaschi	city	Montepaski Siena up.	1.49
 8671	0x26a3181	EOG_LOST_TS_PAN_01	teamID	64	EOG_LOST_TS	PAN	01	Athens Panathinaikos	nickname	And Panathonychos lose the game!	2.09
 8698	0x26a31a0	EOG_WON_TS_PAN_01	teamID	64	EOG_WON_TS	PAN	01	Athens Panathinaikos	nickname	Panethonikos win the game!	1.87
 8873	0x26a325d	FE_TEAM_PAN_01	teamID	64	FE_TEAM	PAN	01	Athens Panathinaikos	nickname	Panathenichos!	1.22
 8972	0x26a32ce	INTRO_AWAY_PAN_01	teamID	64	INTRO_AWAY	PAN	01	Athens Panathinaikos	nickname	It's Panathenichos v.	1.40
 8996	0x26a32e9	INTRO_HOME_PAN_01	teamID	64	INTRO_HOME	PAN	01	Athens Panathinaikos	nickname	This is Penafinikos!	1.80
-11686	0x26a3d9f	TS_DOWN_BY_PAN_01	teamID	64	TS_DOWN_BY	PAN	01	Athens Panathinaikos	neither	Paneth and I goes down	1.17
+11686	0x26a3d9f	TS_DOWN_BY_PAN_01	teamID	64	TS_DOWN_BY	PAN	01	Athens Panathinaikos	nickname	Paneth and I goes down	1.17
 11729	0x26a3dcf	TS_TIP_OFF_PAN_01	teamID	64	TS_TIP_OFF	PAN	01	Athens Panathinaikos	nickname	Penafinikos wins the tip!	1.66
-11730	0x26a3dd0	TS_TIP_OFF_PAN_02	teamID	64	TS_TIP_OFF	PAN	02	Athens Panathinaikos	nickname	Penithonikos win the tip.	1.42
+11730	0x26a3dd0	TS_TIP_OFF_PAN_02	teamID	64	TS_TIP_OFF	PAN	02	Athens Panathinaikos	city	Penithonikos win the tip.	1.42
 11764	0x26a3df5	TS_UP_BY_PAN_01	teamID	64	TS_UP_BY	PAN	01	Athens Panathinaikos	nickname	penith and icos up	1.23
 8667	0x26a317c	EOG_LOST_TS_MAD_01	teamID	65	EOG_LOST_TS	MAD	01	Madrid Real Madrid	both	Real Madrid lose the game Real Madrid lose the game	1.79
 8694	0x26a319b	EOG_WON_TS_MAD_01	teamID	65	EOG_WON_TS	MAD	01	Madrid Real Madrid	both	Real Madrid win the game	1.77
-8869	0x26a3258	FE_TEAM_MAD_01	teamID	65	FE_TEAM	MAD	01	Madrid Real Madrid	both	Rial Madrid	1.18
+8869	0x26a3258	FE_TEAM_MAD_01	teamID	65	FE_TEAM	MAD	01	Madrid Real Madrid	city	Rial Madrid	1.18
 8968	0x26a32c9	INTRO_AWAY_MAD_01	teamID	65	INTRO_AWAY	MAD	01	Madrid Real Madrid	both	It's real Madrid versus	1.29
 8992	0x26a32e4	INTRO_HOME_MAD_01	teamID	65	INTRO_HOME	MAD	01	Madrid Real Madrid	both	This is real Madrid	1.65
 11682	0x26a3d9a	TS_DOWN_BY_MAD_01	teamID	65	TS_DOWN_BY	MAD	01	Madrid Real Madrid	both	Real Madrid down	1.18
@@ -3664,13 +3848,13 @@ index	key	clip	tag	speech_id	phrase	code	take	expected	says	transcript	seconds
 11722	0x26a3dc6	TS_TIP_OFF_MAD_02	teamID	65	TS_TIP_OFF	MAD	02	Madrid Real Madrid	both	Real Madrid win the tip.	1.41
 11760	0x26a3df0	TS_UP_BY_MAD_01	teamID	65	TS_UP_BY	MAD	01	Madrid Real Madrid	both	Real Madrid up	1.26
 8659	0x26a3173	EOG_LOST_TS_EA_01	teamID	66	EOG_LOST_TS	EA	01	  Team EA	nickname	And team EA loses the game!	1.93
-8685	0x26a3191	EOG_WON_TS_EA_01	teamID	66	EOG_WON_TS	EA	01	  Team EA	neither	T.M.E.A wins the game!	1.70
+8685	0x26a3191	EOG_WON_TS_EA_01	teamID	66	EOG_WON_TS	EA	01	  Team EA	nickname	T.M.E.A wins the game!	1.70
 8861	0x26a324f	FE_TEAM_EA_01	teamID	66	FE_TEAM	EA	01	  Team EA	nickname	Team EA!	1.23
 8960	0x26a32c0	INTRO_AWAY_EA_01	teamID	66	INTRO_AWAY	EA	01	  Team EA	nickname	It's Team EA versus	1.44
 8984	0x26a32db	INTRO_HOME_EA_01	teamID	66	INTRO_HOME	EA	01	  Team EA	nickname	This is team EA!	1.82
 11674	0x26a3d91	TS_DOWN_BY_EA_01	teamID	66	TS_DOWN_BY	EA	01	  Team EA	nickname	Team EA down	1.24
-11706	0x26a3db4	TS_TIP_OFF_EA_01	teamID	66	TS_TIP_OFF	EA	01	  Team EA	neither	T.M.E.A wins the tip!	1.44
-11707	0x26a3db5	TS_TIP_OFF_EA_02	teamID	66	TS_TIP_OFF	EA	02	  Team EA	neither	Timie controls the temp.	1.43
+11706	0x26a3db4	TS_TIP_OFF_EA_01	teamID	66	TS_TIP_OFF	EA	01	  Team EA	nickname	T.M.E.A wins the tip!	1.44
+11707	0x26a3db5	TS_TIP_OFF_EA_02	teamID	66	TS_TIP_OFF	EA	02	  Team EA	nickname	Timie controls the temp.	1.43
 11752	0x26a3de7	TS_UP_BY_EA_01	teamID	66	TS_UP_BY	EA	01	  Team EA	nickname	Team EA up!	1.23
 8658	0x26a3172	EOG_LOST_TS_DD_01	teamID	67	EOG_LOST_TS	DD	01	  Dime Droppers	nickname	The dime droppers lose the game!	1.91
 8684	0x26a3190	EOG_WON_TS_DD_01	teamID	67	EOG_WON_TS	DD	01	  Dime Droppers	nickname	The Dime Droppers win the game!	1.92
@@ -3690,12 +3874,12 @@ index	key	clip	tag	speech_id	phrase	code	take	expected	says	transcript	seconds
 11727	0x26a3dcd	TS_TIP_OFF_NSA_01	teamID	68	TS_TIP_OFF	NSA	01	  NBA STREET	nickname	The NBA Street All-Stars win the tip!	2.19
 11728	0x26a3dce	TS_TIP_OFF_NSA_02	teamID	68	TS_TIP_OFF	NSA	02	  NBA STREET	nickname	And so the NBA Street All-Stars win the tip.	2.16
 11763	0x26a3df4	TS_UP_BY_NSA_01	teamID	68	TS_UP_BY	NSA	01	  NBA STREET	nickname	The NBA Street All-Stars appear.	1.93
-8665	0x26a317a	EOG_LOST_TS_LNJF_01	teamID	70	EOG_LOST_TS	LNJF	01		other	Team late night, lose the game!	1.74
-8691	0x26a3198	EOG_WON_TS_LNJF_01	teamID	70	EOG_WON_TS	LNJF	01		other	Team late night, win the game!	1.67
-8692	0x26a3199	EOG_WON_TS_LNJF_02	teamID	70	EOG_WON_TS	LNJF	02		other	Team late night, win the game!	1.73
-8867	0x26a3256	FE_TEAM_LNJF_01	teamID	70	FE_TEAM	LNJF	01		other	Team Late Night!	0.89
-8966	0x26a32c7	INTRO_AWAY_LNJF_01	teamID	70	INTRO_AWAY	LNJF	01		other	It's team late night versus	1.37
-8990	0x26a32e2	INTRO_HOME_LNJF_01	teamID	70	INTRO_HOME	LNJF	01		other	This is team late night	1.56
-11680	0x26a3d98	TS_DOWN_BY_LNJF_01	teamID	70	TS_DOWN_BY	LNJF	01		other	Team late night down	1.14
-11718	0x26a3dc2	TS_TIP_OFF_LNJF_01	teamID	70	TS_TIP_OFF	LNJF	01		other	Team Late Night wins the tip.	1.40
-11758	0x26a3dee	TS_UP_BY_LNJF_01	teamID	70	TS_UP_BY	LNJF	01		other	Team late night up	1.03
+8665	0x26a317a	EOG_LOST_TS_LNJF_01	teamID	70	EOG_LOST_TS	LNJF	01		neither	Team late night, lose the game!	1.74
+8691	0x26a3198	EOG_WON_TS_LNJF_01	teamID	70	EOG_WON_TS	LNJF	01		neither	Team late night, win the game!	1.67
+8692	0x26a3199	EOG_WON_TS_LNJF_02	teamID	70	EOG_WON_TS	LNJF	02		neither	Team late night, win the game!	1.73
+8867	0x26a3256	FE_TEAM_LNJF_01	teamID	70	FE_TEAM	LNJF	01		neither	Team Late Night!	0.89
+8966	0x26a32c7	INTRO_AWAY_LNJF_01	teamID	70	INTRO_AWAY	LNJF	01		neither	It's team late night versus	1.37
+8990	0x26a32e2	INTRO_HOME_LNJF_01	teamID	70	INTRO_HOME	LNJF	01		neither	This is team late night	1.56
+11680	0x26a3d98	TS_DOWN_BY_LNJF_01	teamID	70	TS_DOWN_BY	LNJF	01		neither	Team late night down	1.14
+11718	0x26a3dc2	TS_TIP_OFF_LNJF_01	teamID	70	TS_TIP_OFF	LNJF	01		neither	Team Late Night wins the tip.	1.40
+11758	0x26a3dee	TS_UP_BY_LNJF_01	teamID	70	TS_UP_BY	LNJF	01		neither	Team late night up	1.03

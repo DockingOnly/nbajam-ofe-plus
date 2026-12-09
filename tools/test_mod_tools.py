@@ -21,7 +21,9 @@ tool that imports one the release leaves out fails here too. It checks:
 - a mod goes through mod_check.py (and a misspelled texture is caught), mod_pack.py and Add a mod
   (mod_import.py), and a zip that's unsafe or needs a missing base is refused with nothing
   written;
-- mod_player.py and mod_find.py, on the game and through that mod.
+- mod_player.py and mod_find.py, on the game and through that mod;
+- mod_commentary.py gives a namesake and a renamed team new take tables, a second run changes
+  nothing, and a graffitiruntime.xml the mod maker edited is left alone.
 
 Nothing in the game or the mods folder is written. It needs the extracted game (--game).
 """
@@ -41,7 +43,8 @@ REPO = os.path.dirname(HERE)
 
 # The tools a release holds (tools/sync_mod_tools.ps1's list): each must be there.
 TOOLS = ("mod_import.py", "ps3_pkg.py", "bgfa.py", "refpack.py", "xenos_tex.py", "tdb.py",
-         "attribdb.py", "mod_check.py", "mod_pack.py", "mod_player.py", "mod_find.py")
+         "attribdb.py", "mod_check.py", "mod_pack.py", "mod_player.py", "mod_find.py",
+         "mod_commentary.py", "commentary_clips.tsv")
 BOUNCE = "game/data/xenon/database/bounce.db"
 STRINGS = "game/data/xenon/loc/eng_us.db"
 ATTRIB = "game/data/xenon/bigs/attribdb_big.ast"
@@ -143,6 +146,8 @@ def lines_with(text, word):
 @test()
 def test_tools_run(f):
     for t in TOOLS:
+        if not t.endswith(".py"):   # data a tool reads
+            continue
         if t == "refpack.py":   # no --help: it prints its usage and exits 2
             expect("decompress" in f.run(t, code=2), "refpack.py printed no usage")
         else:
@@ -349,6 +354,43 @@ def test_find(f):
     expect("replaced by textures/%s.png" % BANNER in out, "--mod doesn't see the mod's texture: " + out)
 
 
+@test()
+def test_commentary(f):
+    graffiti = "data/xenon/audio/speech/sentence/commentary/graffitiruntime.xml"
+    f.write("mods/talk/mod.toml", 'name = "Talk"\n')
+    db = f.copy(BOUNCE, "mods/talk/data/xenon/database/bounce.db")
+    out = f.run("mod_commentary.py", "check", "mods/talk")
+    expect("0 players and 0 teams get new commentary" in out, "the game's own roster changes: " + out)
+    f.run("tdb.py", "set", db, "player", "LastName=Davis", "FirstName=Anthony")   # on Baron Davis's clips
+    f.run("tdb.py", "set", db, "team", "Name=Bobcats", "Name=Hornets")            # the Charlotte Hornets
+    out = f.run("mod_commentary.py", "write", "mods/talk", "--takes")
+    expect(lines_with(out, "Anthony Davis (Cleveland Cavaliers): on Baron Davis's clips -> SpeechID 392, 9 takes"),
+           "Anthony Davis doesn't get Baron Davis's last-name takes: " + out)
+    expect(not lines_with(out, "PS_W_SUF_MED_BADAVIS_01"), '"Baron Davis with" is kept: ' + out)
+    expect(lines_with(out, 'Charlotte Hornets: "Charlotte" from the Charlotte Bobcats, "Hornets" from the New Orleans'
+                      ' Hornets -> SpeechID 69'), "the Hornets don't get both halves: " + out)
+    expect(not lines_with(out, "INTRO_HOME"), "an intro that names the Bobcats is kept: " + out)
+    text = open(f.path("mods", "talk", *graffiti.split("/")), encoding="utf-8-sig").read()
+    for table in ('TagName="playerID_392_2" numRefs="9"', 'TagName="teamID_69_2"', 'TagName="tID_scoring_team_69_2"'):
+        expect(table in text, "no %s in the mod's graffitiruntime.xml" % table)
+    expect('numTables="%d"' % text.count("<TagTable ") in text, "numTables doesn't count the tables")
+    got = f.run("tdb.py", "get", db, "player", "FirstName=Anthony", "SpeechID")
+    expect("SpeechID = 392" in got, "bounce.db: " + got)
+    before = [open(f.path("mods", "talk", *p.split("/")), "rb").read() for p in (graffiti, "data/xenon/database/bounce.db")]
+    f.run("mod_commentary.py", "write", "mods/talk")
+    after = [open(f.path("mods", "talk", *p.split("/")), "rb").read() for p in (graffiti, "data/xenon/database/bounce.db")]
+    expect(before == after, "a second run changes the mod")
+    # A graffitiruntime.xml the mod maker edited is theirs: write leaves it and bounce.db alone.
+    mine = f.path("mods", "talk", *graffiti.split("/"))
+    with open(mine, "rb") as fh:
+        edited = fh.read().replace(b'TagName="playerID_392_2"', b'TagName="playerID_393_2"', 1)
+    with open(mine, "wb") as fh:
+        fh.write(edited)
+    out = f.run("mod_commentary.py", "write", "mods/talk", code=1)
+    expect("of its own" in out, "write doesn't say the file is the mod's own: " + out)
+    expect(open(mine, "rb").read() == edited, "write changed the mod's own graffitiruntime.xml")
+
+
 # ---------------------------------------------------------------- the PS3 mods (--full)
 
 @test(full=True)
@@ -383,7 +425,7 @@ def main(argv=None):
         raise SystemExit("%s: no %s (a release without them would break)" % (args.tools, ", ".join(missing)))
     # This repository's tools folder holds much else; a release's holds only the tools, all of them.
     names = list(TOOLS) if os.path.samefile(args.tools, HERE) else sorted(
-        n for n in os.listdir(args.tools) if n.endswith(".py") and n != os.path.basename(__file__))
+        n for n in os.listdir(args.tools) if n.endswith((".py", ".tsv")) and n != os.path.basename(__file__))
     chosen = [(n, fn) for n, fn, full in TESTS if (args.full or not full) and (not args.k or args.k in n)]
     if not chosen:
         raise SystemExit("no test matches %r" % args.k)

@@ -257,7 +257,13 @@ code, which this port can change and a PS3 mod can't:
   suggests splicing existing words ("Charlotte" + "Hornets"); a hook on the speech lookup could
   do that from a table in the mod.
 
-  Planned: [POST_LAUNCH_ROADMAP.md, 8a](../POST_LAUNCH_ROADMAP.md#8a-commentary-says-modded-names).
+  Done 2026-12-09, from his idea, though with no splicing: the bank's name lines say the last
+  name alone, so picking takes is enough. `tools/mod_commentary.py` gives each namesake a new
+  `SpeechID` whose table holds only the takes that say the last name, and each renamed team the
+  city takes of one team and the nickname takes of another; `mod_import.py` runs it on every
+  import. Players whose last name no clip says stay silent, as before.
+  [POST_LAUNCH_ROADMAP.md, 8a](../POST_LAUNCH_ROADMAP.md#8a-commentary-says-modded-names) has
+  the findings.
 - **Limits**: 67 teams (a 68th crashes), 39 arenas, a fixed number of player model slots.
 
   On this port, test mods with 80 teams and 600 players boot and play (2026-12-08). A team
