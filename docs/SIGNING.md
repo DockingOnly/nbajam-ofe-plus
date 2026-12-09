@@ -20,7 +20,8 @@ The SignPath Foundation signs open-source projects for free. Its rules are at
   player clicks for it (README, "Code signing policy").
 - **MFA** on GitHub and SignPath for everyone on the team.
 
-This follows the 3on3NHL port's application (`E:\Dev\3on3NHL-recomp\docs\SIGNING.md`). If
+This follows the 3on3NHL port's application
+([its SIGNING.md](https://github.com/DockingOnly/3on3NHL-Arcade---recomp/blob/main/docs/SIGNING.md)). If
 SignPath approved that one, ask them whether this project can join the same organization instead
 of being a new application.
 
@@ -28,14 +29,12 @@ of being a new application.
 
 Reviewers look at the repository, so these must be on GitHub first:
 
-- [ ] `LICENSE` is plain MIT, and the repository page shows "MIT license".
-- [ ] The README has its "Code signing policy" section.
-- [ ] `.github/workflows/launcher.yml` builds the launcher (PH-1 in
-      CONTINUED_CONTENT_AND_POLISH.md), and a run on main has passed.
+- [x] `LICENSE` is plain MIT, and the repository page shows "MIT license".
+- [x] The README has its "Code signing policy" section.
+- [x] `.github/workflows/launcher.yml` builds the launcher, and a run on main has passed.
 - [ ] MFA is on for the GitHub account.
 
-All three files are free of online-play code, so they can go out on their own, cut onto
-origin/main the same way a release is.
+These went to GitHub on 2026-12-09, and the application was sent the same day.
 
 ## 2. Apply
 
