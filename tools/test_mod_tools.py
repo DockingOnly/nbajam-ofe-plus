@@ -266,6 +266,18 @@ def test_mod_check(f):
 
 
 @test()
+def test_mod_check_digit_names(f):
+    mod = make_mod(f)
+    out = f.run("mod_check.py", mod, "-q")
+    expect(not lines_with(out, "digit"), "a roster without digits in a name is noted: " + out)
+    f.run("tdb.py", "set", mod + "/data/xenon/database/bounce.db", "player", "53", "LastName=Bryant2")
+    out = f.run("mod_check.py", mod, "-q")
+    hits = lines_with(out, "Testy Bryant2 (LA Lakers) has a digit")
+    expect(hits, "a last name with a digit isn't noted, with the player and team: " + out)
+    expect(hits[0].startswith("note:") and "0 errors" in out, "that's a note, not an error: " + out)
+
+
+@test()
 def test_mod_pack_and_add(f):
     mod = make_mod(f)
     f.run("mod_pack.py", mod, "-o", "work")
