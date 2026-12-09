@@ -137,8 +137,8 @@ static class Mods
     }
 }
 
-/// <summary>The player's name, player_name in nbajam.toml: player 1's in the game and the
-/// gamertag online, from the game's next start.</summary>
+/// <summary>The player's name, player_name in nbajam.toml: player 1's in the game, from the
+/// game's next start.</summary>
 static class PlayerName
 {
     public const int MaxLength = 15;
@@ -148,9 +148,9 @@ static class PlayerName
     /// <summary>The saved name, cleaned as the game cleans it, or "" when none is set.</summary>
     public static string Current() => Clean(GameConfig.Get("player_name") ?? "");
 
-    /// <summary>The name as the game and the online server keep it (CleanName in
-    /// src/nbajam_net.cpp, clean_gamertag in server/storage.py): ASCII letters, digits and
-    /// single spaces, starting with a letter, at most 15 characters.</summary>
+    /// <summary>The name as the game keeps it (CleanName in src/nbajam_player_name.cpp):
+    /// ASCII letters, digits and single spaces, starting with a letter, at most 15
+    /// characters.</summary>
     public static string Clean(string raw)
     {
         var name = new StringBuilder();

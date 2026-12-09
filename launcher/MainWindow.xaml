@@ -408,7 +408,7 @@
                     </Button>
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,16,0,0">
                         <Button x:Name="NameButton" AutomationProperties.Name="Change name" Style="{StaticResource SecondaryButton}" Margin="0,0,10,0"
-                                Click="NameButton_Click" ToolTip="Your name in the game, and your gamertag online">
+                                Click="NameButton_Click" ToolTip="Your name in the game">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Style="{StaticResource Icon}" Text="&#xE77B;" FontSize="13" Margin="0,1,8,0"/>
                                 <TextBlock x:Name="NameButtonText" Text="User"/>
@@ -519,12 +519,10 @@
                         <TextBlock Text="Your name" FontFamily="{StaticResource DisplayFont}" FontSize="19" FontWeight="SemiBold"/>
                     </StackPanel>
                     <TextBlock Style="{StaticResource Muted}" FontSize="13" LineHeight="19" Margin="0,10,0,14" TextWrapping="Wrap"
-                               Text="Player 1's name in the game, and your gamertag online. It changes the next time the game starts."/>
+                               Text="Player 1's name in the game. It changes the next time the game starts."/>
                     <TextBox x:Name="NameBox" Style="{StaticResource InputBox}" MaxLength="40" AutomationProperties.Name="Name"
                              TextChanged="NameBox_TextChanged"/>
                     <TextBlock x:Name="NameHint" Style="{StaticResource Muted}" FontSize="12.5" Margin="2,8,0,0" TextWrapping="Wrap"/>
-                    <TextBlock Style="{StaticResource Muted}" FontSize="12.5" LineHeight="18" Margin="2,10,0,0" TextWrapping="Wrap"
-                               Text="Online, your stats stay with this PC's online identity, not the name, so you can change it any time. If another player already has the name, the server adds a number."/>
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,22,0,0">
                         <Button x:Name="NameCancelButton" Style="{StaticResource SecondaryButton}" Content="Cancel" Margin="0,0,10,0" Click="NameCancel_Click"/>
                         <Button x:Name="NameSaveButton" AutomationProperties.Name="Save name" Style="{StaticResource PrimaryButton}" Padding="22,10" FontSize="14"
