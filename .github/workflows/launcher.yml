@@ -1,0 +1,81 @@
+# Builds NBA Jam OFE+ Launcher.exe on a GitHub-hosted runner and, once SignPath is set up, has it
+# signed through the SignPath Foundation (docs/SIGNING.md). tools/make_release.ps1 -LauncherExe
+# puts the signed exe in the release instead of building its own. It needs none of the game's
+# files: the game itself is built on each player's PC, from their own copy.
+#
+# Every run publishes the launcher as tools/make_release.ps1 does and keeps it as an unsigned
+# artifact. Signing runs only when the repository variable SIGNPATH_ORGANIZATION_ID is set, and
+# only for a `v*` tag or a manual run, not every push to main: each request is approved by hand
+# on signpath.io before the signed exe comes back.
+name: Launcher
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+# A newer push to a pull request replaces its running build; main's and tags' each finish.
+concurrency:
+  group: launcher-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '8.0.x'
+
+      # -p:Repo is the repository releases come from, which the launcher checks for updates and
+      # links its issues to (make_release.ps1 passes its -GitHubRepo).
+      - name: Publish the launcher
+        shell: pwsh
+        run: |
+          $version = ([xml](Get-Content launcher/NbaJamLauncher.csproj)).Project.PropertyGroup.Version | Select-Object -First 1
+          dotnet publish launcher -c Release -r win-x64 --self-contained `
+            -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true `
+            -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=none `
+            -p:Version=$version "-p:Repo=$env:GITHUB_REPOSITORY" -o out/launcher --nologo
+          if ($LASTEXITCODE -ne 0) { throw 'dotnet publish failed' }
+          Get-ChildItem out/launcher | Format-Table Name, Length
+          "Launcher $version"
+
+      # A zip with the exe at its root, which is what SignPath's artifact configuration expects.
+      - name: Upload the unsigned launcher
+        id: upload-unsigned
+        uses: actions/upload-artifact@v7
+        with:
+          name: nbajam-ofe-plus-launcher-unsigned
+          path: out/launcher/*.exe
+          if-no-files-found: error
+
+      - name: Sign with SignPath
+        if: ${{ vars.SIGNPATH_ORGANIZATION_ID != '' && (startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch') }}
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
+          github-artifact-id: ${{ steps.upload-unsigned.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 3600
+          output-artifact-directory: out/signed
+
+      - name: Upload the signed launcher
+        if: ${{ vars.SIGNPATH_ORGANIZATION_ID != '' && (startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch') }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: nbajam-ofe-plus-launcher-signed
+          path: out/signed/*.exe
+          if-no-files-found: error

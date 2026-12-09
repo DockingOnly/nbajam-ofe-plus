@@ -29,13 +29,24 @@
 .PARAMETER Version
     Release version, written to buildkit\kit.json. Defaults to the launcher's <Version>.
 
+.PARAMETER LauncherExe
+    A launcher built by the Launcher workflow (.github/workflows/launcher.yml) and signed through
+    SignPath (docs/SIGNING.md), to ship instead of building one here. Its version must match the
+    release and its signature must be valid, or nothing is assembled. Its update check and issue
+    link name the repository the workflow ran in. Get it with:
+    gh run download <run id> -n nbajam-ofe-plus-launcher-signed -D out\ci-launcher
+
 .EXAMPLE
     pwsh tools/make_release.ps1 -Zip
+
+.EXAMPLE
+    pwsh tools/make_release.ps1 -LauncherExe "out\ci-launcher\NBA Jam OFE+ Launcher.exe" -Zip
 #>
 param(
     [string]$SdkDir = (Join-Path $PSScriptRoot '..\..\rexglue-sdk\out\install\win-amd64'),
     [string]$Version,
     [string]$OutDir = (Join-Path $PSScriptRoot '..\out\release'),
+    [string]$LauncherExe,
     [switch]$Zip,
     # Build from uncommitted changes (for testing the kit; never for a published release).
     [switch]$AllowDirty,
@@ -80,6 +91,15 @@ if (-not $Version) {
         Select-Object -First 1
 }
 
+if ($LauncherExe) {
+    # The CI build, signed: check it is this version and really signed before assembling anything.
+    $LauncherExe = (Resolve-Path $LauncherExe).Path
+    $exeVersion = (Get-Item $LauncherExe).VersionInfo.ProductVersion -replace '\+.*$', ''
+    if ($exeVersion -ne $Version) { throw "$LauncherExe is version $exeVersion, not $Version." }
+    $signature = Get-AuthenticodeSignature $LauncherExe
+    if ($signature.Status -ne 'Valid') { throw "$LauncherExe isn't validly signed ($($signature.Status))." }
+}
+
 if (-not $GitHubRepo) {
     $origin = git -C $repo remote get-url origin 2>$null
     if ($origin -match 'github\.com[:/]([^/]+)/([^/]+?)(\.git)?$') { $GitHubRepo = "$($Matches[1])/$($Matches[2])" }
@@ -92,12 +112,17 @@ if (Test-Path $OutDir) { Remove-Item -Recurse -Force $OutDir }
 New-Item -ItemType Directory -Force $OutDir | Out-Null
 $OutDir = (Resolve-Path $OutDir).Path
 
-Write-Host "Publishing the launcher (unsigned)..."
-dotnet publish (Join-Path $repo 'launcher') -c Release -r win-x64 --self-contained `
-    -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true `
-    -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=none `
-    -p:Version=$Version "-p:Repo=$GitHubRepo" -o $OutDir --nologo -v q
-if ($LASTEXITCODE -ne 0) { throw 'dotnet publish failed' }
+if ($LauncherExe) {
+    Write-Host "Using the signed launcher ($($signature.SignerCertificate.Subject))..."
+    Copy-Item $LauncherExe (Join-Path $OutDir 'NBA Jam OFE+ Launcher.exe')
+} else {
+    Write-Host "Publishing the launcher (unsigned)..."
+    dotnet publish (Join-Path $repo 'launcher') -c Release -r win-x64 --self-contained `
+        -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true `
+        -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=none `
+        -p:Version=$Version "-p:Repo=$GitHubRepo" -o $OutDir --nologo -v q
+    if ($LASTEXITCODE -ne 0) { throw 'dotnet publish failed' }
+}
 
 function Copy-Tracked([string[]]$paths, [string]$destRoot) {
     # -AllowDirty also takes new files not yet committed (but never ignored ones).
