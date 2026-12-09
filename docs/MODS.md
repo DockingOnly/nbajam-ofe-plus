@@ -263,7 +263,11 @@ code, which this port can change and a PS3 mod can't:
   TDB reader and writer. The mods' one change to the main menu itself (`mainmenu.ast`, the same
   15 bytes of script in all three) sets `m_iVersionLevel` from `GameSetup.GetVersionLevel()` on
   the menu object when it starts.
-- **Tools**: his `bounce.db` editor and modding guide were never released. A TDB reader and
+- **Tools**: when this was written his `bounce.db` editor and modding guide weren't released.
+  The guide has since gone public
+  ([johnz1/nba-jam-on-fire-edition-modding-guide](https://github.com/johnz1/nba-jam-on-fire-edition-modding-guide),
+  Apache-2.0, last changed 2026-08-07). He keeps his rosters in a SQLite database and rebuilds
+  `bounce.db` with a script over TDBAccess, so there is no general editor. A TDB reader and
   writer here would serve `bounce.db` (rosters, ratings, Jam Store, Road Trip difficulty) and the
   strings alike.
 
@@ -272,6 +276,11 @@ code, which this port can change and a PS3 mod can't:
   which the mods set to `" ----- "`, and `mod_import.py` puts the 360 game's `ONLINE ARENA` back.
   It does the same for `LEADERBOARDS`, and for the strings still in the PS3's wording for its own
   system (below).
+- **His "How to Help" list** (nba-jam.com, read 2026-12-08): the commentary, the size and position
+  of jersey numbers and letters, shooting and dunk animations, more teams, and the colours of the
+  team's accessories. The lettering and the accessory colours turned out to be in the attribute
+  database, editable with `tools/attribdb.py` (below, and the mod tools guide). The animations
+  are not looked at yet.
 
 ## EA's TDB databases (`tools/tdb.py`)
 
@@ -367,9 +376,10 @@ camera effects) and 23,757 collections, one per thing. `tools/attribdb.py` reads
   with the class's layout fields, at their offsets) and entries for its other fields, each inline
   or a pointer to its value. A collection without an entry takes the field from its parent.
 - **Names** are 32-bit hashes: Bob Jenkins' lookup2 from 0xABCDEF00, with case. The vault keeps
-  its class names (124 of 124) but not field or collection names. The tool knows 231 of the 492
-  field names (the rest show as hex) and finds 20,560 of the 23,757 collection names in the
-  game's own files: the vault's strings, `bounce.db`, and the archives' entry names.
+  its class names (124 of 124) but not field or collection names. The tool knows 236 of the 492
+  field names (the rest show as hex) and finds 20,944 of the 23,757 collection names in the
+  game's own files (the vault's strings, `bounce.db`, and the archives' entry names) and in the
+  patterns the game's code builds names from (`font_%d_%d`, `team_remap_%d_%d`).
 
 `check` decodes every value (61,609) and pointer (47,784), rebuilds both files and compares them
 with the originals; an `export` and `import` of every class changes nothing. Edits are made in
@@ -397,6 +407,29 @@ Findings:
   big heads, `Body=thin_body_mesh` made James thin, and Wade's texture packs pointed at
   `dal_current_*_cm` put him in the Mavericks' uniform. Not yet checked in game: a changed Text
   value (new text) and the legend jersey cut on a player who has another.
+- **Accessory colours** (`render_recolouring`, checked in game 2026-12-08). The game's code builds
+  `team_remap_<team>_<kit>` (string at `0x820094EC`, in `sub_82260108`); kit 0 is away, 1 home.
+  Its three Vector4 fields, named by guessing words against their keys, are the shader's
+  `colourRemapR/G/B`: `Colour_Remap_Red` colours the arm sleeves, `Colour_Remap_Green` the knee
+  bands and `Colour_Remap_Blue` the socks (red, green, blue, alpha from 0 to 1). The regions come
+  from the uniform's colour mask texture. Collections named like a player's look (`lebron_james`,
+  51 named and 4 not, parent `player`, white) override the team's colours for players with that
+  `AttribKey`, in every kit. Changing every other collection (three unnamed ones under each
+  team, 37 more under `team`, 4 under `0xeba03dde`) recoloured the crowd; which ones it reads
+  wasn't narrowed down. This is what johnz1 couldn't find ("custom colors for away
+  accessories", Memphis and Utah).
+- **Jersey lettering** (`render_font_placement`, checked in game 2026-12-08): `font_<team>_<n>`
+  (string at `0x820094CC`, built in `sub_82260088`; most teams have `n` 0 to 3, seven up to 9),
+  under a team default (`dallas_5`) and a `jersey` root. Positions are UVs on the jersey texture.
+  `0xd9aec148` is the front number (u, v with bigger lower, then width and height where bigger is
+  narrower and shorter; Golden State's u is 5, past the texture's edge). `0xd6ed1d9a` is the back
+  number (u, v with bigger higher, then negative width and height: the back is mirrored).
+  `0xa2ce67e0` is the name (u, v with bigger higher, then letter spacing round the arch and the
+  arch's radius; 1.5 times the radius flipped the name upside down). `Is_Name_Curved` arches it
+  and `Name_Arc_Center` is the arch's centre (a bigger v, a tighter arch). The three hex names
+  weren't found by guessing up to four words. The keys of both classes sit in tables at
+  `0x82B24E3C` and `0x82B27BA0`, after each class's own key. johnz1 lists "the size and position
+  of jersey numbers and letters" as something he can't change.
 
 ## Rules
 
