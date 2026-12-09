@@ -1,0 +1,41 @@
+# Checks the Python tools: every file compiles, the mod importer starts, and (once online play is
+# on GitHub) the server's tests pass. It needs none of the game's files, so it can't run the mod
+# tools' own tests (tools/test_mod_tools.py); those run on a PC with the game.
+name: Tools
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tools-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      # The Python the launcher's Add a mod downloads (launcher/ModTools.cs).
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.14'
+
+      - name: Byte-compile every Python file in tools/
+        run: python -m compileall -q tools
+
+      # How Add a mod runs it: isolated, so it finds only what its own folder holds.
+      - name: Start the mod importer
+        run: python -I tools/mod_import.py --help
+
+      # server/ isn't on GitHub until online play ships.
+      - name: Test the online server
+        if: ${{ hashFiles('server/test_server.py') != '' }}
+        run: python server/test_server.py
