@@ -90,6 +90,14 @@ mod the same way. `NBAJAM_LAUNCHER_SCREEN=modimport` shows the Mods window mid-i
   TIP OFF, and checks that `nbajam.exe` starts and keeps running.
   `NBAJAM_LAUNCHER_PRETEND_NO_TOOLS=1` makes the launcher act as if the Build Tools were missing,
   for the setup card, the install dialog and `--prepare`'s refusal.
+- Publish a release: bump `<Version>` in `launcher/NbaJamLauncher.csproj`, add the version to
+  `patch_notes.txt`, its notes as `docs/releases/<version>.md` and a line under M9 in
+  [ROADMAP.md](../ROADMAP.md). Build from a clean worktree at the commit to ship
+  (`make_release.ps1 -Zip` refuses uncommitted changes), run the smoke test on a copy of
+  `out\release`, push the commit, tag it `v<version>` and push the tag, then
+  `gh release create v<version> out\nbajam-ofe-plus-<version>-windows-x64.zip --verify-tag
+  --notes-file docs/releases/<version>.md`. (`gh release create --target <commit>` is refused
+  with HTTP 422: tag first.)
   `NBAJAM_LAUNCHER_TOOLS_ROOT=E:\BuildToolsTest` tests the real install on a PC that has the
   tools: only a Build Tools copy under that folder counts, and the install puts a new one there
   (remove it afterwards in the Visual Studio Installer).

@@ -120,6 +120,10 @@ you're playing NBA Jam OFE+, what you're doing (the menus, a JAM NOW or Road Tri
 match, paused, halftime), a running mod with its author, and for how long.
 discord_presence = false in nbajam.toml turns it off.
 
+Your name: the name button beside the mod button in the launcher sets player 1's
+name in the game, from the next start (player_name in nbajam.toml). Letters,
+digits and single spaces, up to 15 characters; without one the game says "User".
+
 Achievements
 ------------
 Press F7 in the game, or choose the Achievements icon in its menus, to see them.
@@ -167,6 +171,10 @@ and a checker) are released on their own, with a guide:
 
 Known issues
 ------------
+- At 240 fps the halftime screen can miss a single button press. Press again if
+  it doesn't move on.
+- A fixed Frame Rate above a frame cap set in your graphics driver (144 under a
+  138 cap) can't show every frame. Pick Display there: it follows the cap.
 - The launcher isn't code-signed, so SmartScreen may warn about it. See the Unblock
   tip in Setup step 1. The game itself is built on your PC and never gets the
   warning.

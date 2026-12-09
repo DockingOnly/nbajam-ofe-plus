@@ -45,6 +45,29 @@ long and plays the same at 240 fps as at 60.
 60 stays the default, as on the console. The higher rates need a faster PC and a high
 refresh rate display to show off.
 
+## 🧰 Make your own mods
+
+The **[NBA Jam OFE+ Mod Tools](https://github.com/DockingOnly/nbajam-ofe-plus-mod-tools)** let you
+make mods of your own, working on your own game's files. They're plain Python and have their own
+releases.
+
+| What you can change | |
+|---|---|
+| 🏀 **Rosters and ratings** | Teams, players, ratings, the Jam Store and Road Trip, one field at a time or as a spreadsheet. More teams and players than the game's 67 and 509, each new team in an existing team's art, with names and numbers on its jerseys |
+| 🗣️ **Commentary** | The commentary says your roster's names where the game has a clip of them: a new Davis is "Davis", never "Baron Davis with", and the Charlotte Hornets are "Charlotte" and "Hornets" |
+| 💬 **Text** | Any line of the game's text |
+| 🧍 **How players look** | Body (average, thin, ripped), head size, jersey cut, shoes, and another team's uniform |
+| 🎨 **Textures** | Export to PNG, edit in any image editor, and drop it in your mod's `textures` folder: it replaces the game's texture by name, with no archive to rebuild |
+| 🧱 **Build on a mod** | Put yours on top of another mod (`base` in its `mod.toml`), holding only what you change |
+| 🔎 **Find anything** | One player's record, looks and every texture he wears, or a word across the game's textures, text and data |
+| ✅ **Check a mod** | Catch files the game can't read and misspelled texture names before you play, and see what your mod changes |
+| 📦 **Share it** | Pack your mod as one zip: players drop it on the launcher's Add a mod |
+| 🧩 **PS3 mods** | The importer behind the launcher's Add a mod, to build on johnz1's editions |
+
+**[Download the mod tools](https://github.com/DockingOnly/nbajam-ofe-plus-mod-tools/releases/latest)**
+and unzip them into your NBA Jam OFE+ folder. The launcher's Add a mod also downloads them there,
+with a Python to run them, the first time you use it. Their page is the guide to making a mod.
+
 ## What you get
 
 | Feature | |
@@ -56,8 +79,8 @@ refresh rate display to show off.
 | 🏆 **Achievements** | All 12 (200G), with toasts as they unlock and a list on F7 |
 | 🎮 **Any controller** | Xbox or PlayStation pads, up to four. PlayStation button prompts appear on their own with a DualShock or DualSense. Per-player remapping, the keyboard as player 1, Steam Input friendly |
 | 💬 **Discord status** | Your Discord profile shows what you're playing: JAM NOW, Road Trip, paused or halftime, a running mod with its author, and for how long |
-| 🧩 **Mods** | The community's PS3 mods (johnz1's 1990s, 2020s and Legends): drop the download on the launcher and play, each version with its own saves and its author in the game's Credits. Or [make your own](#-make-your-own-mods) |
-| 🚀 **A launcher** | Checks your copy, builds the game, picks mods, updates itself from GitHub and saves a problem report for bug reports |
+| 🧩 **Mods** | The community's PS3 mods (johnz1's 1990s, 2020s and Legends): drop the download on the launcher and play, each version with its own saves and its author in the game's Credits. Switch between them in the game's Settings. Or [make your own](#-make-your-own-mods) |
+| 🚀 **A launcher** | Checks your copy, builds the game, picks mods, sets your name in the game, updates itself from GitHub and saves a problem report for bug reports |
 
 <p align="center">
   <img src="docs/images/main-menu.jpg" alt="The main menu, with patch notes in the JAMnet panel" height="250">
@@ -124,26 +147,6 @@ so the host's upload speed and the distance between you set the delay. Friends n
 **Steam Remote Play Together doesn't work** with the game: Steam offers it only for Steam games
 whose developer turned it on, and NBA Jam OFE+ is a non-Steam game there. Steam's own Remote Play
 (one player streaming to their own other device) does work.
-
-## 🧰 Make your own mods
-
-The **[NBA Jam OFE+ Mod Tools](https://github.com/DockingOnly/nbajam-ofe-plus-mod-tools)** let you
-make mods of your own, working on your own game's files. They're plain Python and have their own
-releases.
-
-| What you can change | |
-|---|---|
-| 🏀 **Rosters and ratings** | Teams, players, ratings, the Jam Store and Road Trip, one field at a time or as a spreadsheet |
-| 💬 **Text** | Any line of the game's text |
-| 🧍 **How players look** | Body (average, thin, ripped), head size, jersey cut, shoes, and another team's uniform |
-| 🎨 **Textures** | Export to PNG, edit in any image editor, and drop it in your mod's `textures` folder: it replaces the game's texture by name, with no archive to rebuild |
-| 🧱 **Build on a mod** | Put yours on top of another mod (`base` in its `mod.toml`), holding only what you change |
-| ✅ **Check a mod** | Catch files the game can't read and misspelled texture names before you play |
-| 🧩 **PS3 mods** | The importer behind the launcher's Add a mod, to build on johnz1's editions |
-
-**[Download the mod tools](https://github.com/DockingOnly/nbajam-ofe-plus-mod-tools/releases/latest)**
-and unzip them into your NBA Jam OFE+ folder. The launcher's Add a mod also downloads them there,
-with a Python to run them, the first time you use it. Their page is the guide to making a mod.
 
 ## How it works
 

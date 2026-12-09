@@ -12,12 +12,12 @@ and call the result ours. So "our own" means **a rebuild from scratch**: our ros
 ratings, our art, made with our tools, built on each player's PC from their own copy of the
 game. His mods stay his, and stay playable next to ours.
 
-**How it fits with the other plans.** This replaces CT-11 in
-[CONTINUED_CONTENT_AND_POLISH.md](../CONTINUED_CONTENT_AND_POLISH.md) ("current rosters stay
-with mod makers; we supply the tools"). The port work it needs is already planned there and in
+**How it fits with the other plans.** Current rosters stay with mod makers, who get the tools;
+these editions are the eras. The port work they need is planned in
 [POST_LAUNCH_ROADMAP.md](../POST_LAUNCH_ROADMAP.md), section 8: CT-1 (commentary names, 8a),
-CT-2 (two-man teams, 8b), CT-3 to CT-5 (arenas, new looks, new teams' art, 8c). This plan adds
-the editions themselves and points into those items instead of repeating them.
+CT-2 (two-man teams, 8b), CT-3 to CT-5 (arenas, new looks, new teams' art, 8c). The CT numbers
+are items on the project's own work list. This plan adds the editions themselves and points into
+those items instead of repeating them.
 
 **Sizes** as in ROADMAP.md: **S** is days, **M** is weeks, **L** is one to two months.
 **Status:** ⬜ not started, 🔶 in progress, ✅ done.
@@ -84,13 +84,13 @@ Grizzlies, the Bullets) is a decision below.
 | Accessory colours and jersey lettering per team | `tools/attribdb.py` | ✅ 2026-12-08 |
 | Textures replaced by name, at any size, no archives to rebuild | `src/nbajam_textures.cpp` | ✅ 2026-12-08 |
 | More teams and players than 67 and 509 (80 and 600 tested) | POST_LAUNCH 8c | ✅ counts; art ⬜ |
-| Commentary says the edition's names | CT-1 (8a) | 🔶 |
+| Commentary says the edition's names | CT-1 (8a), `tools/mod_commentary.py` | ✅ 2026-12-09 |
 | Two-man teams with no blank player | CT-2 (8b) | ⬜ |
 | More than 39 arenas | CT-3 | ⬜ |
 | A look of his own for every player | CT-4 | ⬜ |
 | New teams with their own logos and uniforms | CT-5 | ⬜ |
 | HD art (heads and uniforms made at 2x) | CT-7 | ⬜ |
-| Online play in an edition (both players on the same version) | the compat id already covers mods | ✅ in principle, to check |
+| Online play in an edition (both players on the same version) | online play (POST_LAUNCH 7) | ⬜ |
 | Era rules where the game allows (no 3-point line before 1979–80, an ABA ball) | E8 below | ⬜ research |
 
 ---
@@ -188,7 +188,7 @@ and team. Most older players have no recording, so they get the generic lines; n
 spliced city and team names come from CT-1's catalog. The table is made by script from the
 roster and reviewed by ear.
 
-### E7. Port features the editions need · in CONTINUED_CONTENT_AND_POLISH · ⬜
+### E7. Port features the editions need · in POST_LAUNCH_ROADMAP 8 · ⬜
 
 Not repeated here: CT-1 commentary, CT-2 two-man teams (era bonus teams), CT-3 arenas, CT-4 a
 look per player (needed past ~390 players, or to stop borrowing a base player's body), CT-5 new

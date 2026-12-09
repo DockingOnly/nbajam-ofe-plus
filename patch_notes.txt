@@ -5,6 +5,15 @@
 ; that runs onto another page repeats its header there; a line "---" starts a new page.
 ; The game reads this file again whenever it changes.
 
+2026-12-09: 1.2.0
+- Your name: set it in the launcher, player 1's in the game.
+- Switch mods in the game: Settings > MODS > EDITION.
+- A mod's teams numbered 67 and up get names and numbers on their jerseys.
+- Added PS3 mods: the commentary says the mod's names where it can.
+- Share a mod as one zip; Add a mod takes it.
+- Fullscreen on a G-SYNC display shows every frame: no more flicker.
+- Frame Rate Display follows a frame cap set in the graphics driver.
+
 2026-12-08: 1.1.0
 - At 240 fps a throw-in no longer waits 5 to 10 seconds.
 - A mod can replace textures by name, no archives to rebuild.
