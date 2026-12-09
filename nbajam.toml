@@ -14,6 +14,11 @@ gpu_allow_invalid_fetch_constants = true
 # Backspace = B, L = X, P = Y, WASD = left stick). Bindings: keybind_* settings.
 mnk_mode = true
 
+# Your name: player 1's in the game, and your gamertag online. Letters, digits and single
+# spaces, starting with a letter, up to 15 characters; empty = "User". The launcher's name
+# button sets it. Also --player_name=<name>.
+player_name = ""
+
 # Mod to play: a folder name under mods/ (see mods/README.md). Empty plays the base game.
 # Also --mod=<name>.
 mod = ""

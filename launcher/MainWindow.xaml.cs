@@ -76,7 +76,7 @@ public partial class MainWindow : Window, IBuildReporter
 
     /// <summary>For working on the launcher's look: NBAJAM_LAUNCHER_SHOT=&lt;file.png&gt; saves the
     /// window as a picture a moment after it opens, then closes it. NBAJAM_LAUNCHER_SCREEN=mods,
-    /// =modimport, =build or =install shows that screen or dialog first (the build screen and the
+    /// =name, =modimport, =build or =install shows that screen or dialog first (the build screen and the
     /// mod import with sample progress).</summary>
     async Task SnapshotIfAskedAsync()
     {
@@ -87,6 +87,9 @@ public partial class MainWindow : Window, IBuildReporter
         {
             case "mods":
                 ModButton_Click(this, new RoutedEventArgs());
+                break;
+            case "name":
+                NameButton_Click(this, new RoutedEventArgs());
                 break;
             case "modimport":
                 ModButton_Click(this, new RoutedEventArgs());
@@ -641,8 +644,66 @@ public partial class MainWindow : Window, IBuildReporter
         }
         else CrashNotice.Visibility = Visibility.Collapsed;
 
+        RefreshNameButton();
         RefreshModButton();
         _ = CheckForReleaseAsync();
+    }
+
+    // ------------------------------------------------------------------ name
+
+    void RefreshNameButton()
+    {
+        string name = PlayerName.Current();
+        NameButtonText.Text = name.Length > 0 ? name : PlayerName.Default;
+    }
+
+    void NameButton_Click(object sender, RoutedEventArgs e)
+    {
+        NameBox.Text = PlayerName.Current();
+        UpdateNameHint();
+        NameOverlay.Visibility = Visibility.Visible;
+        NameOverlay.Opacity = 0;
+        NameOverlay.BeginAnimation(OpacityProperty, new DoubleAnimation(1, TimeSpan.FromMilliseconds(150)));
+        NameBox.Focus();
+        NameBox.SelectAll();
+    }
+
+    void NameBox_TextChanged(object sender, TextChangedEventArgs e) => UpdateNameHint();
+
+    // Says what the game will show, the way PlayerName.Clean keeps it.
+    void UpdateNameHint()
+    {
+        string typed = NameBox.Text.Trim();
+        string name = PlayerName.Clean(typed);
+        bool ok = typed.Length == 0 || name.Length > 0;
+        NameHint.Foreground = (Brush)FindResource(ok ? "MutedBrush" : "WarningBrush");
+        NameSaveButton.IsEnabled = ok;
+        NameHint.Text =
+            typed.Length == 0 ? $"Leave it empty and the game calls you {PlayerName.Default}." :
+            name.Length == 0 ? "A name starts with a letter." :
+            name != typed ? $"Saved as \"{name}\": letters, numbers and single spaces, up to {PlayerName.MaxLength}." :
+            $"Letters, numbers and spaces, up to {PlayerName.MaxLength}.";
+    }
+
+    void NameSave_Click(object sender, RoutedEventArgs e)
+    {
+        try { PlayerName.Save(NameBox.Text); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            NameHint.Text = "Couldn't save the name: " + ex.Message;
+            NameHint.Foreground = (Brush)FindResource("ErrorBrush");
+            return;
+        }
+        CloseNameOverlay();
+    }
+
+    void NameCancel_Click(object sender, RoutedEventArgs e) => CloseNameOverlay();
+
+    void CloseNameOverlay()
+    {
+        NameOverlay.Visibility = Visibility.Collapsed;
+        RefreshNameButton();
+        NameButton.Focus();
     }
 
     // ------------------------------------------------------------------ mods
@@ -1170,6 +1231,14 @@ public partial class MainWindow : Window, IBuildReporter
 
     void OnPreviewKeyDown(object sender, KeyEventArgs e)
     {
+        // Enter saves the name (or cancels, from Cancel), never presses Play behind the box.
+        if (DialogOverlay.Visibility != Visibility.Visible && NameOverlay.Visibility == Visibility.Visible && e.Key is Key.Escape or Key.Enter)
+        {
+            if (e.Key == Key.Escape || NameCancelButton.IsKeyboardFocused) CloseNameOverlay();
+            else if (NameSaveButton.IsEnabled) NameSave_Click(this, e);
+            e.Handled = true;
+            return;
+        }
         if (DialogOverlay.Visibility != Visibility.Visible && ModsOverlay.Visibility == Visibility.Visible && e.Key == Key.Escape)
         {
             ModsDone_Click(this, e);

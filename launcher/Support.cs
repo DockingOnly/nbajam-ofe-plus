@@ -137,6 +137,40 @@ static class Mods
     }
 }
 
+/// <summary>The player's name, player_name in nbajam.toml: player 1's in the game and the
+/// gamertag online, from the game's next start.</summary>
+static class PlayerName
+{
+    public const int MaxLength = 15;
+    /// <summary>What the game shows when no name is set (the SDK profile's).</summary>
+    public const string Default = "User";
+
+    /// <summary>The saved name, cleaned as the game cleans it, or "" when none is set.</summary>
+    public static string Current() => Clean(GameConfig.Get("player_name") ?? "");
+
+    /// <summary>The name as the game and the online server keep it (CleanName in
+    /// src/nbajam_net.cpp, clean_gamertag in server/storage.py): ASCII letters, digits and
+    /// single spaces, starting with a letter, at most 15 characters.</summary>
+    public static string Clean(string raw)
+    {
+        var name = new StringBuilder();
+        bool space = false;
+        foreach (char c in raw)
+        {
+            if (c == ' ') { space = true; continue; }
+            if (!char.IsAsciiLetter(c) && !(char.IsAsciiDigit(c) && name.Length > 0)) continue;
+            if (space && name.Length > 0) name.Append(' ');
+            name.Append(c);
+            space = false;
+        }
+        return name.ToString(0, Math.Min(name.Length, MaxLength)).TrimEnd(' ');
+    }
+
+    /// <summary>Saves the cleaned name; an empty one means the game's own (User). Quotes and
+    /// backslashes never get through Clean, so the TOML string needs no escapes.</summary>
+    public static void Save(string raw) => GameConfig.Set("player_name", "\"" + Clean(raw) + "\"");
+}
+
 /// <summary>Puts the video settings back to their defaults, the same as holding Shift while the
 /// game starts: removes their lines from nbajam.toml and the pending-restart file.</summary>
 static class VideoSettings
