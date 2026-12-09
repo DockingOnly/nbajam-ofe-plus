@@ -1,0 +1,22 @@
+diff --git a/src/ui/presenter.cpp b/src/ui/presenter.cpp
+--- a/src/ui/presenter.cpp
++++ b/src/ui/presenter.cpp
+@@ -1637,8 +1637,16 @@ void Presenter::WaitForUITickFromUIThread() {
+ 
+ void Presenter::ForceUIThreadPaintTick() {
+ #if REX_PLATFORM_WIN32
+-  std::scoped_lock<std::mutex> dxgi_ui_tick_lock(dxgi_ui_tick_mutex_);
+-  dxgi_ui_tick_force_requested_ = true;
++  {
++    std::scoped_lock<std::mutex> dxgi_ui_tick_lock(dxgi_ui_tick_mutex_);
++    dxgi_ui_tick_force_requested_ = true;
++  }
++  // Wake a UI thread already waiting in WaitForUITickFromUIThread, which otherwise sees the flag
++  // only at the next vertical blank. On a variable refresh rate display in independent flip, the
++  // next vertical blank comes only after the next flip (which is this very paint) or after the
++  // display's longest refresh interval, so guest frames went out at the display's minimum refresh
++  // rate (48 of 60 a second, 7-35 ms apart) whenever the game had the screen to itself.
++  dxgi_ui_tick_signal_condition_.notify_all();
+ #endif  // XE_PLATFORM
+ }
+ 
