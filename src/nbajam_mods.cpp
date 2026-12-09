@@ -4,9 +4,12 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cstdlib>
+#include <cwchar>
 #include <fstream>
 #include <iterator>
 #include <map>
+#include <mutex>
 #include <span>
 #include <string_view>
 #include <system_error>
@@ -26,6 +29,18 @@
 #include <rex/logging.h>
 #include <rex/runtime.h>
 
+#ifdef _WIN32
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#include <shellapi.h>
+#pragma comment(lib, "shell32.lib")  // CommandLineToArgvW
+#endif
+
 REXCVAR_DEFINE_STRING(mod, "", "NBAJam/Mods",
                       "Mod to play: a folder name under mods/ (empty = the base game)");
 
@@ -36,6 +51,7 @@ std::vector<ModInfo> g_stack;  // the running mods, lowest first; empty for the 
 std::filesystem::path g_saves;  // where their saves go
 std::vector<std::string> g_errors;
 std::vector<std::string> g_notes;
+std::string g_restart_note;  // set by WaitForPreviousRun, logged by LogModStatus
 
 // A mod that goes on a mod that goes on ... at most this deep.
 constexpr size_t kMaxStack = 4;
@@ -476,6 +492,9 @@ void ConfigureModPaths(rex::PathConfig& paths) {
 }
 
 void LogModStatus() {
+  if (!g_restart_note.empty()) {
+    REXLOG_INFO("{}", g_restart_note);
+  }
   for (const auto& message : g_errors) {
     REXLOG_ERROR("{}", message);
   }
@@ -544,6 +563,163 @@ std::string WindowTitle() {
   }
   const auto& mod = g_stack.back();
   return mod.version.empty() ? mod.name : mod.name + " v" + mod.version;
+}
+
+// --- Restarting into another edition --------------------------------------------------------
+
+namespace {
+
+std::mutex g_restart_mutex;
+std::function<void()> g_closer;
+bool g_restarting = false;
+
+#ifdef _WIN32
+// The process id of the run that started this one, in the environment it passes on.
+constexpr const wchar_t* kRestartAfterVar = L"NBAJAM_RESTART_AFTER";
+// How long a restarted game waits for the old one to end before giving up.
+constexpr DWORD kRestartWaitMs = 30000;
+
+// One argument as CommandLineToArgvW reads it back.
+std::wstring QuoteArg(const std::wstring& arg) {
+  if (!arg.empty() && arg.find_first_of(L" \t\n\v\"") == std::wstring::npos) {
+    return arg;
+  }
+  std::wstring out = L"\"";
+  for (auto it = arg.begin();; ++it) {
+    size_t backslashes = 0;
+    while (it != arg.end() && *it == L'\\') {
+      ++it;
+      ++backslashes;
+    }
+    if (it == arg.end()) {
+      out.append(backslashes * 2, L'\\');  // doubled before the closing quote
+      break;
+    }
+    out.append(*it == L'"' ? backslashes * 2 + 1 : backslashes, L'\\');
+    out.push_back(*it);
+  }
+  out.push_back(L'"');
+  return out;
+}
+
+// This run's command line for the next: the exe's full path, then its arguments less any
+// --mod (as --mod=<id> or --mod <id>), which would beat the choice saved in nbajam.toml.
+std::wstring RestartCommandLine() {
+  std::wstring exe(MAX_PATH, L'\0');
+  for (;;) {
+    const DWORD n = GetModuleFileNameW(nullptr, exe.data(), static_cast<DWORD>(exe.size()));
+    if (n == 0) {
+      return {};
+    }
+    if (n < exe.size()) {
+      exe.resize(n);
+      break;
+    }
+    exe.resize(exe.size() * 2);
+  }
+  std::wstring line = QuoteArg(exe);
+  int argc = 0;
+  LPWSTR* argv = CommandLineToArgvW(GetCommandLineW(), &argc);
+  if (!argv) {
+    return line;
+  }
+  for (int i = 1; i < argc; ++i) {
+    const std::wstring_view arg(argv[i]);
+    if (arg.starts_with(L"--mod=")) {
+      continue;
+    }
+    if (arg == L"--mod") {
+      i += (i + 1 < argc && !std::wstring_view(argv[i + 1]).starts_with(L"--")) ? 1 : 0;
+      continue;
+    }
+    line += L' ';
+    line += QuoteArg(std::wstring(arg));
+  }
+  LocalFree(argv);
+  return line;
+}
+#endif
+
+}  // namespace
+
+void WaitForPreviousRun() {
+#ifdef _WIN32
+  wchar_t value[32];
+  const DWORD n = GetEnvironmentVariableW(kRestartAfterVar, value, 32);
+  if (n == 0 || n >= 32) {
+    return;
+  }
+  SetEnvironmentVariableW(kRestartAfterVar, nullptr);  // not passed on any further
+  const DWORD pid = std::wcstoul(value, nullptr, 10);
+  HANDLE previous = pid ? OpenProcess(SYNCHRONIZE, FALSE, pid) : nullptr;
+  if (!previous) {
+    g_restart_note = "restart: started by the last run, which had already ended";
+    return;
+  }
+  const ULONGLONG start = GetTickCount64();
+  const DWORD result = WaitForSingleObject(previous, kRestartWaitMs);
+  CloseHandle(previous);
+  if (result != WAIT_OBJECT_0) {
+    // Two copies would share the saves; the old one is stuck, so this one goes.
+    MessageBoxW(nullptr,
+                L"The game couldn't restart into the edition you picked: the last run didn't "
+                L"close. Close it and start the game again.",
+                L"NBA Jam OFE+", MB_OK | MB_ICONWARNING);
+    std::_Exit(1);
+  }
+  g_restart_note = fmt::format("restart: started by the last run, which took {} ms to end",
+                               GetTickCount64() - start);
+#endif
+}
+
+void SetGameCloser(std::function<void()> close) {
+  std::lock_guard lock(g_restart_mutex);
+  g_closer = std::move(close);
+}
+
+bool RestartGame() {
+  std::function<void()> close;
+  {
+    std::lock_guard lock(g_restart_mutex);
+    if (g_restarting) {
+      return true;
+    }
+    if (!g_closer) {
+      REXLOG_WARN("restart: the game can't close itself yet; restart it by hand");
+      return false;
+    }
+    close = g_closer;
+#ifdef _WIN32
+    const std::wstring line = RestartCommandLine();
+    if (line.empty()) {
+      REXLOG_ERROR("restart: can't find the game's own path; restart it by hand");
+      return false;
+    }
+    SetEnvironmentVariableW(kRestartAfterVar, std::to_wstring(GetCurrentProcessId()).c_str());
+    std::wstring mutable_line = line;  // CreateProcessW may write to it
+    STARTUPINFOW startup{};
+    startup.cb = sizeof(startup);
+    PROCESS_INFORMATION info{};
+    const BOOL started = CreateProcessW(nullptr, mutable_line.data(), nullptr, nullptr, FALSE, 0,
+                                        nullptr, nullptr, &startup, &info);
+    SetEnvironmentVariableW(kRestartAfterVar, nullptr);
+    if (!started) {
+      REXLOG_ERROR("restart: can't start the game again (error {}); restart it by hand",
+                   GetLastError());
+      return false;
+    }
+    REXLOG_INFO("restart: started process {}, which waits for this one to close",
+                info.dwProcessId);
+    CloseHandle(info.hThread);
+    CloseHandle(info.hProcess);
+    g_restarting = true;
+#else
+    REXLOG_WARN("restart: not done on this platform; restart the game by hand");
+    return false;
+#endif
+  }
+  close();
+  return true;
 }
 
 }  // namespace nbajam

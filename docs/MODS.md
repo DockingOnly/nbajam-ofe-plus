@@ -224,6 +224,25 @@ holds any. One row, MOD (RESTART): NONE or each mod's folder name in upper case 
 letters to fit), with the mod's full name from `mod.toml` in the tab's message. The choice is
 saved as `mod = "<id>"` and plays from the next start; the game isn't restarted for the player.
 
+2026-12-08: **the game restarts into the pick.** The row is now EDITION, with ORIGINAL for the
+base game. Picking another renames it EDITION (BACK OUT TO SWITCH) (the tab's message is read
+only when Settings opens, so the row says it), and the next main menu, 1.5 s after it shows,
+restarts the game into it. The game's own settings are saved on the way out of Settings, before
+the main menu (seen in the log: the save's `XamContentClose` comes first). `RestartGame`
+(`src/nbajam_mods.cpp`) starts a new copy with the same command line less any `--mod`, with
+`NBAJAM_RESTART_AFTER=<pid>` in its environment, then closes this one as its close button does.
+The new copy waits for the old one to end before it opens its log, settings, saves or shader
+cache (`WaitForPreviousRun`, first in `OnConfigurePaths`; it gives up after 30 s with a message,
+since two copies would share the saves). The runtime can't restart a title from inside, and
+its close path ends the process with `_Exit(0)`, so nothing runs after it. Under the launcher's
+`--play` (RecompLauncher) the new copy is in the launcher's job, so the launcher now waits for
+any nbajam.exe left in the job before it exits (`GameJob.NextGame`); without that, closing the
+job would have ended the new copy. Checked: ORIGINAL → 1990S → ORIGINAL with a changed
+difficulty kept across both restarts (old run ended in about 0.25 s), and ORIGINAL → 2020S
+through `--play`, where the launcher stayed up for the new copy and exited when it closed. Not
+checked inside RecompLauncher itself: whether its achievements pipe (`RL_SESSION`) takes the new
+copy's connection.
+
 - Still to do: the M9 launcher gets a mod list and an "install mod" button calling
   `mod_import.py`.
 
@@ -281,6 +300,9 @@ code, which this port can change and a PS3 mod can't:
   team's accessories. The lettering and the accessory colours turned out to be in the attribute
   database, editable with `tools/attribdb.py` (below, and the mod tools guide). The animations
   are not looked at yet.
+
+Editions of this project's own, rebuilt from scratch rather than from his files, are planned in
+[EDITIONS.md](EDITIONS.md).
 
 ## EA's TDB databases (`tools/tdb.py`)
 

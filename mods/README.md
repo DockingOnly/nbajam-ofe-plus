@@ -9,8 +9,9 @@ a mod is deleting its folder.
 
 Add a mod's `.zip` in the launcher (Mods > Add a mod, or drop it on the window): it goes in this
 folder and is chosen for the next start. Or unzip it here yourself, and choose it in the game:
-Help and Options > Settings > MODS (the tab shows once this folder holds a mod). The choice plays
-from the next start. Or set it in `nbajam.toml` next to `nbajam.exe`:
+Help and Options > Settings > MODS > EDITION (the tab shows once this folder holds a mod;
+ORIGINAL is the base game). Back out to the main menu and the game restarts into it. Or set it
+in `nbajam.toml` next to `nbajam.exe`:
 
 ```toml
 mod = "1990s"

@@ -16,6 +16,7 @@
 #pragma once
 
 #include <filesystem>
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -67,5 +68,16 @@ std::string WindowTitle();
 
 // A mod's name with its author, as credited in the game ("X by Y", or the name alone).
 std::string ModCredit(const ModInfo& mod);
+
+// Switching editions (the MODS tab's EDITION row) restarts the game. RestartGame starts a new
+// copy with this one's command line, less any --mod (the choice is in nbajam.toml by then), and
+// closes this one through the closer OnPostSetup sets. The new copy waits in WaitForPreviousRun
+// (called first from OnConfigurePaths) until this one has ended, so the two never touch the
+// saves or the shader cache at once. Windows only; elsewhere RestartGame returns false and the
+// player restarts by hand. Under the launcher's --play the copy runs in the same job, and the
+// launcher waits for it (launcher/LauncherCli.cs).
+void WaitForPreviousRun();
+void SetGameCloser(std::function<void()> close);
+bool RestartGame();
 
 }  // namespace nbajam

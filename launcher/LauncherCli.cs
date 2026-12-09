@@ -55,10 +55,20 @@ static class LauncherCli
         }
         var psi = new ProcessStartInfo(AppPaths.GameExe) { WorkingDirectory = AppPaths.BaseDir, UseShellExecute = false };
         foreach (string arg in gameArgs) psi.ArgumentList.Add(arg);
-        using var game = Process.Start(psi) ?? throw new InvalidOperationException("nbajam.exe didn't start.");
+        var game = Process.Start(psi) ?? throw new InvalidOperationException("nbajam.exe didn't start.");
         using var job = GameJob.Tie(game);  // closing this launcher closes the game
-        game.WaitForExit();
-        return game.ExitCode;
+        // Switching editions restarts the game: the new copy is in the job, so wait for it too.
+        for (;;)
+        {
+            game.WaitForExit();
+            var next = job?.NextGame();
+            if (next == null) break;
+            game.Dispose();
+            game = next;
+        }
+        int exitCode = game.ExitCode;
+        game.Dispose();
+        return exitCode;
     }
 
     static async Task<int> AddModAsync(string[] sources)

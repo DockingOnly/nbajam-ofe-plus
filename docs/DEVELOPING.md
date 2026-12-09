@@ -31,7 +31,8 @@ Ninja and Python 3.
    main menu after a restart setting changed puts the old values back, and holding Shift (or
    LB + RB) while the game starts puts all of them back to their defaults. In the repo layout a
    rebuild copies the repo's `nbajam.toml` over the exe's, which undoes changes made in the menu.
-   **Mods** are chosen in the same screen's MODS tab (shown when `mods/` holds any), on restart;
+   **Mods** are chosen in the same screen's MODS tab (shown when `mods/` holds any); the game
+   restarts into the pick at the next main menu;
    see [mods/README.md](../mods/README.md). `--log_textures=true` logs each texture as it
    loads, by the name a mod's `textures/` folder replaces it by, and each one a mod replaces.
    `remap_pad1` .. `remap_pad4` in `nbajam.toml` remap a controller's buttons

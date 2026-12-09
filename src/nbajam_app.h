@@ -57,6 +57,7 @@ class NbajamApp : public rex::ReXApp {
   // as UPDATE: and keeps its saves in a mods\<saves> folder there; once the runtime is set up it
   // is also laid over the game drive (OnPostSetup).
   void OnConfigurePaths(rex::PathConfig& paths) override {
+    nbajam::WaitForPreviousRun();  // a restart into another edition: the old run ends first
     FindGameData(paths);
     UseRecompLauncherData(paths);
     nbajam::ConfigureModPaths(paths);
@@ -94,6 +95,15 @@ class NbajamApp : public rex::ReXApp {
     // The video settings' fullscreen switch changes the window.
     nbajam::SetVideoUiThreadCaller([this](std::function<void()> work) {
       app_context().CallInUIThreadDeferred(std::move(work));
+    });
+    // Switching editions closes the game as its close button does, once the next copy is
+    // started (nbajam_mods.h).
+    nbajam::SetGameCloser([this] {
+      app_context().CallInUIThreadDeferred([this] {
+        if (window()) {
+          window()->RequestClose();
+        }
+      });
     });
     nbajam::StartFrameClock();
     // The game's Achievements items open the achievements list and the controller closes it,

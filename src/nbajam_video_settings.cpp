@@ -43,6 +43,7 @@
 #include <algorithm>
 #include <array>
 #include <cctype>
+#include <chrono>
 #include <cmath>
 #include <cstdint>
 #include <cstdlib>
@@ -52,6 +53,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <thread>
 #include <vector>
 
 #include <fmt/format.h>
@@ -242,9 +244,10 @@ std::filesystem::path g_pending_path;
 std::function<void(std::function<void()>)> g_ui_thread;
 std::string g_notice;  // the VIDEO tab's message after a rollback or a reset
 bool g_mods_tab = false;
-std::vector<std::string> g_mod_names;    // per choice of the MOD row
+std::vector<std::string> g_mod_names;    // per choice of the EDITION row
 std::vector<std::string> g_mod_credits;  // the same with the mod's author
 bool g_menu_reached = false;
+bool g_restart_failed = false;  // the game couldn't start itself again for a new edition
 
 Row* RowById(int32_t id) {
   const int32_t i = id - kFirstRowId;
@@ -482,11 +485,22 @@ void SetChoice(Row& row, int32_t choice, std::vector<std::function<void()>>& on_
   WriteConfigLine(row.cvar, Toml(row, value));
 }
 
-// Caller holds g_mutex. Returns whether other rows changed (the screen should read them again).
+// Caller holds g_mutex. The row's name as shown. The tab's message is read only when Settings
+// opens, so the EDITION row itself says when backing out will switch.
+std::string RowTitle(const Row& row) {
+  if (row.category == kModsCategory && row.pending >= 0) {
+    return g_restart_failed ? "EDITION (RESTART THE GAME)" : "EDITION (BACK OUT TO SWITCH)";
+  }
+  return row.title;
+}
+
+// Caller holds g_mutex. Returns whether the screen should read its rows again: other rows
+// changed, or the EDITION row's name.
 bool SetRow(Row& row, int32_t choice, std::vector<std::function<void()>>& on_ui_thread) {
   if (row.apply != Apply::kPreset) {
+    const std::string before = RowTitle(row);
     SetChoice(row, choice, on_ui_thread);
-    return false;
+    return RowTitle(row) != before;
   }
   // Custom changes nothing: it is what the row shows when the others match no preset.
   if (choice < 0 || choice >= kPresetCustom || choice == PresetChoice()) {
@@ -520,14 +534,28 @@ void RunOnUiThread(std::vector<std::function<void()>>& work) {
   }
 }
 
+// Caller holds g_mutex. The edition picked on the MODS tab when it isn't the running one, else -1.
+int32_t PendingEdition() {
+  for (const auto& row : g_rows) {
+    if (row.category == kModsCategory) {
+      return row.pending;
+    }
+  }
+  return -1;
+}
+
 // The VIDEO tab's message: a rollback or reset this session, else the restart rows changed.
 std::string Message(int32_t category) {
   if (category == kModsCategory) {
-    for (const auto& row : g_rows) {
-      if (row.category == kModsCategory && row.pending >= 0) {
-        const std::string text = fmt::format("Restart the game to play {}", g_mod_names[row.pending]);
-        return text.size() <= 55 ? text : "Restart the game to play the chosen mod";
-      }
+    if (const int32_t pending = PendingEdition(); pending >= 0) {
+      // The game restarts into it at the main menu (NoteScreenForVideoSettings), unless it
+      // couldn't start itself again.
+      const std::string text =
+          g_restart_failed ? fmt::format("Restart the game to play {}", g_mod_names[pending])
+                           : fmt::format("Back out to switch to {}", g_mod_names[pending]);
+      return text.size() <= 55 ? text
+             : g_restart_failed ? "Restart the game to play the chosen edition"
+                                : "Back out of Settings to switch editions";
     }
     for (const auto& row : g_rows) {
       if (row.category == kModsCategory) {
@@ -544,7 +572,7 @@ std::string Message(int32_t category) {
         }
       }
     }
-    return "A mod plays from the next start, with its own saves";
+    return "The game restarts into the edition you pick";
   }
   if (!g_notice.empty()) {
     return g_notice;
@@ -601,19 +629,21 @@ void SetVideoConfigPath(const std::filesystem::path& path) {
   g_pending_path = path.empty() ? path : path.parent_path() / "video.pending";
 }
 
-// The MODS tab: one row, the mod to play (the `mod` setting, read at startup), if any are there.
+// The MODS tab: one row, EDITION, the mod to play (the `mod` setting, read at startup) or the
+// original game, if any mods are there. Picking another restarts the game into it once the
+// player backs out to the main menu (NoteScreenForVideoSettings).
 static void AddModRow() {
   const auto mods = InstalledMods();
   if (mods.empty()) {
     return;
   }
-  Row row{"MOD (RESTART)", "mod", Apply::kRestart, {"NONE"}, {""}, 0};
+  Row row{"EDITION", "mod", Apply::kRestart, {"ORIGINAL"}, {""}, 0};
   row.category = kModsCategory;
   row.quoted = true;
   // The value field holds about 10 characters: the row shows the folder name, the tab's
   // message the mod's own name.
-  g_mod_names.push_back("the base game");
-  g_mod_credits.push_back("the base game");
+  g_mod_names.push_back("the original game");
+  g_mod_credits.push_back("the original game");
   for (const auto& mod : mods) {
     std::string label = mod.id;
     std::transform(label.begin(), label.end(), label.begin(),
@@ -677,12 +707,33 @@ void SetVideoUiThreadCaller(std::function<void(std::function<void()>)> caller) {
   g_ui_thread = std::move(caller);
 }
 
+// After the game's own settings are saved on the way out of Settings, before closing it.
+constexpr auto kRestartDelay = std::chrono::milliseconds(1500);
+
 void NoteScreenForVideoSettings(std::string_view screen) {
   if (screen != "Menus/MainMenu") {
     return;
   }
   std::lock_guard lock(g_mutex);
   if (g_menu_reached) {
+    // Back from Settings with another edition picked: restart into it.
+    if (PendingEdition() < 0 || g_restart_failed) {
+      return;
+    }
+    REXLOG_INFO("video settings: switching to {}", g_mod_names[PendingEdition()]);
+    std::thread([] {
+      std::this_thread::sleep_for(kRestartDelay);
+      {
+        std::lock_guard lock(g_mutex);
+        if (PendingEdition() < 0) {
+          return;  // picked the running one again meanwhile
+        }
+      }
+      if (!RestartGame()) {
+        std::lock_guard lock(g_mutex);
+        g_restart_failed = true;
+      }
+    }).detach();
     return;
   }
   g_menu_reached = true;
@@ -756,9 +807,14 @@ extern "C" REX_FUNC(sub_822E2308) {
   }
   const uint32_t records = ctx.r6.u32;
   std::vector<uint32_t> rows;
-  for (uint32_t i = 0; i < g_rows.size(); ++i) {
-    if (g_rows[i].category == category) {
-      rows.push_back(i);
+  std::vector<std::string> titles;
+  {
+    std::lock_guard lock(nbajam::g_mutex);
+    for (uint32_t i = 0; i < g_rows.size(); ++i) {
+      if (g_rows[i].category == category) {
+        rows.push_back(i);
+        titles.push_back(nbajam::RowTitle(g_rows[i]));
+      }
     }
   }
   nbajam::Guest g(ctx, base);
@@ -768,7 +824,7 @@ extern "C" REX_FUNC(sub_822E2308) {
     g.Method(records, nbajam::kRecordsSetInt, {n, nbajam::kStrId, uint64_t(kFirstRowId + i)});
     g.Method(records, nbajam::kRecordsSetInt,
              {n, nbajam::kStrControl, uint64_t(nbajam::kControlList)});
-    g.Method(records, nbajam::kRecordsSetString, {n, nbajam::kStrName, g.Str(g_rows[i].title)});
+    g.Method(records, nbajam::kRecordsSetString, {n, nbajam::kStrName, g.Str(titles[n])});
     g.Method(records, nbajam::kRecordsSetBool, {n, nbajam::kStrCanEdit, 1});
   }
 }

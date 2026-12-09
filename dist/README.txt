@@ -131,11 +131,13 @@ can change the rules.
 Mods
 ----
 A mod is a folder in the "mods" folder next to nbajam.exe, holding only the game
-files it changes. Choose one in the launcher (the button under Tip Off) or in the
-game (Help and Options > Settings > MODS). The choice plays from the next start, and
-each mod keeps its own saves, in Documents\nbajam\mods. Removing a mod is deleting
-its folder; your game files are never changed. A mod's author is credited on the
-game's Credits page (Help and Options > Credits).
+files it changes. Choose one in the launcher (the button under Tip Off), where it
+plays from the next start, or in the game (Help and Options > Settings > MODS >
+EDITION), where the game restarts into it once you back out to the main menu.
+ORIGINAL is the game as it shipped. Each mod keeps its own saves, in
+Documents\nbajam\mods. Removing a mod is deleting its folder; your game files are
+never changed. A mod's author is credited on the game's Credits page (Help and
+Options > Credits).
 
 The published NBA JAM: On Fire Edition mods (johnz1's 1990s, 2020s and Legends
 editions) are PlayStation 3 packages. To add one, open Mods in the launcher and
