@@ -450,7 +450,7 @@ void WatchPresents(uint64_t frames) {
   static uint64_t window_presents = 0;
   static int held_windows = 0;  // windows in a row with frames held back
   static double held_rate_sum = 0;
-  if (REXCVAR_GET(frame_rate) > 0) {
+  if (REXCVAR_GET(frame_rate) > 0 || nbajam::OnlineLogicLocked()) {
     window_start = 0;
     return;
   }
