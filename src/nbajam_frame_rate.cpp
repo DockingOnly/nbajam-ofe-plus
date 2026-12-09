@@ -91,7 +91,7 @@ void CountFrame() {
   static int64_t last_refresh = -1;
 
   const auto now = Clock::now();
-  g_frame_count.fetch_add(1, std::memory_order_relaxed);
+  WatchPresents(g_frame_count.fetch_add(1, std::memory_order_relaxed) + 1);
   ++window_frames;
   const double window = std::chrono::duration<double>(now - window_start).count();
   if (window >= 0.5) {

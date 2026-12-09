@@ -1,0 +1,37 @@
+diff --git a/src/graphics/graphics_system.cpp b/src/graphics/graphics_system.cpp
+--- a/src/graphics/graphics_system.cpp
++++ b/src/graphics/graphics_system.cpp
+@@ -27,6 +27,7 @@
+ #include <rex/stream.h>
+ #include <rex/system/kernel_state.h>
+ #include <rex/system/xthread.h>
++#include <rex/ui/flags.h>
+ #include <rex/ui/graphics_provider.h>
+ #include <rex/ui/window.h>
+ #include <rex/ui/windowed_app_context.h>
+@@ -187,14 +188,21 @@ X_STATUS GraphicsSystem::SetupGuestGpu(runtime::FunctionDispatcher* function_dis
+   vsync_worker_thread_ = system::object_ref<system::XHostThread>(
+       new system::XHostThread(kernel_state_, 128 * 1024, 0, [this]() {
+         system::X_VIDEO_MODE video_mode;
+-        kernel::xboxkrnl::VdQueryVideoMode(&video_mode);
+-        double refresh_rate_hz = std::max(1.0, double(float(video_mode.refresh_rate)));
+         uint64_t guest_tick_frequency = chrono::Clock::guest_tick_frequency();
+-        uint64_t vsync_interval_ticks =
+-            std::max(uint64_t(1), uint64_t(double(guest_tick_frequency) / refresh_rate_hz));
++        uint64_t vsync_interval_ticks = 0;
++        // The rate set while the game runs too: a host frame clock that settles on another
++        // frame rate (one following the display) moves the guest vblank with it.
++        double configured_refresh_rate = 0;
+         uint64_t no_vsync_interval_ticks = std::max(uint64_t(1), guest_tick_frequency / 1000);
+         uint64_t last_frame_time = chrono::Clock::QueryGuestTickCount();
+         while (vsync_worker_running_) {
++          if (REXCVAR_GET(video_mode_refresh_rate) != configured_refresh_rate) {
++            configured_refresh_rate = REXCVAR_GET(video_mode_refresh_rate);
++            kernel::xboxkrnl::VdQueryVideoMode(&video_mode);
++            double refresh_rate_hz = std::max(1.0, double(float(video_mode.refresh_rate)));
++            vsync_interval_ticks =
++                std::max(uint64_t(1), uint64_t(double(guest_tick_frequency) / refresh_rate_hz));
++          }
+           uint64_t current_time = chrono::Clock::QueryGuestTickCount();
+           uint64_t interval_ticks =
+               REXCVAR_GET(vsync) ? vsync_interval_ticks : no_vsync_interval_ticks;

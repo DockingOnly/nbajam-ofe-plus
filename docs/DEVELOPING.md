@@ -46,7 +46,7 @@ Ninja and Python 3.
    `--gpu_hitch_log_ms=40` logs every frame over 40 ms and what it did
    (`tests\input\two_short_matches.txt` plays two short matches for it).
    F3 shows the game's frame rate; `--frame_pacing_log=true` logs how evenly frames come.
-   `--frame_rate=120` (or any rate from 20 to 240, 0 for the display's) runs the game above 60 fps
+   `--frame_rate=120` (or any rate from 20 to 240, 0 for the display's, or a driver's frame cap under it) runs the game above 60 fps
    at its normal speed; `--display_frame_sync=true` starts frames on the
    display's refresh when the frame rate divides it, for even frames on a fixed refresh display.
 

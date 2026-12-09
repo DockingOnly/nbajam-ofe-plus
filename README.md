@@ -39,7 +39,8 @@ long and plays the same at 240 fps as at 60.
   bunch up, the same clock that holds 60 fps to within 2 ms on 99% of frames.
 - **One setting.** Pick Frame Rate in the game's Settings > VIDEO tab (60, 120, 144 or Display),
   on the game's page in RecompLauncher, or set `frame_rate` in `nbajam.toml` (20 to 240, 0 for
-  the display's rate). Press F3 in the game to see it.
+  the display's rate, or the graphics driver's frame cap when that's lower). Press F3 in the
+  game to see it.
 
 60 stays the default, as on the console. The higher rates need a faster PC and a high
 refresh rate display to show off.

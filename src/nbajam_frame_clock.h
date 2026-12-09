@@ -12,6 +12,10 @@
 //   frame_rate sets the target for both loops. The logic still steps 1/rate a frame, so the
 //     game runs at its normal speed at any rate. Above 60 the render loop also waits for the
 //     guest vblank, so the guest video mode's refresh rate is raised to keep up.
+//     0 follows the display's refresh, or the rate frames reach the screen when something
+//     outside the game holds presents lower (a driver's frame cap: G-SYNC setups often cap a
+//     few fps under the refresh). The presenter shows the newest game frame, so frames over
+//     such a cap would never reach the screen. The guest vblank moves with the new rate.
 //   display_frame_sync starts frames on the host display's refresh (IDXGIOutput::WaitForVBlank
 //     on the monitor showing the window) when the frame rate divides its refresh rate, and
 //     presents without tearing.
@@ -31,6 +35,10 @@ void StartFrameClock();
 
 // The time between frames the game aims for, in milliseconds.
 double FramePeriodMs();
+
+// From the game's swap, once per frame on its render thread, with the frames swapped so far:
+// with frame_rate 0, watches whether its frames all reach the screen (see frame_rate above).
+void WatchPresents(uint64_t frames);
 
 // Host display refreshes counted so far, or -1 while the display isn't being watched.
 int64_t DisplayRefreshCount();

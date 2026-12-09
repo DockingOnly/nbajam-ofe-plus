@@ -25,7 +25,10 @@
 #include <rex/logging.h>
 #include <rex/ppc/context.h>
 #include <rex/ppc/func.h>
+#include <rex/runtime.h>
 #include <rex/string/utf8.h>
+#include <rex/system/interfaces/graphics.h>
+#include <rex/ui/presenter.h>
 
 #if defined(_WIN32)
 #ifndef WIN32_LEAN_AND_MEAN
@@ -46,8 +49,9 @@ REXCVAR_DEFINE_BOOL(precise_frame_clock, true, "nbajam/Video",
                     "kernel's millisecond tick count and frames come 16 or 17 ms apart");
 REXCVAR_DEFINE_INT32(frame_rate, 60, "nbajam/Video",
                      "Frames per second the game aims for (20-240; 0 follows the display's "
-                     "refresh rate). The game logic steps 1/frame_rate each frame, so the game "
-                     "runs at its normal speed at any rate");
+                     "refresh rate, or a frame cap below it, such as the driver's). The game "
+                     "logic steps 1/frame_rate each frame, so the game runs at its normal speed "
+                     "at any rate");
 REXCVAR_DEFINE_BOOL(display_frame_sync, false, "nbajam/Video",
                     "Start each frame on a refresh of the display showing the game when "
                     "frame_rate divides its refresh rate (60 fps on a 60, 120 or 240 Hz display), "
@@ -70,6 +74,22 @@ std::atomic<bool> g_refresh_steady{false};
 std::atomic<int64_t> g_nominal_period_ns{0};
 std::atomic<int64_t> g_refreshes{-1};
 std::atomic<int64_t> g_last_refresh_ns{0};
+// With frame_rate 0: the longest frame period that gets every frame to the screen, when
+// something outside the game holds presents under the display's refresh; 0 while none has
+// been seen. Cleared when the game's display changes.
+std::atomic<int64_t> g_screen_period_ns{0};
+// The guest refresh rate ConfigureFrameClock set up, which the guest vblank goes back to when
+// g_screen_period_ns is cleared.
+std::atomic<double> g_start_guest_refresh_hz{0};
+
+// Above 60 fps the render loop waits for the guest vblank as well as the clock, so a frame
+// due between two vblanks waits for the second one. So the guest vblank runs at the aim's
+// rate, and moves when the aim does (the runtime picks the change up). Full precision: a
+// vblank a hair off the aim makes one frame wait an extra vblank only every few hours.
+void SetGuestRefreshHz(double hz) {
+  rex::cvar::SetFlagByName("video_mode_refresh_rate",
+                           fmt::format("{}", std::clamp(hz, 24.0, 240.0)));
+}
 
 inline uint32_t Load32(uint8_t* base, uint32_t address) {
   return __builtin_bswap32(*reinterpret_cast<volatile uint32_t*>(base + address));
@@ -110,12 +130,15 @@ int64_t TargetNs() {
     return kGameTargetNs;
   }
   if (rate <= 0) {
-    // The display's measured refresh when it is steady, else its mode's.
+    // The display's measured refresh when it is steady, else its mode's; slower when frames
+    // reach the screen less often than that (WatchPresents).
     const int64_t measured = g_refresh_period_ns.load(std::memory_order_relaxed);
     const int64_t nominal = g_nominal_period_ns.load(std::memory_order_relaxed);
-    return measured > 0 && g_refresh_steady.load(std::memory_order_relaxed) ? measured
-           : nominal > 0                                                    ? nominal
-                                                                            : kGameTargetNs;
+    const int64_t display = measured > 0 && g_refresh_steady.load(std::memory_order_relaxed)
+                                ? measured
+                            : nominal > 0 ? nominal
+                                          : kGameTargetNs;
+    return std::max(display, g_screen_period_ns.load(std::memory_order_relaxed));
   }
   return std::llround(1e9 / std::clamp(rate, 20, 240));
 }
@@ -274,6 +297,10 @@ void WatchDisplay() {
         g_refresh_period_ns = 0;
         g_refresh_steady = false;
         g_nominal_period_ns = 0;
+        if (g_screen_period_ns.exchange(0) != 0) {
+          SetGuestRefreshHz(g_start_guest_refresh_hz.load());
+          REXLOG_INFO("[frame clock] the display changed: following its refresh again");
+        }
         if (output) {
           DEVMODEW mode{};
           mode.dmSize = sizeof(mode);
@@ -358,6 +385,8 @@ void ConfigureFrameClock() {
                                fmt::format("{}", std::min(std::ceil(needed), 240.0)));
     }
   }
+  g_start_guest_refresh_hz =
+      std::atof(rex::cvar::GetFlagByName("video_mode_refresh_rate").c_str());
   if (REXCVAR_GET(display_frame_sync)) {
     rex::cvar::SetFlagByName("d3d12_allow_variable_refresh_rate_and_tearing", "false");
   }
@@ -398,6 +427,83 @@ double DisplayRefreshHz() {
 }
 
 double FramePeriodMs() { return TargetNs() / 1e6; }
+
+void WatchPresents(uint64_t frames) {
+  // Only the game's render thread calls this, so the statics have one writer. The presenter
+  // outlives the game's threads.
+  static rex::ui::Presenter* presenter = nullptr;
+  static int64_t window_start = 0;
+  static uint64_t window_frames = 0;
+  static uint64_t window_presents = 0;
+  static int held_windows = 0;  // windows in a row with frames held back
+  static double held_rate_sum = 0;
+  if (REXCVAR_GET(frame_rate) > 0 || nbajam::OnlineLogicLocked()) {
+    window_start = 0;
+    return;
+  }
+  if (!presenter) {
+    auto* runtime = rex::Runtime::instance();
+    auto* graphics = runtime ? runtime->graphics_system() : nullptr;
+    presenter = graphics ? graphics->presenter() : nullptr;
+    if (!presenter) {
+      return;
+    }
+  }
+  const int64_t now = SteadyNs();
+  const uint64_t presents = presenter->present_count();
+  if (!window_start) {
+    window_start = now;
+    window_frames = frames;
+    window_presents = presents;
+    return;
+  }
+  const double seconds = (now - window_start) / 1e9;
+  if (seconds < 1.0) {
+    return;
+  }
+  const double fps = double(frames - window_frames) / seconds;
+  const double presents_per_s = double(presents - window_presents) / seconds;
+  window_start = now;
+  window_frames = frames;
+  window_presents = presents;
+  // Held: the game keeps its pace, yet over 1.5% of its frames never reach the screen, while
+  // presents go on at a rate a display shows (not a minimized window's trickle). A driver's
+  // frame cap does this: the presenter waits in Present and shows the newest frame after.
+  const double target_hz = 1e9 / TargetNs();
+  const int64_t nominal = g_nominal_period_ns.load(std::memory_order_relaxed);
+  const double floor_hz = nominal > 0 ? 0.75e9 / nominal : 45.0;
+  const bool held = std::abs(fps - target_hz) < target_hz * 0.03 &&
+                    presents_per_s < fps * 0.985 && presents_per_s >= floor_hz;
+  if (!held ||
+      (held_windows && std::abs(presents_per_s - held_rate_sum / held_windows) >
+                           presents_per_s * 0.02)) {
+    held_windows = 0;
+    held_rate_sum = 0;
+    if (!held) {
+      return;
+    }
+  }
+  held_rate_sum += presents_per_s;
+  if (++held_windows < 3) {
+    return;
+  }
+  const double cap = held_rate_sum / held_windows;
+  held_windows = 0;
+  held_rate_sum = 0;
+  // Aim 1% under the cap, so it never has a frame to hold back: the game runs a little over
+  // its aim (137.8 fps aiming at 137.4, under a 138 cap at 144 Hz).
+  const int64_t period = std::llround(1e9 / (cap * 0.99));
+  if (period > g_screen_period_ns.load(std::memory_order_relaxed)) {
+    g_screen_period_ns.store(period, std::memory_order_relaxed);
+    // A guest vblank at the display's refresh would make about every 20th frame wait for a
+    // second vblank (a frame twice as long, 7 times a second at 144 Hz).
+    SetGuestRefreshHz(1e9 / period);
+    REXLOG_INFO("[frame clock] frames reach the screen at most {:.1f} times a second (a frame "
+                "cap outside the game, such as the driver's): aiming at {:.1f} fps so none is "
+                "skipped",
+                cap, 1e9 / period);
+  }
+}
 
 int64_t DisplayRefreshCount() {
   return DisplayFresh() ? g_refreshes.load(std::memory_order_relaxed) : -1;
