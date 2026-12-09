@@ -1,0 +1,56 @@
+name: Bug report
+description: Something in the game or the launcher doesn't work.
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. The launcher's problem report helps most, so please attach it.
+  - type: input
+    id: version
+    attributes:
+      label: Game version
+      description: The number in the bottom corner of the launcher, like v1.1.0.
+      placeholder: v1.1.0
+    validations:
+      required: true
+  - type: input
+    id: frame-rate
+    attributes:
+      label: Frame rate
+      description: The Frame Rate setting (60, 120, 144, 240 or Display), and what F3 shows in the game.
+      placeholder: Display, F3 shows 144
+    validations:
+      required: true
+  - type: input
+    id: mod
+    attributes:
+      label: Mod
+      description: The mod you were playing, with its version. Leave it blank for the base game.
+      placeholder: 1990s Edition 1.0
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: And what you expected instead. A screenshot or a short video helps.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps
+      description: What to do to see it, from starting the game.
+      placeholder: |
+        1. Start JAM NOW
+        2. Pick the Lakers and the Celtics
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: problem-report
+    attributes:
+      label: Problem report
+      description: |
+        In the launcher, click **Report a problem**, then drag the zip into this box. It holds the game's latest logs and crash report, your settings, and your PC's Windows version, processor, memory and graphics card. Logs can show folder paths with your Windows user name.
+        If the launcher won't open, say so here instead.

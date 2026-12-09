@@ -1,0 +1,41 @@
+name: Mod request
+description: Ask for a mod to work here, or suggest one to make.
+title: "[Mod] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Mods go on the game by dropping the download on the launcher (Add a mod). The community's PS3 mods already work that way. Tell us about one that doesn't, or one you'd like to see.
+  - type: input
+    id: mod
+    attributes:
+      label: The mod
+      description: Its name, and a link to where it's published.
+      placeholder: Name, https://...
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What it is
+      options:
+        - A PS3 mod that doesn't work here
+        - A mod I made, for others to play
+        - An idea for a mod
+    validations:
+      required: true
+  - type: textarea
+    id: wanted
+    attributes:
+      label: What you want
+      description: What it changes in the game, or what goes wrong when you add it. If Add a mod printed an error, paste it.
+    validations:
+      required: true
+  - type: checkboxes
+    id: links-only
+    attributes:
+      label: No files
+      options:
+        - label: I linked the mod and attached no game files or mod files.
+          required: true

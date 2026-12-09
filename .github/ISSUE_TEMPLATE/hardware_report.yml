@@ -1,0 +1,74 @@
+name: Hardware report
+description: Tell us how the game runs on your PC, good or bad.
+title: "[Hardware] "
+labels: ["hardware"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The README's minimum spec hasn't been tried on a PC that slow yet, so reports from older hardware are very welcome. Good ones are too: they tell us what the recommended column should say.
+        The launcher's **Report a problem** zip lists your PC. You can attach it instead of typing it all.
+  - type: input
+    id: cpu
+    attributes:
+      label: CPU
+      placeholder: Ryzen 3 3100
+    validations:
+      required: true
+  - type: input
+    id: gpu
+    attributes:
+      label: Graphics card
+      description: And its driver version, if you know it.
+      placeholder: GTX 1050 Ti, driver 566.36
+    validations:
+      required: true
+  - type: input
+    id: memory
+    attributes:
+      label: Memory
+      placeholder: 8 GB
+  - type: input
+    id: windows
+    attributes:
+      label: Windows
+      placeholder: Windows 10 22H2
+  - type: input
+    id: resolution
+    attributes:
+      label: Resolution and display
+      description: The game's Resolution and Anti-aliasing settings, and your display's size and refresh rate.
+      placeholder: 1080p, 2x AA, on a 1080p 60 Hz display
+    validations:
+      required: true
+  - type: input
+    id: frame-rate
+    attributes:
+      label: Frame rate held
+      description: What F3 shows in a match, and the Frame Rate setting you chose.
+      placeholder: 60 fps
+    validations:
+      required: true
+  - type: dropdown
+    id: how
+    attributes:
+      label: How it plays
+      options:
+        - Smooth
+        - Mostly smooth, with a few hitches
+        - Choppy
+        - It starts, but I can't play
+        - It doesn't start, or the build fails
+    validations:
+      required: true
+  - type: input
+    id: build-time
+    attributes:
+      label: First build
+      description: How long Build game took, if you timed it.
+      placeholder: 12 minutes
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything else
+      description: A screenshot of F3 during a match is good.
