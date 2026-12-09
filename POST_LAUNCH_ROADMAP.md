@@ -62,7 +62,7 @@ quadrantChart
 | 6 | [Smaller Clang](#6-a-smaller-clang) | Medium: the biggest part of the setup left | Days | Fill-in |
 | 1b | [Linux and Steam Deck: the build](#1-linux-and-steam-deck) | High | 2–4 weeks, if the first look is good | Big bet |
 | 7 | [Online play (M8)](#7-online-play-m8) | Highest overall | 6–8 weeks | Big bet |
-| 8a | [Commentary says modded names](#8a-commentary-says-modded-names) | High: the complaint repeated most across the three mods | 2–3 weeks | Do first |
+| 8a | [Commentary says modded names](#8a-commentary-says-modded-names) | High: the complaint repeated most across the three mods | 1–2 weeks (catalog done; no splicing needed) | Do first |
 | 8b | [Two-man teams without blank players](#8b-two-man-teams-without-blank-players) | Medium: removes a workaround players can see | 1–2 weeks | Fill-in |
 | 8c | [More teams, arenas and players](#8c-more-teams-arenas-and-players) | Highest for mod makers: nothing else lifts it | 2–3 weeks (teams, players and jerseys done) | Big bet |
 
@@ -232,19 +232,53 @@ already in the player's own copy. New mod-maker tools go in the mod tools reposi
 
 | # | Step | Done when | Time |
 |---|---|---|---|
-| 1 | **Clip catalog.** Get every clip out as WAV and list, per `SpeechID`, what each name clip says: a last name, or a full name. For teams, list per kind of line whether it says the city or the nickname. Also check what `playerID` 9999 is. Use vgmstream if it reads EA's `.sbr`/`.sbs` with XMA; that's a download, so ask first. Otherwise, add a debug flag that plays one clip by id in the game, and record it with `audio_meter.ps1 -Game -Wav`. | A table that says, for every name and team line, what's spoken | 2–3 days |
-| 2 | **The hook.** In Ghidra, find where a phrase's tags become a clip (the graffiti lookup) and how a sentence plays its phrases in order. A `SpeechID` in the mod's table plays as two or more clips back to back, as if the sentence had one more phrase. Measure the gap between them and tune it against the silence at the clips' ends. In `src/nbajam_speech.cpp`. | "Anthony" + "Davis" plays in a match, in every bank, with a natural gap | 1 week |
-| 3 | **The mod's table.** A `speech.toml` in the mod, for example `[players] 400 = [26, 49]` (Carmelo Anthony's clip, then Baron Davis's) and the same for teams, by kind of line. A tool suggests the splices from the mod's roster (last-name matches, first names that are someone's last name), gives each spliced player an unused `SpeechID` in `bounce.db`, and writes the table. Players with no match stay as they are. | Legends' names that the catalog can cover are in the table | 2–3 days |
-| 4 | **Clip trimming, only if step 1 finds full names.** Play part of a clip, from one time to another, so "Davis" can come out of "Baron Davis". Stopping early is easy. Starting late needs the XMA decoder to skip ahead, so look at the SDK's XMA path first. | A trimmed part sounds clean at both ends | 1 week |
-| 5 | **Checks.** Scripted Legends matches with spliced and unspliced players. Record the game's audio only and listen; the base game's commentary is unchanged. | Every bank says the spliced names; nothing else changes | 2 days |
+| 1 | **Clip catalog.** Done 2026-12-08: `tools/commentary_clips.tsv` (results below). Get every clip out as WAV and list, per `SpeechID`, what each name clip says: a last name, or a full name. For teams, list per kind of line whether it says the city or the nickname. Also check what `playerID` 9999 is. Use vgmstream if it reads EA's `.sbr`/`.sbs` with XMA; that's a download, so ask first. Otherwise, add a debug flag that plays one clip by id in the game, and record it with `audio_meter.ps1 -Game -Wav`. | A table that says, for every name and team line, what's spoken | 2–3 days |
+| 2 | **Take tables, as data first.** `graffitiruntime.xml` is plain XML the game loads at run time, and a `playerID_<n>_2` table is just a list of clip keys. Test whether a mod's copy is honoured: a new table at an unused value (400) holding only Joe Johnson's last-name takes, and a test player given `SpeechID` 400. If the game reads it, no code is needed. If not, find the graffiti lookup in Ghidra and filter the takes there (`src/nbajam_speech.cpp`). | A player on 400 hears "Johnson" lines and never "Joe Johnson with" | 2–3 days |
+| 3 | **The mod tool.** From the mod's roster: each namesake gets a new `SpeechID` whose table holds the namesake speaker's last-name takes only (no full-name, first-name or nickname takes). Each team on another team's ID gets a table with the city takes of one and the nickname takes of the other (the Charlotte Hornets: the Bobcats' "Charlotte" takes, New Orleans' "Hornets" takes), leaving out intros that name the wrong team. It writes the mod's `graffitiruntime.xml` and the new `SpeechID`s in `bounce.db`, from `tools/commentary_clips.tsv`. | Legends' namesakes and renamed teams are covered | 2–3 days |
+| 4 | ~~**Clip splicing and trimming.**~~ Dropped 2026-12-08: the player lines say the last name alone, so no name needs two clips, and no clip in the bank says the surnames of the players who have none. Team intros say city and nickname inside one sentence; a renamed team goes without them. | — | — |
+| 5 | **Checks.** Scripted Legends matches with remapped players and teams. Record the game's audio only and listen; the base game's commentary is unchanged. | Every remapped name is right in every line it gets; nothing else changes | 2 days |
 
-**Open questions the catalog answers:** which bank to use for each part. `PS_ATT_HERES` has
-"Here's" in front, so "Here's Anthony" + "Here's Davis" would be wrong; the second part may need a
-neutral bank. And whether a player with no clips should get generic lines (9999) instead of
-silence.
+**Open questions the catalog answered:** which bank to use for each part of a splice (none:
+the lines say the last name alone, so there's nothing to splice), and whether a player with no
+clips should get 9999's lines (no: they're guest names, so silence is better).
 
 **Tools:** the Ghidra MCP for the speech module, vgmstream or the game itself for the
 catalog, `audio_meter.ps1 -Game -Wav` for the checks, and `tools/tdb.py` for `SpeechID`.
+
+**Step 1 results (2026-12-08).**
+- **How it was made.** vgmstream (r2168, from its GitHub releases, kept outside the
+  repository) reads `samples.sbr`: 11,872 XMA2 clips, 44.1 kHz mono. `-m -I -s 1 -S 0` lists
+  every clip's length as JSON in 23 s, and `-s N -o x.wav` decodes one. A clip's stream name is
+  its key in hex. `samples.xml` names each key after its recording: phrase type, a code from the
+  name (two letters of the first, five of the last), and the take (`01`, `NK` for nickname,
+  `R1` for a re-record), as in `PS_ATT_HERES_JOJOHNS_01`. `graffitiruntime.xml`'s
+  `playerID_<SpeechID>_2` and `teamID_<SpeechID>_2`/`_3` tables list the keys. whisper.cpp
+  (b5907 with the `small.en` model, also outside the repository) transcribed the 2,977 player
+  name clips and 723 team lines with no hint, in about 12 minutes at idle priority, using
+  `-ac 384` (a 7.7 s window instead of 30 s).
+- **The table:** `tools/commentary_clips.tsv`, one row per clip: index, key, name, tag,
+  `SpeechID`, phrase type, code, take, the base game's name for that `SpeechID`, the transcript,
+  length, and `says`. `says` is worked out from the transcript: `last`, `first`, `full` or
+  `other` for players, and `city`, `nickname`, `both` or `neither` for teams. It's automatic, so
+  read `other`/`neither` rows by their transcript: most are surnames Whisper spells by ear
+  ("Elijah won" for Olajuwon), nicknames ("the mailman") or short forms ("the Mavs").
+- **Players say the last name.** In take 1 of eight phrase types, 55–72% of transcripts match
+  the last name, and most of the rest are misheard surnames. `PS_W_SUF_MED` take 1 says the full
+  name ("Joe Johnson with…", 62%), and its later takes say the last name. The extra takes some
+  players have say the first name or a nickname ("Dominique!", "'Nique!").
+- **Teams say one or the other.** Each short line (tip-off, up by, down by, won, lost) has a
+  nickname take ("The Bobcats win the tip!") and a city take ("Charlotte wins the tip.").
+  `INTRO_HOME`, `INTRO_AWAY` and `FE_TEAM` say both ("This is the Charlotte Bobcats").
+- **`playerID` 9999 is a pool of guest names** (Mark Cuban, Mrs. Claus, Sean Elliott, Black
+  Thought), not generic lines. A player with no clips is better left silent.
+- **What the mods' players hear.** About 50 to 57 players per mod are namesakes (Jalen Johnson
+  on Joe Johnson's clips, Draymond Green on Jeff Green's): most lines already say the right
+  last name, and only the full-name and first-name takes are wrong. About 150 to 240 per mod
+  have someone else's clips or none (`SpeechID` 511), and for only one to three of those does any
+  speaker share their last name (Moses Malone and Karl Malone). So the bank can't say most
+  of those names at all, and splicing two clips wouldn't change that.
+- **So steps 2 to 4 change:** take selection instead of splicing, perhaps as data alone (steps
+  above). Teams gain the most: a renamed team gets every short line right.
 
 ### 8b. Two-man teams without blank players
 
