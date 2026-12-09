@@ -41,10 +41,9 @@ another mod. Mod tools 1.3.0 are out from their own repository.
   one PC, with per-install identity, limits for strangers, game reports that must agree, bans and
   renames. It stays local until online play is complete.
 - **Ready to ship, not online:** jerseys for teams numbered 67 and up (`src/nbajam_jerseys.cpp`),
-  sharing a mod as one zip, Add a mod taking NBA Jam OFE+ mods (launcher), and the commentary
-  saying a mod's names (CT-1, `tools/mod_commentary.py`; it reaches players with the next mod
-  tools release). The mod tools'
-  newer work is already out in tools 1.3.0. The launcher's name button is ready too, but the
+  sharing a mod as one zip, and Add a mod taking NBA Jam OFE+ mods (launcher). The mod tools'
+  newer work is already out, up to tools 1.6.0 (2026-12-09) with the commentary saying a mod's
+  names (CT-1). The launcher's name button is ready too, but the
   `player_name` setting it writes lives in `src/nbajam_net.cpp`, which isn't on GitHub. That
   setting has to move to a file that is on GitHub before the button can ship (QL-5).
 
@@ -112,7 +111,7 @@ servers, and HD art.
 
 | ID | Item | Done when | Size | Status |
 |---|---|---|---|---|
-| CT-1 | **Commentary says modded names** (POST_LAUNCH 8a). Step 2: take tables as data, so a player on a new `SpeechID` hears only last-name takes. Step 3: the mod tool writes `graffitiruntime.xml` and the new `SpeechID`s from the roster. Step 5: the checks. The docs credit johnz1 for the idea. | Legends' namesakes and renamed teams are named right, and the base game is unchanged | M | ✅ 2026-12-09, `tools/mod_commentary.py`, which `mod_import.py` runs on every import; the findings are in POST_LAUNCH 8a. It needs a mod tools release (CT-8) |
+| CT-1 | **Commentary says modded names** (POST_LAUNCH 8a). Step 2: take tables as data, so a player on a new `SpeechID` hears only last-name takes. Step 3: the mod tool writes `graffitiruntime.xml` and the new `SpeechID`s from the roster. Step 5: the checks. The docs credit johnz1 for the idea. | Legends' namesakes and renamed teams are named right, and the base game is unchanged | M | ✅ 2026-12-09, `tools/mod_commentary.py`, which `mod_import.py` runs on every import; the findings are in POST_LAUNCH 8a. Out in mod tools 1.6.0 the same day |
 | CT-2 | **Two-man teams without blank players** (8b). | Teams 46 and 56 and Legends' two-man teams let you pick either player | M | ⬜ |
 | CT-3 | **More arenas** (8c step 4). | A match plays in arena 44 | M | ⬜ |
 | CT-4 | **New player looks** (8c step 5): `attribdb.py` adds a `ge_gen3player` collection. | A new player with a look of his own plays a match | M | ⬜ |
@@ -260,8 +259,8 @@ hit is fixed. 1.2 to 1.4 can ship while Track 4 runs, because they touch separat
 
 Sessions can run in parallel where the code is separate, but only one runs the game at a time.
 
-1. ~~**CT-1**~~ (done 2026-12-09; FX-1 is done), then **1.2** with the work that's waiting to
-   ship, and a mod tools release with `mod_commentary.py`.
+1. ~~**CT-1**~~ (done 2026-12-09, out in mod tools 1.6.0; FX-1 is done), then **1.2** with the
+   work that's waiting to ship.
 2. **O1** in its own session, alongside: online is separate code.
 3. **PH-1**, and apply for **PH-2** early, since approval takes time.
 4. **O2** as soon as a friend can test. It needs people, so book it.
