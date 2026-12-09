@@ -67,6 +67,7 @@
 
 #include "nbajam_lockstep.h"
 #include "nbajam_mods.h"
+#include "nbajam_player_name.h"
 #include "nbajam_source_id.h"
 #include "nbajam_runtime_export.h"
 
@@ -89,12 +90,6 @@ REXCVAR_DEFINE_STRING(online_identity, "", "nbajam/Online",
                       "File keeping this install's online identity, a random XUID and the "
                       "secret that proves it (empty = online_identity.toml in the saves "
                       "folder); two copies on one PC need different ones")
-    .lifecycle(rex::cvar::Lifecycle::kRequiresRestart);
-
-REXCVAR_DEFINE_STRING(player_name, "", "nbajam/Game",
-                      "Your name: player 1's in the game and your gamertag online. Letters, "
-                      "digits and single spaces, starting with a letter, up to 15 characters "
-                      "(empty = the profile's, \"User\")")
     .lifecycle(rex::cvar::Lifecycle::kRequiresRestart);
 
 REXCVAR_DEFINE_STRING(online_gamertag, "", "nbajam/Online",
@@ -893,44 +888,16 @@ uint64_t UserXuid(uint32_t user_index) {
   return State().xuid | (uint64_t(user_index & 3) << 32);
 }
 
-// A name as the online server keeps it (clean_gamertag in server/storage.py), so the game
-// shows the same one: ASCII letters, digits and single spaces, starting with a letter, at
-// most `limit` characters. Other characters are dropped. Empty when nothing is left.
-std::string CleanName(std::string_view raw, size_t limit) {
-  std::string name;
-  bool space = false;
-  for (const char c : raw) {
-    const bool letter = (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z');
-    const bool digit = c >= '0' && c <= '9';
-    if (c == ' ') {
-      space = true;
-    } else if (letter || (digit && !name.empty())) {
-      if (space && !name.empty()) {
-        name += ' ';
-      }
-      name += c;
-      space = false;
-    }
-  }
-  name.resize(std::min(name.size(), limit));
-  while (!name.empty() && name.back() == ' ') {
-    name.pop_back();
-  }
-  return name;
-}
-
 // Local player k's name: online_gamertag when online (a second copy on one PC), else
-// player_name, else the profile's ("User"). Extra local players are named like Xbox
+// player_name, else the profile's ("User") (nbajam::PlayerName, nbajam_player_name.cpp).
+// The server cleans names as nbajam::CleanName does (clean_gamertag in server/storage.py). Extra local players are named like Xbox
 // guests: "Name(1)", "Name(2)".
 std::string UserGamertag(uint32_t user_index) {
   const std::string suffix = user_index ? "(" + std::to_string(user_index) + ")" : "";
   const size_t limit = 15 - suffix.size();
-  std::string name = Online() ? CleanName(REXCVAR_GET(online_gamertag), limit) : "";
+  std::string name = Online() ? nbajam::CleanName(REXCVAR_GET(online_gamertag), limit) : "";
   if (name.empty()) {
-    name = CleanName(REXCVAR_GET(player_name), limit);
-  }
-  if (name.empty()) {
-    name = REX_KERNEL_STATE()->user_profile()->name().substr(0, limit);
+    name = nbajam::PlayerName(limit);
   }
   static std::atomic<bool> logged{false};
   if (user_index == 0 && !logged.exchange(true)) {

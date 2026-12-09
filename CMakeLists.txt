@@ -76,6 +76,9 @@ add_custom_command(
     VERBATIM)
 target_sources(nbajam PRIVATE "${NBAJAM_SOURCE_ID_H}")
 target_include_directories(nbajam PRIVATE "${CMAKE_BINARY_DIR}/generated_id")
+# Online play is built in: nbajam_net.cpp answers the user-name calls itself, so
+# nbajam_player_name.cpp leaves them to it.
+target_compile_definitions(nbajam PRIVATE NBAJAM_ONLINE=1)
 
 # Recomp Achievements (thirdparty/rl-achievements, see THIRD_PARTY.md): passes the game's
 # unlocks on to RecompLauncher (src/nbajam_recomp_achievements.cpp). Does nothing outside it.
