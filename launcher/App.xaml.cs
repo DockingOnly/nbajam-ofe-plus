@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Windows.Media;
 using System.Windows.Threading;
 
 namespace NbaJamLauncher;
@@ -15,6 +16,8 @@ public partial class App : Application
             Shutdown(LauncherCli.Run(e.Args));
             return;
         }
+        // Dock UI's glass in NBA Jam's colour, the ball on fire (App.xaml).
+        DockUi.DockTheme.SetAccent(Color.FromRgb(0xFF, 0x8A, 0x2A), animate: false);
         new MainWindow().Show();
     }
 

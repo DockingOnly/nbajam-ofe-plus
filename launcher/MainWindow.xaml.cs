@@ -11,6 +11,7 @@ using System.Windows.Media.Imaging;
 using System.Windows.Shell;
 using System.Windows.Shapes;
 using System.Windows.Threading;
+using DockUi;
 using IOPath = System.IO.Path;
 
 namespace NbaJamLauncher;
@@ -77,14 +78,29 @@ public partial class MainWindow : Window, IBuildReporter
     /// <summary>For working on the launcher's look: NBAJAM_LAUNCHER_SHOT=&lt;file.png&gt; saves the
     /// window as a picture a moment after it opens, then closes it. NBAJAM_LAUNCHER_SCREEN=mods,
     /// =name, =modimport, =build or =install shows that screen or dialog first (the build screen and the
-    /// mod import with sample progress).</summary>
+    /// mod import with sample progress); =ready and =achievements show the ready screen or the
+    /// achievements page even without a built game, =toast the ready screen with a toast.</summary>
     async Task SnapshotIfAskedAsync()
     {
         string? shot = Environment.GetEnvironmentVariable("NBAJAM_LAUNCHER_SHOT");
         if (string.IsNullOrEmpty(shot)) return;
         await Task.Delay(1500);
+        int settle = 900;
         switch (Environment.GetEnvironmentVariable("NBAJAM_LAUNCHER_SCREEN"))
         {
+            case "ready":
+                ShowReady();
+                break;
+            case "achievements":
+                ShowReady();
+                ShowAchievements();
+                settle = 2600;  // the ring fills and the rows arrive
+                break;
+            case "toast":
+                ShowReady();
+                Toast("Game built", "NBA Jam OFE+ is ready to play. Built in 12 min 40 s.", reward: true);
+                settle = 1200;
+                break;
             case "mods":
                 ModButton_Click(this, new RoutedEventArgs());
                 break;
@@ -115,7 +131,7 @@ public partial class MainWindow : Window, IBuildReporter
                 SetProgress(Stage.Compile, 0.42, "1,212 of 2,886 files");
                 break;
         }
-        await Task.Delay(900);
+        await Task.Delay(settle);
         var root = (FrameworkElement)Content;
         var bitmap = new RenderTargetBitmap((int)root.ActualWidth, (int)root.ActualHeight, 96, 96, PixelFormats.Pbgra32);
         bitmap.Render(root);
@@ -130,6 +146,8 @@ public partial class MainWindow : Window, IBuildReporter
 
     void ShowPanel(FrameworkElement panel, int step)
     {
+        AchievementsPage.Visibility = Visibility.Collapsed;
+        Steps.Visibility = Visibility.Visible;
         foreach (var p in new FrameworkElement[] { SetupPanel, BuildPanel, ReadyPanel })
         {
             if (p == panel)
@@ -202,7 +220,7 @@ public partial class MainWindow : Window, IBuildReporter
         }
         else
         {
-            ToolsIconHost.Content = MakeGlyph("", (Brush)FindResource("AccentBrush"), 16);
+            ToolsIconHost.Content = Accent(MakeGlyph("", Brushes.Transparent, 16), TextBlock.ForegroundProperty, "Dock.AccentText");
             var missing = _tools.Missing;
             string names = ToolchainLocator.JoinNames(missing);
             if (_tools.ModifyTarget is { } buildTools)
@@ -268,7 +286,7 @@ public partial class MainWindow : Window, IBuildReporter
         DropEmpty.Visibility = s == null ? Visibility.Visible : Visibility.Collapsed;
         DropChosen.Visibility = s == null ? Visibility.Collapsed : Visibility.Visible;
         DropBorder.StrokeDashArray = s == null ? new DoubleCollection([5, 4]) : null;
-        DropBorder.Stroke = (Brush)new BrushConverter().ConvertFrom(s == null ? "#6A4636" : "#4E3830")!;
+        DropBorder.Stroke = (Brush)new BrushConverter().ConvertFrom(s == null ? "#38FFFFFF" : "#24FFFFFF")!;
         if (s != null)
         {
             GameName.Text = s.DisplayName;
@@ -324,8 +342,8 @@ public partial class MainWindow : Window, IBuildReporter
         e.Handled = true;
         if (ok)
         {
-            DropBorder.Stroke = (Brush)FindResource("AccentBrush");
-            DropBorder.Fill = new SolidColorBrush(Color.FromArgb(0x1C, 0xFF, 0x8A, 0x2A));
+            Accent(DropBorder, Shape.StrokeProperty);
+            Accent(DropBorder, Shape.FillProperty, "Dock.AccentGlow");
         }
     }
 
@@ -424,7 +442,7 @@ public partial class MainWindow : Window, IBuildReporter
     {
         if (_source == null || _kit == null || _tools == null) return;
         ShowPanel(BuildPanel, 1);
-        BuildHeading.Text = "HEATING UP";
+        BuildHeading.Text = "Heating up";
         BuildError.Visibility = Visibility.Collapsed;
         RetryButton.Visibility = BackButton.Visibility = OpenLogButton.Visibility = Visibility.Collapsed;
         CancelButton.Visibility = Visibility.Visible;
@@ -486,13 +504,14 @@ public partial class MainWindow : Window, IBuildReporter
 
     void OnBuildSucceeded()
     {
-        BuildHeading.Text = "YOU'RE ON FIRE!";
+        BuildHeading.Text = "You're on fire!";
         BuildPercent.Text = "100%";
         OverallBar.Value = 1;
         BuildSubtitle.Text = $"Built in {FormatDuration(_buildClock.Elapsed)}.";
         CancelButton.Visibility = Visibility.Collapsed;
         TaskbarItemInfo.ProgressState = TaskbarItemProgressState.None;
         Flash();
+        Toast("Game built", $"NBA Jam OFE+ is ready to play. Built in {FormatDuration(_buildClock.Elapsed)}.", reward: true);
         _source = null;
         var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1.4) };
         timer.Tick += (_, _) => { timer.Stop(); ShowReady(); };
@@ -503,7 +522,7 @@ public partial class MainWindow : Window, IBuildReporter
     {
         if (_rows.TryGetValue(stage, out var row) && row.State == StageState.Active)
             SetStage(stage, cancelled ? StageState.Pending : StageState.Failed, cancelled ? "Stopped" : "Failed");
-        BuildHeading.Text = cancelled ? "TIMEOUT" : "THE BUILD STOPPED";
+        BuildHeading.Text = cancelled ? "Timeout" : "The build stopped";
         BuildSubtitle.Text = $"After {FormatDuration(_buildClock.Elapsed)}.";
         BuildErrorIcon.Text = cancelled ? "" : "";
         BuildErrorIcon.Foreground = (Brush)FindResource(cancelled ? "WarningBrush" : "ErrorBrush");
@@ -513,6 +532,7 @@ public partial class MainWindow : Window, IBuildReporter
         BuildErrorHint.Text = hint ?? "";
         BuildErrorHint.Visibility = string.IsNullOrEmpty(hint) ? Visibility.Collapsed : Visibility.Visible;
         BuildError.Visibility = Visibility.Visible;
+        if (!cancelled) Toast("Build stopped", message, seconds: 6);
         CancelButton.Visibility = Visibility.Collapsed;
         RetryButton.Visibility = BackButton.Visibility = Visibility.Visible;
         OpenLogButton.Visibility = File.Exists(AppPaths.BuildLog) ? Visibility.Visible : Visibility.Collapsed;
@@ -662,6 +682,7 @@ public partial class MainWindow : Window, IBuildReporter
     void ShowReady()
     {
         ShowPanel(ReadyPanel, 2);
+        RefreshAchievementsButton();
         PlayError.Visibility = Visibility.Collapsed;
         var banner = LoadImage(IOPath.Combine(AppPaths.GameDir, "banner.png"));
         Banner.Source = banner;
@@ -782,8 +803,7 @@ public partial class MainWindow : Window, IBuildReporter
 
     Button ModRow(string id, string name, string detail, bool chosen)
     {
-        var accent = (Brush)FindResource("AccentBrush");
-        var check = MakeGlyph(chosen ? "" : "", accent, 14);
+        var check = Accent(MakeGlyph(chosen ? "" : "", Brushes.Transparent, 14), TextBlock.ForegroundProperty, "Dock.AccentText");
         check.Width = 22;
         var text = new StackPanel { Margin = new Thickness(10, 0, 0, 0) };
         text.Children.Add(new TextBlock { Text = name, FontSize = 14, FontWeight = chosen ? FontWeights.SemiBold : FontWeights.Normal, Foreground = (Brush)FindResource("TextBrush") });
@@ -793,11 +813,15 @@ public partial class MainWindow : Window, IBuildReporter
         row.Children.Add(text);
         var button = new Button
         {
-            Style = (Style)FindResource("SecondaryButton"), Content = row, Margin = new Thickness(0, 0, 0, 8),
+            Style = (Style)FindResource("RowButton"), Content = row, Margin = new Thickness(0, 0, 0, 8),
             HorizontalContentAlignment = HorizontalAlignment.Left, Padding = new Thickness(12, 9, 12, 9),
         };
         System.Windows.Automation.AutomationProperties.SetName(button, chosen ? name + " (chosen)" : name);
-        if (chosen) button.BorderBrush = accent;
+        if (chosen)
+        {
+            Accent(button, Control.BorderBrushProperty);
+            Accent(button, Control.BackgroundProperty, "Dock.AccentGlow");
+        }
         button.Click += (_, _) =>
         {
             try { Mods.Choose(id); }
@@ -922,6 +946,59 @@ public partial class MainWindow : Window, IBuildReporter
         RefreshModButton();
     }
 
+    // ------------------------------------------------------------------ achievements (Dock.Wpf)
+
+    FrameworkElement? _beforeAchievements;  // the screen the achievements page covers
+
+    static AchievementSummary? LoadAchievements() =>
+        AchievementStore.Load(AppPaths.AchievementsDir, GameSource.TitleId.ToString("X8"));
+
+    void RefreshAchievementsButton()
+    {
+        var summary = LoadAchievements();
+        AchievementsButtonText.Text = summary == null ? "Achievements" : $"Achievements · {summary.Earned}/{summary.Total}";
+    }
+
+    void Achievements_Click(object sender, RoutedEventArgs e) => ShowAchievements();
+
+    /// <summary>Dock UI's achievements page in place of the screen, read fresh from the files the
+    /// game keeps (it writes the list at every start; "Play once" until then).</summary>
+    void ShowAchievements()
+    {
+        if (AchievementsPage.Visibility == Visibility.Visible) return;
+        var panels = new FrameworkElement[] { SetupPanel, BuildPanel, ReadyPanel };
+        _beforeAchievements = panels.FirstOrDefault(p => p.Visibility == Visibility.Visible);
+        foreach (var p in panels) p.Visibility = Visibility.Collapsed;
+        Steps.Visibility = Visibility.Collapsed;
+        PlayButton.IsDefault = false;  // Enter on the page never starts the game behind it
+        AchievementsPage.Summary = LoadAchievements();
+        AchievementsPage.Visibility = Visibility.Visible;
+        AchievementsPage.Opacity = 0;
+        AchievementsPage.BeginAnimation(OpacityProperty, new DoubleAnimation(1, TimeSpan.FromMilliseconds(200)));
+        AchievementsPage.Replay();
+    }
+
+    void Achievements_Close(object? sender, EventArgs e)
+    {
+        AchievementsPage.Visibility = Visibility.Collapsed;
+        Steps.Visibility = Visibility.Visible;
+        var panel = _beforeAchievements ?? ReadyPanel;
+        panel.Visibility = Visibility.Visible;
+        panel.Opacity = 0;
+        panel.BeginAnimation(OpacityProperty, new DoubleAnimation(1, TimeSpan.FromMilliseconds(180)));
+        PlayButton.IsDefault = panel == ReadyPanel;
+        if (panel == ReadyPanel)
+        {
+            RefreshAchievementsButton();
+            AchievementsButton.Focus();
+        }
+    }
+
+    /// <summary>A Dock UI toast at the top of the window (build and update messages). Queued
+    /// behind layout, so one shown while the window opens still finds the host.</summary>
+    void Toast(string caption, string text, double seconds = 4.5, bool reward = false) =>
+        Dispatcher.BeginInvoke(DispatcherPriority.Background, () => DockToasts.Show(caption, text, seconds, reward));
+
     // ------------------------------------------------------------------ updates (Updater.cs)
 
     Project.Release? _release;          // the newer release found, if any
@@ -935,13 +1012,15 @@ public partial class MainWindow : Window, IBuildReporter
         if (latest != null) ShowReleaseNotice(latest);
     }
 
-    void ShowReleaseNotice(Project.Release latest)
+    void ShowReleaseNotice(Project.Release latest, bool toast = true)
     {
         var current = Project.CurrentVersion(_kit);
         if (current == null || latest.Version <= current || _updateCts != null) return;
+        bool isNew = _release?.Version != latest.Version;
         _release = latest;
         ReleaseNoticeText.Text = $"Version {latest.Version} is out (you have {current}).";
         ReleaseNotice.Visibility = Visibility.Visible;
+        if (toast && isNew) Toast("Update available", $"NBA Jam OFE+ {latest.Version} is out. Update now from the launcher.");
     }
 
     async void CheckForUpdates_Click(object sender, RoutedEventArgs e)
@@ -978,11 +1057,10 @@ public partial class MainWindow : Window, IBuildReporter
         }
         if (current != null && latest.Version <= current)
         {
-            await ShowDialogAsync("", "You're up to date",
-                $"Version {current} is the newest release of NBA Jam OFE+.", "OK", null, "What's new", latest.Url);
+            Toast("You're up to date", $"Version {current} is the newest release of NBA Jam OFE+.");
             return;
         }
-        ShowReleaseNotice(latest);
+        ShowReleaseNotice(latest, toast: false);  // the dialog asks next
         await OfferUpdateAsync(latest);
     }
 
@@ -1106,9 +1184,7 @@ public partial class MainWindow : Window, IBuildReporter
         bool needsRebuild = AppPaths.GameBuilt && _kit != null && BuildInfo.Load() is { } info && info.KitVersion != _kit.Version;
         if (!needsRebuild)
         {
-            await ShowDialogAsync("", $"Updated to {done.Version}",
-                "NBA Jam OFE+ is up to date. Your game files, saves, settings and mods are as they were.",
-                "OK", null, done.Url != null ? "What's new" : null, done.Url);
+            Toast($"Updated to {done.Version}", "Your game files, saves, settings and mods are as they were.", reward: true);
             return;
         }
         bool rebuild = await ShowDialogAsync("", $"Updated to {done.Version}",
@@ -1327,7 +1403,7 @@ public partial class MainWindow : Window, IBuildReporter
         int round = 2, dark = 1;
         DwmSetWindowAttribute(hwnd, 33, ref round, sizeof(int));  // DWMWA_WINDOW_CORNER_PREFERENCE: round
         DwmSetWindowAttribute(hwnd, 20, ref dark, sizeof(int));   // DWMWA_USE_IMMERSIVE_DARK_MODE
-        int border = 0x002C2A3A;                                    // COLORREF (BGR) for #3A2A2C
+        int border = 0x00382F2A;                                    // COLORREF (BGR) for #2A2F38
         DwmSetWindowAttribute(hwnd, 34, ref border, sizeof(int)); // DWMWA_BORDER_COLOR
     }
 
@@ -1365,7 +1441,7 @@ public partial class MainWindow : Window, IBuildReporter
         for (int i = 0; i < names.Length; i++)
         {
             if (i > 0)
-                Steps.Children.Add(new Rectangle { Width = 44, Height = 2, Margin = new Thickness(12, 0, 12, 0), VerticalAlignment = VerticalAlignment.Center, Fill = new SolidColorBrush(Color.FromRgb(0x3A, 0x2A, 0x2C)), RadiusX = 1, RadiusY = 1 });
+                Steps.Children.Add(new Rectangle { Width = 44, Height = 2, Margin = new Thickness(12, 0, 12, 0), VerticalAlignment = VerticalAlignment.Center, Fill = (Brush)FindResource("LineBrush"), RadiusX = 1, RadiusY = 1 });
             var circle = new Border { Width = 24, Height = 24, CornerRadius = new CornerRadius(12), BorderThickness = new Thickness(1.5) };
             circle.Child = new TextBlock { FontSize = 12, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
             var label = new TextBlock { Text = names[i], FontSize = 13, Margin = new Thickness(9, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
@@ -1378,7 +1454,6 @@ public partial class MainWindow : Window, IBuildReporter
 
     void SetStep(int current)
     {
-        var accent = (Brush)FindResource("AccentBrush");
         foreach (var item in Steps.Children.OfType<StackPanel>())
         {
             int i = (int)item.Tag;
@@ -1387,30 +1462,30 @@ public partial class MainWindow : Window, IBuildReporter
             var label = (TextBlock)item.Children[1];
             if (i < current)
             {
-                circle.Background = new SolidColorBrush(Color.FromArgb(0x26, 0xFF, 0x8A, 0x2A));
-                circle.BorderBrush = accent;
+                circle.Background = new SolidColorBrush(Color.FromArgb(0x14, 0xFF, 0xFF, 0xFF));
+                Accent(circle, Border.BorderBrushProperty);
                 text.Text = "";
                 text.FontFamily = (FontFamily)FindResource("IconFont");
                 text.FontSize = 11;
-                text.Foreground = accent;
+                Accent(text, TextBlock.ForegroundProperty, "Dock.AccentText");
                 label.Foreground = (Brush)FindResource("MutedBrush");
                 label.FontWeight = FontWeights.Normal;
             }
             else if (i == current)
             {
-                circle.Background = (Brush)FindResource("AccentGradient");
-                circle.BorderBrush = Brushes.Transparent;
+                Accent(circle, Border.BackgroundProperty, "Dock.AccentGlass");
+                circle.BorderBrush = (Brush)FindResource("Dock.GlassRim");
                 text.Text = (i + 1).ToString();
                 text.FontFamily = (FontFamily)FindResource("UiFont");
                 text.FontSize = 12;
-                text.Foreground = Brushes.White;
+                Accent(text, TextBlock.ForegroundProperty, "Dock.OnAccent");
                 label.Foreground = (Brush)FindResource("TextBrush");
                 label.FontWeight = FontWeights.SemiBold;
             }
             else
             {
                 circle.Background = Brushes.Transparent;
-                circle.BorderBrush = new SolidColorBrush(Color.FromRgb(0x4E, 0x3A, 0x36));
+                circle.BorderBrush = (Brush)FindResource("LineBrush");
                 text.Text = (i + 1).ToString();
                 text.FontFamily = (FontFamily)FindResource("UiFont");
                 text.FontSize = 12;
@@ -1425,15 +1500,16 @@ public partial class MainWindow : Window, IBuildReporter
     {
         const double thickness = 2.4;
         double circumference = Math.PI * (size - thickness);
-        var track = new Ellipse { Width = size, Height = size, Stroke = new SolidColorBrush(Color.FromArgb(0x33, 0xFF, 0x8A, 0x2A)), StrokeThickness = thickness };
+        var track = new Ellipse { Width = size, Height = size, Stroke = (Brush)FindResource("LineBrush"), StrokeThickness = thickness };
         var rotate = new RotateTransform();
         var arc = new Ellipse
         {
-            Width = size, Height = size, StrokeThickness = thickness, Stroke = (Brush)FindResource("AccentBrush"),
+            Width = size, Height = size, StrokeThickness = thickness,
             StrokeDashArray = [circumference * 0.3 / thickness, 1000],
             StrokeDashCap = PenLineCap.Round,
             RenderTransformOrigin = new Point(0.5, 0.5), RenderTransform = rotate,
         };
+        Accent(arc, Shape.StrokeProperty);
         rotate.BeginAnimation(RotateTransform.AngleProperty,
             new DoubleAnimation(0, 360, TimeSpan.FromSeconds(0.9)) { RepeatBehavior = RepeatBehavior.Forever });
         var grid = new Grid { Width = size, Height = size };
@@ -1449,7 +1525,7 @@ public partial class MainWindow : Window, IBuildReporter
         {
             case StageState.Done:
             case StageState.Skipped:
-                var color = state == StageState.Done ? Color.FromRgb(0x3D, 0xDC, 0x97) : Color.FromRgb(0x86, 0x72, 0x6A);
+                var color = state == StageState.Done ? Color.FromRgb(0x3D, 0xDC, 0x97) : (Color)FindResource("Dock.TextFaintColor");
                 grid.Children.Add(new Ellipse { Fill = new SolidColorBrush(Color.FromArgb(0x2A, color.R, color.G, color.B)) });
                 grid.Children.Add(MakeGlyph("", new SolidColorBrush(color), size * 0.5));
                 break;
@@ -1458,7 +1534,7 @@ public partial class MainWindow : Window, IBuildReporter
                 grid.Children.Add(MakeGlyph("", (Brush)FindResource("ErrorBrush"), size * 0.45));
                 break;
             default:
-                grid.Children.Add(new Ellipse { Stroke = new SolidColorBrush(Color.FromRgb(0x4E, 0x3A, 0x36)), StrokeThickness = 1.5, Margin = new Thickness(size * 0.15) });
+                grid.Children.Add(new Ellipse { Stroke = (Brush)FindResource("LineBrush"), StrokeThickness = 1.5, Margin = new Thickness(size * 0.15) });
                 break;
         }
         return grid;
@@ -1469,6 +1545,14 @@ public partial class MainWindow : Window, IBuildReporter
         Text = glyph, FontFamily = (FontFamily)FindResource("IconFont"), FontSize = size, Foreground = brush,
         HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
     };
+
+    /// <summary>Gives an element the game colour through a resource reference, so it follows
+    /// DockTheme.SetAccent like XAML's {DynamicResource Dock.Accent...}.</summary>
+    static T Accent<T>(T element, DependencyProperty property, string key = "Dock.Accent") where T : FrameworkElement
+    {
+        element.SetResourceReference(property, key);
+        return element;
+    }
 
     // ================================================================== helpers
 

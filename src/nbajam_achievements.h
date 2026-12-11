@@ -8,13 +8,16 @@
 
 #pragma once
 
+#include <filesystem>
 #include <functional>
 
 namespace nbajam {
 
-// Logs the achievements the runtime loaded and every unlock from then on. Call once the game
-// module is loaded (the runtime reads the title's achievements then).
-void StartAchievements();
+// Logs the achievements the runtime loaded and every unlock from then on, and writes the list
+// and icons next to the saved unlocks in `user_data_root`/achievements (584111EC.list.json,
+// icons/<image>.png) for the launcher's achievements page. Call once the game module is loaded
+// (the runtime reads the title's achievements then).
+void StartAchievements(const std::filesystem::path& user_data_root);
 
 // The app's way to show (true) or hide (false) the panel; it runs later on the UI thread.
 void SetAchievementsShower(std::function<void(bool show)> shower);

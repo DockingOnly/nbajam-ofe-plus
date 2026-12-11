@@ -22,6 +22,11 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- Dock UI's liquid glass, achievements page and toasts (the thirdparty/dock-ui submodule). -->
+    <ProjectReference Include="..\thirdparty\dock-ui\wpf\Dock.Wpf\Dock.Wpf.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Resource Include="launcher.ico" />
     <AssemblyMetadata Include="Repo" Value="$(Repo)" />
   </ItemGroup>

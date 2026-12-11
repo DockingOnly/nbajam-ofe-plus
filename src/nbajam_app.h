@@ -145,7 +145,7 @@ class NbajamApp : public dock::App {
   // known (the window can open before the mod is chosen).
   void OnPreLaunchModule() override {
     dock::App::OnPreLaunchModule();
-    nbajam::StartAchievements();
+    nbajam::StartAchievements(user_data_root());
     nbajam::StartRecompAchievements();  // RecompLauncher's achievements, when it started us
     // Dock UI's unlock toast, unless RecompLauncher shows its own popup instead.
     achievements().RegisterNotificationCallback([](const rex::system::AchievementEvent& event) {

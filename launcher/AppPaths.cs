@@ -34,6 +34,15 @@ static class AppPaths
         ? Path.Combine(data, "cache", "build")
         : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "nbajam", "build");
 
+    /// <summary>The game's user data folder: Documents\nbajam, or RecompLauncher's data folder
+    /// while it runs us (the game follows RECOMPLAUNCHER_DATA the same way, nbajam_app.h).</summary>
+    public static string UserDataDir => RecompLauncherData
+        ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "nbajam");
+
+    /// <summary>The base game's achievements: the runtime's unlocks (584111EC.toml) and the list
+    /// with its icons that the game writes at every start (584111EC.list.json, icons\).</summary>
+    public static string AchievementsDir => Path.Combine(UserDataDir, "achievements");
+
     public static bool GameUnpacked => File.Exists(Path.Combine(GameDir, "default.xex"));
     public static bool GameBuilt => File.Exists(GameExe);
 
