@@ -16,10 +16,6 @@
 #include <filesystem>
 #include <functional>
 
-namespace rex::ui {
-class ImGuiDrawer;
-}
-
 namespace nbajam {
 
 // Lockstep frames between desync hashes (one a second at 60 fps).
@@ -54,10 +50,8 @@ void SendLockstepHash(uint32_t match, uint32_t frame, uint64_t hash);
 // shower (seconds into the match).
 void NoteDesync(uint32_t match, uint32_t frame);
 
-// For NbajamApp: how to show the desync notice (it posts ShowDesyncNotice to the UI thread),
-// and closing one still open at shutdown.
+// For NbajamApp: how to show the desync notice (a Dock UI notice). Called on the thread that
+// heard from the server.
 void SetDesyncShower(std::function<void(uint32_t seconds)> shower);
-void ShowDesyncNotice(rex::ui::ImGuiDrawer* drawer, uint32_t seconds);
-void CloseDesyncNotice();
 
 }  // namespace nbajam

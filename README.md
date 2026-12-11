@@ -76,7 +76,7 @@ with a Python to run them, the first time you use it. Their page is the guide to
 | 🔥 **Sharp** | Internal resolution up to 4K, up to 4x anti-aliasing, anisotropic filtering, widescreen or letterboxed |
 | ⏱️ **Smooth** | **[120, 144, 240 fps or your display's rate](#-the-smoothest-nba-jam-ever)** at the game's normal speed, or a locked 60 with even frame pacing (99% of frames within 2 ms of 16.7 ms), and no shader stutter in play |
 | ⚙️ **Settings in the game** | A new VIDEO tab in the game's own Settings menu, beside Audio and Gameplay |
-| 🏆 **Achievements** | All 12 (200G), with toasts as they unlock and a list on F7 |
+| 🏆 **Achievements** | All 12 (200G), with toasts as they unlock and a panel on F7 or the game's Achievements items (mouse, keyboard or controller) |
 | 🎮 **Any controller** | Xbox or PlayStation pads, up to four. PlayStation button prompts appear on their own with a DualShock or DualSense. Per-player remapping, the keyboard as player 1, Steam Input friendly |
 | 💬 **Discord status** | Your Discord profile shows what you're playing: JAM NOW, Road Trip, paused or halftime, a running mod with its author, and for how long |
 | 🧩 **Mods** | The community's PS3 mods (johnz1's 1990s, 2020s and Legends): drop the download on the launcher and play, each version with its own saves and its author in the game's Credits. Switch between them in the game's Settings. Or [make your own](#-make-your-own-mods) |

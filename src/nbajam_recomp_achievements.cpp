@@ -1,8 +1,9 @@
 // Recomp Achievements: see nbajam_recomp_achievements.h.
 //
-// Threads: rl_ach_init and rl_ach_frame run on the UI thread (the module is launched from it,
-// and the toast is drawn on it); unlocks arrive on the game thread that wrote them. The library
-// locks around each message it sends, and only rl_ach_frame reads what the launcher sends.
+// Threads: rl_ach_init runs on the UI thread (the module is launched from it), and once it has
+// connected a thread of its own calls rl_ach_frame about 60 times a second, which reads what the
+// launcher sends (its "quiet" ask among them). Unlocks arrive on the game thread that wrote them.
+// The library locks around each message it sends, and only rl_ach_frame reads.
 //
 // Fair play: RecompLauncher counts an unlock on the leaderboards (Ranked) only when it happens
 // live in the player's own game.
@@ -18,9 +19,12 @@
 #include "nbajam_recomp_achievements.h"
 #include "nbajam_mods.h"
 
+#include <atomic>
+#include <chrono>
 #include <cstdint>
 #include <string>
 #include <string_view>
+#include <thread>
 
 #include <rl_achievements.h>
 
@@ -28,30 +32,14 @@
 #include <rex/logging.h>
 #include <rex/system/achievement_manager.h>
 #include <rex/system/kernel_state.h>
-#include <rex/ui/overlay/achievement_toast.h>
 
 namespace nbajam {
 namespace {
 
-// The runtime's toast, which RecompLauncher's popup replaces once the launcher asks
-// ("quiet", always sent while its achievements are on).
-class AchievementToast : public rex::ui::AchievementToastDialog {
- public:
-  using AchievementToastDialog::AchievementToastDialog;
+std::atomic<bool> g_connected{false};
 
-  void Push(const rex::system::AchievementEvent& event) override {
-    if (rl_ach_quiet_toasts()) {
-      return;
-    }
-    AchievementToastDialog::Push(event);
-  }
-
- protected:
-  void OnDraw(ImGuiIO& io) override {
-    rl_ach_frame();  // does nothing until StartRecompAchievements connects
-    AchievementToastDialog::OnDraw(io);
-  }
-};
+// Reads the launcher's messages while connected; stopped and joined as the game exits.
+std::jthread g_pump;
 
 bool FlagSet(std::string_view name) {
   const std::string value = rex::cvar::GetFlagByName(name);
@@ -101,12 +89,15 @@ void StartRecompAchievements() {
   REXLOG_INFO("[achievements] RecompLauncher: connected; sent the {} achievements and the {} "
               "unlocked before",
               list.size(), earlier);
+  g_connected = true;
+  g_pump = std::jthread([](std::stop_token stop) {
+    while (!stop.stop_requested()) {
+      rl_ach_frame();
+      std::this_thread::sleep_for(std::chrono::milliseconds(16));
+    }
+  });
 }
 
-std::unique_ptr<rex::ui::AchievementNotificationDialog> MakeAchievementToast(
-    rex::ui::ImGuiDrawer* imgui_drawer, rex::ui::ImmediateDrawer* immediate_drawer,
-    rex::Runtime* runtime) {
-  return std::make_unique<AchievementToast>(imgui_drawer, immediate_drawer, runtime);
-}
+bool RecompLauncherShowsUnlocks() { return g_connected && rl_ach_quiet_toasts(); }
 
 }  // namespace nbajam

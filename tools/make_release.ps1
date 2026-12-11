@@ -79,6 +79,9 @@ if ($srcXex -ne $lockXex) { throw "launcher\GameSource.cs expects default.xex $s
 $sourceFiles = 'CMakeLists.txt', 'nbajam.toml', 'nbajam_functions.toml', 'nbajam_manifest.toml',
     'patch_notes.txt', 'LICENSE', 'generated/rexglue.cmake'
 $sourceDirs = 'src', 'thirdparty'
+if (-not (Test-Path (Join-Path $repo 'thirdparty\dock-ui\CMakeLists.txt'))) {
+    throw "thirdparty\dock-ui is empty; run 'git submodule update --init' first."
+}
 
 # A release must match a commit: the kit copies the working tree, not HEAD.
 $dirty = git -C $repo status --porcelain --untracked-files=no -- @($sourceFiles + $sourceDirs +
@@ -125,10 +128,17 @@ if ($LauncherExe) {
 }
 
 function Copy-Tracked([string[]]$paths, [string]$destRoot) {
-    # -AllowDirty also takes new files not yet committed (but never ignored ones).
-    $files = if ($AllowDirty) { @(git -C $repo ls-files --cached --others --exclude-standard -- $paths) }
-             else { @(git -C $repo ls-files -- $paths) }
+    # Submodules' files too (thirdparty\dock-ui). Of Dock UI only what the game compiles ships,
+    # not its launcher library or tools.
+    $files = @(git -C $repo ls-files --recurse-submodules -- $paths)
     if ($LASTEXITCODE -ne 0) { throw "git ls-files failed for $paths" }
+    # -AllowDirty also takes new files not yet committed (but never ignored ones).
+    if ($AllowDirty) {
+        $files += @(git -C $repo ls-files --others --exclude-standard -- $paths)
+        if ($LASTEXITCODE -ne 0) { throw "git ls-files failed for $paths" }
+    }
+    $files = @($files | Where-Object { $_ -notmatch '^thirdparty/dock-ui/(wpf|tools)/' } |
+        Select-Object -Unique)
     foreach ($f in $files) {
         $dest = Join-Path $destRoot $f
         New-Item -ItemType Directory -Force (Split-Path $dest) | Out-Null

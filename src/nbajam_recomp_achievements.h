@@ -10,20 +10,9 @@
 //
 // This is the library's ReXGlue bridge (sdk/bridges/rexglue.cpp), done from the game instead of
 // a patch to the SDK: everything it needs is already public in ReXGlue (the achievement manager's
-// list and unlock callback, and ReXApp::CreateAchievementNotificationDialog for the toast).
+// list and unlock callback).
 
 #pragma once
-
-#include <memory>
-
-namespace rex {
-class Runtime;
-namespace ui {
-class AchievementNotificationDialog;
-class ImGuiDrawer;
-class ImmediateDrawer;
-}  // namespace ui
-}  // namespace rex
 
 namespace nbajam {
 
@@ -31,11 +20,8 @@ namespace nbajam {
 // connects to RecompLauncher if it started the game, and reports to it from then on.
 void StartRecompAchievements();
 
-// The unlock toast: the runtime's own, left out while RecompLauncher shows its popup instead.
-// It is drawn every UI frame, so it also reads the launcher's messages then.
-// For ReXApp::CreateAchievementNotificationDialog.
-std::unique_ptr<rex::ui::AchievementNotificationDialog> MakeAchievementToast(
-    rex::ui::ImGuiDrawer* imgui_drawer, rex::ui::ImmediateDrawer* immediate_drawer,
-    rex::Runtime* runtime);
+// Whether RecompLauncher shows its own unlock popup, so the game's toast (Dock UI) stays out.
+// Safe from any thread.
+bool RecompLauncherShowsUnlocks();
 
 }  // namespace nbajam

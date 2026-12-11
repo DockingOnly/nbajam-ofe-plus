@@ -43,9 +43,6 @@
 #include <rex/ppc/func.h>
 #include <rex/system/kernel_state.h>
 #include <rex/system/xmemory.h>
-#include <rex/ui/imgui_dialog.h>
-
-#include <imgui.h>
 
 REXCVAR_DECLARE(bool, online);  // nbajam_net.cpp
 
@@ -296,65 +293,10 @@ namespace {
 
 std::function<void(uint32_t)> g_desync_shower;
 
-// The desync notice: a banner across the top of the game window for a few seconds, taking no
-// input. It exists only while shown, since the runtime's ImGui drawer hooks the window's input
-// for as long as it has any dialog.
-class DesyncNotice final : public rex::ui::ImGuiDialog {
- public:
-  DesyncNotice(rex::ui::ImGuiDrawer* drawer, uint32_t seconds)
-      : ImGuiDialog(drawer),
-        text_(fmt::format("Out of sync with the other player since {}:{:02}. The two PCs are no "
-                          "longer playing the same match.",
-                          seconds / 60, seconds % 60)),
-        until_(std::chrono::steady_clock::now() + std::chrono::seconds(12)) {}
-
-  // From OnShutdown: before the drawer goes.
-  static void CloseOpen() { delete open_.exchange(nullptr); }
-
-  static void Show(rex::ui::ImGuiDrawer* drawer, uint32_t seconds) {
-    delete open_.exchange(new DesyncNotice(drawer, seconds));
-  }
-
- protected:
-  void OnDraw(ImGuiIO& io) override {
-    if (std::chrono::steady_clock::now() >= until_) {
-      DesyncNotice* self = this;
-      open_.compare_exchange_strong(self, nullptr);
-      Close();
-      return;
-    }
-    ImGui::SetNextWindowPos(ImVec2(io.DisplaySize.x * 0.5f, io.DisplaySize.y * 0.06f),
-                            ImGuiCond_Always, ImVec2(0.5f, 0.0f));
-    ImGui::SetNextWindowBgAlpha(0.8f);
-    if (ImGui::Begin("##desync", nullptr,
-                     ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_AlwaysAutoResize |
-                         ImGuiWindowFlags_NoInputs | ImGuiWindowFlags_NoNav |
-                         ImGuiWindowFlags_NoFocusOnAppearing | ImGuiWindowFlags_NoSavedSettings)) {
-      // The default font is sized for a 720-line window; keep it as large on bigger ones.
-      ImGui::SetWindowFontScale(std::max(1.0f, io.DisplaySize.y / 720.0f));
-      ImGui::TextColored(ImVec4(1.0f, 0.75f, 0.3f, 1.0f), "%s", text_.c_str());
-    }
-    ImGui::End();
-  }
-
- private:
-  static inline std::atomic<DesyncNotice*> open_{nullptr};
-  std::string text_;
-  std::chrono::steady_clock::time_point until_;
-};
-
 }  // namespace
 
 void SetDesyncShower(std::function<void(uint32_t seconds)> shower) {
   g_desync_shower = std::move(shower);
-}
-
-void ShowDesyncNotice(rex::ui::ImGuiDrawer* drawer, uint32_t seconds) {
-  DesyncNotice::Show(drawer, seconds);
-}
-
-void CloseDesyncNotice() {
-  DesyncNotice::CloseOpen();
 }
 
 void NoteDesync(uint32_t match, uint32_t frame) {

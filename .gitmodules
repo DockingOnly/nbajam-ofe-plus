@@ -1,0 +1,3 @@
+[submodule "thirdparty/dock-ui"]
+	path = thirdparty/dock-ui
+	url = https://github.com/DockingOnly/dock-ui.git

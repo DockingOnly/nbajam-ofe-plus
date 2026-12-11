@@ -60,6 +60,12 @@ rexglue_setup_target(nbajam GPU_PLUGINS xenos)
 # compat id. Regenerated when any of these files changes; only nbajam_net.cpp includes it.
 file(GLOB_RECURSE NBAJAM_ID_FILES RELATIVE "${CMAKE_SOURCE_DIR}" CONFIGURE_DEPENDS
      "${CMAKE_SOURCE_DIR}/src/*" "${CMAKE_SOURCE_DIR}/thirdparty/*")
+# Of Dock UI, only what the game compiles: its launcher library and tools are built in place
+# (bin\, obj\), which would change the id from one PC to the next.
+list(FILTER NBAJAM_ID_FILES EXCLUDE REGEX "^thirdparty/dock-ui/")
+file(GLOB_RECURSE NBAJAM_DOCK_ID_FILES RELATIVE "${CMAKE_SOURCE_DIR}" CONFIGURE_DEPENDS
+     "${CMAKE_SOURCE_DIR}/thirdparty/dock-ui/include/*" "${CMAKE_SOURCE_DIR}/thirdparty/dock-ui/src/*")
+list(APPEND NBAJAM_ID_FILES ${NBAJAM_DOCK_ID_FILES} thirdparty/dock-ui/CMakeLists.txt)
 list(APPEND NBAJAM_ID_FILES CMakeLists.txt nbajam.toml nbajam_functions.toml nbajam_manifest.toml
      generated/rexglue.cmake)
 list(TRANSFORM NBAJAM_ID_FILES PREPEND "${CMAKE_SOURCE_DIR}/" OUTPUT_VARIABLE NBAJAM_ID_DEPENDS)
@@ -79,6 +85,16 @@ target_include_directories(nbajam PRIVATE "${CMAKE_BINARY_DIR}/generated_id")
 # Online play is built in: nbajam_net.cpp answers the user-name calls itself, so
 # nbajam_player_name.cpp leaves them to it.
 target_compile_definitions(nbajam PRIVATE NBAJAM_ONLINE=1)
+
+# Dock UI (thirdparty/dock-ui, a git submodule): the shared look of our recomps' overlays, the
+# unlock toasts and the achievements panel (NbajamApp derives from dock::App). Its fonts
+# (Inter, in dock-fonts next to the exe) are only used outside Windows.
+if(NOT EXISTS "${CMAKE_SOURCE_DIR}/thirdparty/dock-ui/CMakeLists.txt")
+    message(FATAL_ERROR "thirdparty/dock-ui is empty: run 'git submodule update --init'.")
+endif()
+add_subdirectory(thirdparty/dock-ui)
+target_link_libraries(nbajam PRIVATE dock_ui_rex)
+dock_ui_copy_fonts(nbajam)
 
 # Recomp Achievements (thirdparty/rl-achievements, see THIRD_PARTY.md): passes the game's
 # unlocks on to RecompLauncher (src/nbajam_recomp_achievements.cpp). Does nothing outside it.

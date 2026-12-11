@@ -9,7 +9,7 @@ The release contains code from these projects. Their license texts are in
 | [FFmpeg](https://ffmpeg.org) (libavcodec, libavutil), commit `0604b464c7` | LGPL 2.1 or later | `rexruntime.dll` |
 | [libmspack](https://www.cabextract.org.uk/libmspack/), commit `3059077` | LGPL 2.1 | `rexruntime.dll` |
 | [SDL 3](https://www.libsdl.org) | zlib | `rexruntime.dll` |
-| [Dear ImGui](https://github.com/ocornut/imgui) | MIT | `rexruntime.dll`, `nbajam.exe` (the achievements list) |
+| [Dear ImGui](https://github.com/ocornut/imgui) | MIT | `rexruntime.dll`, `nbajam.exe` (the achievements panel and toasts) |
 | [spdlog](https://github.com/gabime/spdlog) | MIT | all binaries |
 | [fmt](https://github.com/fmtlib/fmt) | MIT | all binaries (through spdlog) |
 | [o1heap](https://github.com/pavel-kirienko/o1heap) | MIT | `rexruntime.dll` |
@@ -19,6 +19,8 @@ The release contains code from these projects. Their license texts are in
 | [stb_image](https://github.com/nothings/stb) v2.29 | MIT or public domain (your choice) | `nbajam.exe` (reads the PNG textures of a mod; source in `buildkit/source/thirdparty/stb`) |
 | [UTF8-CPP](https://github.com/nemtrif/utfcpp) | Boost Software License 1.0 | header-only, used by the ReXGlue runtime |
 | [Recomp Achievements](https://github.com/elripalda/RecompAchievements) (rl-achievements), commit `ba51afd`, with [rcheevos](https://github.com/RetroAchievements/rcheevos) (MIT) and [cJSON](https://github.com/DaveGamble/cJSON) (MIT) | Recomp Achievements License 1.0 (see below) | `nbajam.exe` (source in `buildkit/source/thirdparty/rl-achievements`) |
+| [Dock UI](https://github.com/DockingOnly/dock-ui) by DockingOnly (the toasts and the achievements panel; a git submodule) | MIT | `nbajam.exe` (source in `buildkit/source/thirdparty/dock-ui`) |
+| [Inter](https://github.com/rsms/inter) 4.1, through Dock UI | SIL Open Font License 1.1 | the build kit only (`buildkit/source/thirdparty/dock-ui/fonts`, with `OFL.txt`); Windows builds use Segoe UI |
 | [3on3NHL-recomp](https://github.com/Wndwsqrrl/3on3NHL-recomp) by Sage Grohs and DockingOnly (the launcher this one grew from, the kernel stub pattern, the guest logger, the 14 generic SDK patches) | MIT | `NBA Jam OFE+ Launcher.exe`, `nbajam.exe` |
 | [3on3ArcadeRecomp](https://github.com/startupandhold/3on3ArcadeRecomp) by startupandhold (online play: Xbox LIVE/XNet emulation and the tunnel client, through 3on3NHL-recomp) | MIT | `nbajam.exe` |
 
