@@ -159,12 +159,14 @@ public sealed partial class BuildPipeline(GameSource source, ToolchainStatus too
             if (status.Ready == null)
                 throw new BuildException("The Build Tools were installed, but parts are still missing: "
                     + string.Join(", ", status.Missing) + ".",
-                    "Restart your PC and open the launcher again. If it happens again, add them in the Visual Studio Installer.");
+                    "Restart your PC and open the launcher again. If it happens again, add them yourself: in the Visual Studio Installer, " +
+                    $"choose Modify for {status.Found?.Name ?? "Build Tools"}, then search for each name under Individual components.");
         }
         var toolchain = status.Ready;
         Log($"Using {toolchain.Description} at {toolchain.Instance.Path}");
+        Log($"MSVC {toolchain.MsvcVersion}, Windows SDK {toolchain.Sdk.Version}");
         ui.SetProgress(Stage.Tools, -1, "Setting up the compiler environment");
-        var env = await toolchain.CaptureEnvironmentAsync(cancel);
+        var env = await toolchain.CaptureEnvironmentAsync(Log, cancel);
         ui.SetStage(Stage.Tools, StageState.Done, toolchain.Description);
         return (toolchain, env);
     }

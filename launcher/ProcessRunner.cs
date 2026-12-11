@@ -52,9 +52,10 @@ static class ProcessRunner
         return process.ExitCode;
     }
 
-    /// <summary>Runs a program and returns its whole output.</summary>
+    /// <summary>Runs a program and returns its whole output. <paramref name="editEnvironment"/>
+    /// can change the environment the program starts with, a copy of the launcher's.</summary>
     public static async Task<(int ExitCode, string Output)> CaptureAsync(string fileName, string arguments,
-        CancellationToken cancel = default, IDictionary<string, string>? extraEnv = null)
+        CancellationToken cancel = default, Action<IDictionary<string, string?>>? editEnvironment = null)
     {
         var psi = new ProcessStartInfo(fileName, arguments)
         {
@@ -64,8 +65,7 @@ static class ProcessRunner
             RedirectStandardError = true,
             StandardOutputEncoding = Encoding.UTF8,
         };
-        if (extraEnv != null)
-            foreach (var (k, v) in extraEnv) psi.Environment[k] = v;
+        editEnvironment?.Invoke(psi.Environment);
         using var process = Process.Start(psi)!;
         var stdout = process.StandardOutput.ReadToEndAsync(cancel);
         _ = process.StandardError.ReadToEndAsync(cancel);

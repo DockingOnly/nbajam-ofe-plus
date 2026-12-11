@@ -17,6 +17,9 @@ public sealed class Toolchain
 {
     public required VsInstance Instance { get; init; }
     public required string VcVars { get; init; }
+    /// <summary>The MSVC toolset Inspect checked, VC\Tools\MSVC\&lt;version&gt;.</summary>
+    public required string MsvcDir { get; init; }
+    public required WindowsSdk Sdk { get; init; }
     public required string LlvmBin { get; init; }
     public required string CMake { get; init; }
     public required string Ninja { get; init; }
@@ -25,30 +28,95 @@ public sealed class Toolchain
     public string Description => $"{Instance.Name} {Instance.Version.Major}.{Instance.Version.Minor} · Clang {ClangMajor}";
     public string Clang => Path.Combine(LlvmBin, "clang.exe");
     public string ClangXX => Path.Combine(LlvmBin, "clang++.exe");
+    public string MsvcVersion => Path.GetFileName(MsvcDir);
+
+    const string EnvMarker = "==== nbajam-launcher environment ====";
 
     /// <summary>The environment of an x64 Developer Command Prompt, with Visual Studio's
     /// Clang, CMake and Ninja first on PATH.</summary>
-    public async Task<Dictionary<string, string>> CaptureEnvironmentAsync(CancellationToken cancel)
+    public async Task<Dictionary<string, string>> CaptureEnvironmentAsync(Action<string> log, CancellationToken cancel)
     {
-        string args = $"/d /s /c \"\"{VcVars}\" >nul 2>&1 && set\"";
-        var (code, output) = await ProcessRunner.CaptureAsync("cmd.exe", args, cancel,
-            new Dictionary<string, string> { ["VSCMD_SKIP_SENDTELEMETRY"] = "1" });
-        if (code != 0)
+        // The toolset Inspect checked, named outright: left to itself vcvars64.bat takes the
+        // version in a default file, or in a VCToolsVersion it inherits.
+        string args = $"/d /s /c \"\"{VcVars}\" -vcvars_ver={MsvcVersion} && echo {EnvMarker} && set\"";
+        var (code, output) = await ProcessRunner.CaptureAsync("cmd.exe", args, cancel, psiEnv =>
+        {
+            foreach (string name in psiEnv.Keys.Where(InheritedFromAnotherSetup).ToList())
+            {
+                log($"Ignoring {name} from the launcher's environment");
+                psiEnv.Remove(name);
+            }
+            psiEnv["VSCMD_SKIP_SENDTELEMETRY"] = "1";
+        });
+        int marker = output.IndexOf(EnvMarker, StringComparison.Ordinal);
+        foreach (string line in (marker < 0 ? output : output[..marker]).Split('\n'))
+            if (line.Contains("[ERROR", StringComparison.Ordinal) || line.Contains("[WARN", StringComparison.Ordinal))
+                log("vcvars64.bat: " + line.Trim());
+        if (code != 0 || marker < 0)
             throw new InvalidOperationException($"Setting up the Visual Studio environment failed (vcvars64.bat exited with {code}).");
         var env = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        foreach (string line in output.Split('\n'))
+        foreach (string line in output[(marker + EnvMarker.Length)..].Split('\n'))
         {
             int eq = line.IndexOf('=');
             if (eq <= 0) continue;
             env[line[..eq]] = line[(eq + 1)..].TrimEnd('\r');
         }
-        if (!env.ContainsKey("VCINSTALLDIR") || !env.ContainsKey("INCLUDE"))
+        if (!env.ContainsKey("VCINSTALLDIR"))
             throw new InvalidOperationException("Setting up the Visual Studio environment failed (vcvars64.bat set nothing).");
+        CompleteSearchPaths(env, log);
         env.TryGetValue("PATH", out string? path);
         env["PATH"] = string.Join(';', LlvmBin, Path.GetDirectoryName(CMake)!, Path.GetDirectoryName(Ninja)!, path ?? "");
         return env;
     }
+
+    /// <summary>Variables that a Developer Command Prompt, another toolchain or the player's own
+    /// setup can leave in the launcher's environment. vcvars64.bat builds on them: an inherited
+    /// VCToolsVersion picks a toolset that may not be there, and INCLUDE and LIB are extended,
+    /// not replaced. The linker reads LINK and _LINK_ as extra options.</summary>
+    static bool InheritedFromAnotherSetup(string name) =>
+        name.StartsWith("VSCMD_", StringComparison.OrdinalIgnoreCase)
+        || name.StartsWith("__VSCMD", StringComparison.OrdinalIgnoreCase)
+        || name.StartsWith("__VCVARS", StringComparison.OrdinalIgnoreCase)
+        || name.ToUpperInvariant() is "INCLUDE" or "LIB" or "LIBPATH" or "EXTERNAL_INCLUDE"
+            or "VCINSTALLDIR" or "VCTOOLSINSTALLDIR" or "VCTOOLSVERSION" or "VCTOOLSREDISTDIR"
+            or "VCIDEINSTALLDIR" or "VCVARS_USER_VERSION" or "VSINSTALLDIR" or "DEVENVDIR"
+            or "VISUALSTUDIOVERSION" or "WINDOWSSDKDIR" or "WINDOWSSDKVERSION" or "WINDOWSSDKLIBVERSION"
+            or "WINDOWSSDKBINPATH" or "WINDOWSSDKVERBINPATH" or "UNIVERSALCRTSDKDIR" or "UCRTVERSION"
+            or "PLATFORM" or "CL" or "_CL_" or "LINK" or "_LINK_";
+
+    /// <summary>vcvars64.bat can finish without putting MSVC or the Windows SDK on INCLUDE and
+    /// LIB. The build would then fail in CMake's compiler check with "could not open
+    /// 'oldnames.lib'", although the file is there. This adds the folders Inspect found.</summary>
+    void CompleteSearchPaths(Dictionary<string, string> env, Action<string> log)
+    {
+        string inc = Path.Combine(Sdk.Root, "Include", Sdk.Version);
+        string lib = Path.Combine(Sdk.Root, "Lib", Sdk.Version);
+        (string Var, string File, string[] Dirs)[] needs =
+        [
+            ("INCLUDE", "vector", [Path.Combine(MsvcDir, "include")]),
+            ("INCLUDE", "corecrt.h", [Path.Combine(inc, "ucrt")]),
+            ("INCLUDE", "windows.h", [Path.Combine(inc, "um"), Path.Combine(inc, "shared"), Path.Combine(inc, "winrt"), Path.Combine(inc, "cppwinrt")]),
+            ("LIB", "oldnames.lib", [Path.Combine(MsvcDir, "lib", "x64")]),
+            ("LIB", "ucrt.lib", [Path.Combine(lib, "ucrt", "x64")]),
+            ("LIB", "kernel32.lib", [Path.Combine(lib, "um", "x64")]),
+        ];
+        foreach (var (name, file, dirs) in needs)
+        {
+            env.TryGetValue(name, out string? value);
+            var list = (value ?? "").Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            if (list.Any(d => File.Exists(Path.Combine(d, file)))) continue;
+            string[] add = dirs.Where(Directory.Exists).ToArray();
+            log($"vcvars64.bat left {file} off {name}; adding {string.Join(", ", add)}");
+            env[name] = string.Join(';', add.Concat(list));
+            if (!add.Any(d => File.Exists(Path.Combine(d, file))))
+                throw new BuildException($"The Build Tools are missing {file}.",
+                    $"Open the Visual Studio Installer and choose More > Repair for {Instance.Name}, then try again.");
+        }
+    }
 }
+
+/// <summary>A Windows SDK with the x64 libraries and headers the build needs.</summary>
+public sealed record WindowsSdk(string Root, string Version);
 
 /// <summary>What <see cref="ToolchainLocator.Detect"/> found.</summary>
 public sealed class ToolchainStatus
@@ -56,6 +124,11 @@ public sealed class ToolchainStatus
     public Toolchain? Ready { get; init; }
     /// <summary>An existing Build Tools 2026+ install to add the missing pieces to, if any.</summary>
     public VsInstance? ModifyTarget { get; init; }
+    /// <summary>The install <see cref="Missing"/> is about: the modify target, else the newest
+    /// Visual Studio found. Null when there is none.</summary>
+    public VsInstance? Found { get; init; }
+    /// <summary>What the build still needs, by the names the Visual Studio Installer gives them
+    /// under Individual components.</summary>
     public IReadOnlyList<string> Missing { get; init; } = [];
 }
 
@@ -99,14 +172,15 @@ static class ToolchainLocator
         // counts, and InstallAsync installs a new one there.
         if (TestRoot is { } root)
             instances = instances.Where(i => (Path.GetFullPath(i.Path).TrimEnd('\\') + "\\").StartsWith(root, StringComparison.OrdinalIgnoreCase)).ToList();
-        bool sdk = HasWindowsSdk();
-        VsInstance? modify = null;
+        var sdk = FindWindowsSdk();
+        VsInstance? modify = null, newest = null;
         List<string>? modifyMissing = null;
         List<string>? anyMissing = null;
         foreach (var inst in instances.OrderByDescending(i => i.Version))
         {
             var (toolchain, missing) = Inspect(inst, sdk);
             if (toolchain != null) return new ToolchainStatus { Ready = toolchain };
+            newest ??= inst;
             anyMissing ??= missing;
             if (modify == null && inst.IsBuildTools && inst.Version.Major >= MinVsMajor)
             {
@@ -117,19 +191,18 @@ static class ToolchainLocator
         return new ToolchainStatus
         {
             ModifyTarget = modify,
+            Found = modify ?? newest,
             Missing = modifyMissing ?? anyMissing ?? ["Microsoft C++ Build Tools"],
         };
     }
 
-    internal static (Toolchain?, List<string>) Inspect(VsInstance inst, bool windowsSdk)
+    internal static (Toolchain?, List<string>) Inspect(VsInstance inst, WindowsSdk? sdk)
     {
         var missing = new List<string>();
         string vc = Path.Combine(inst.Path, "VC");
         string vcvars = Path.Combine(vc, "Auxiliary", "Build", "vcvars64.bat");
-        bool msvc = File.Exists(vcvars) && Directory.Exists(Path.Combine(vc, "Tools", "MSVC"))
-            && Directory.EnumerateDirectories(Path.Combine(vc, "Tools", "MSVC"))
-                .Any(d => File.Exists(Path.Combine(d, "include", "vector")));
-        if (!msvc) missing.Add("MSVC C++ x64 build tools");
+        string? msvcDir = File.Exists(vcvars) ? FindMsvc(vc) : null;
+        if (msvcDir == null) missing.Add("MSVC Build Tools for x64/x86 (Latest)");
 
         string llvmBin = Path.Combine(vc, "Tools", "Llvm", "x64", "bin");
         int clangMajor = 0;
@@ -140,20 +213,49 @@ static class ToolchainLocator
                 if (int.TryParse(Path.GetFileName(d).Split('.')[0], out int major))
                     clangMajor = Math.Max(clangMajor, major);
         }
-        if (clangMajor == 0) missing.Add("C++ Clang compiler for Windows");
-        else if (clangMajor < MinClangMajor) missing.Add($"Clang {MinClangMajor} or newer (this install has Clang {clangMajor})");
+        if (clangMajor == 0) missing.Add("C++ Clang Compiler for Windows");
+        else if (clangMajor < MinClangMajor) missing.Add($"C++ Clang Compiler for Windows, Clang {MinClangMajor} or newer (this install has Clang {clangMajor})");
 
         string cmakeRoot = Path.Combine(inst.Path, "Common7", "IDE", "CommonExtensions", "Microsoft", "CMake");
         string cmake = Path.Combine(cmakeRoot, "CMake", "bin", "cmake.exe");
         string ninja = Path.Combine(cmakeRoot, "Ninja", "ninja.exe");
         if (!File.Exists(cmake) || !File.Exists(ninja)) missing.Add("C++ CMake tools for Windows");
-        if (!windowsSdk) missing.Add("Windows SDK");
+        if (sdk == null) missing.Add("Windows 11 SDK");
 
         if (missing.Count > 0) return (null, missing);
         return (new Toolchain
         {
-            Instance = inst, VcVars = vcvars, LlvmBin = llvmBin, CMake = cmake, Ninja = ninja, ClangMajor = clangMajor,
+            Instance = inst, VcVars = vcvars, MsvcDir = msvcDir!, Sdk = sdk!, LlvmBin = llvmBin, CMake = cmake, Ninja = ninja,
+            ClangMajor = clangMajor,
         }, missing);
+    }
+
+    /// <summary>The MSVC toolset to build with: the one vcvars64.bat would choose when it has
+    /// the C++ headers and the x64 libraries, else the newest that has them.</summary>
+    internal static string? FindMsvc(string vc)
+    {
+        string tools = Path.Combine(vc, "Tools", "MSVC");
+        if (!Directory.Exists(tools)) return null;
+        static bool Complete(string dir) =>
+            File.Exists(Path.Combine(dir, "include", "vector")) && File.Exists(Path.Combine(dir, "lib", "x64", "oldnames.lib"));
+        string build = Path.Combine(vc, "Auxiliary", "Build");
+        foreach (string file in new[] { "Microsoft.VCToolsVersion.v145.default.txt", "Microsoft.VCToolsVersion.default.txt" })
+        {
+            try
+            {
+                string path = Path.Combine(build, file);
+                if (!File.Exists(path)) continue;
+                string version = File.ReadAllText(path).Trim();
+                if (version.Length == 0 || version.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0) continue;
+                string dir = Path.Combine(tools, version);
+                if (Complete(dir)) return dir;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+        }
+        return Directory.EnumerateDirectories(tools)
+            .Where(Complete)
+            .OrderByDescending(d => Version.TryParse(Path.GetFileName(d), out var v) ? v : new Version())
+            .FirstOrDefault();
     }
 
     static async Task<List<VsInstance>> QueryInstancesAsync()
@@ -180,7 +282,9 @@ static class ToolchainLocator
         return list;
     }
 
-    internal static bool HasWindowsSdk()
+    /// <summary>The newest Windows 10/11 SDK with the x64 libraries and the headers the build
+    /// uses, or null.</summary>
+    internal static WindowsSdk? FindWindowsSdk()
     {
         foreach (var view in new[] { RegistryView.Registry64, RegistryView.Registry32 })
         {
@@ -191,14 +295,20 @@ static class ToolchainLocator
                 if (key?.GetValue("KitsRoot10") is not string root) continue;
                 string lib = Path.Combine(root, "Lib");
                 if (!Directory.Exists(lib)) continue;
-                if (Directory.EnumerateDirectories(lib).Any(d =>
-                        File.Exists(Path.Combine(d, "um", "x64", "kernel32.lib")) &&
-                        File.Exists(Path.Combine(d, "ucrt", "x64", "ucrt.lib"))))
-                    return true;
+                string? version = Directory.EnumerateDirectories(lib)
+                    .Select(Path.GetFileName)
+                    .Where(v => v != null
+                        && File.Exists(Path.Combine(lib, v, "um", "x64", "kernel32.lib"))
+                        && File.Exists(Path.Combine(lib, v, "ucrt", "x64", "ucrt.lib"))
+                        && File.Exists(Path.Combine(root, "Include", v, "um", "windows.h"))
+                        && File.Exists(Path.Combine(root, "Include", v, "ucrt", "corecrt.h")))
+                    .OrderByDescending(v => Version.TryParse(v, out var parsed) ? parsed : new Version())
+                    .FirstOrDefault();
+                if (version != null) return new WindowsSdk(root, version);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException) { }
         }
-        return false;
+        return null;
     }
 
     /// <summary>Downloads Microsoft's Build Tools bootstrapper, checks its signature, and runs it
