@@ -138,7 +138,7 @@ static class LauncherCli
         Progress(0, "Looking for Microsoft C++ Build Tools");
         var tools = await ToolchainLocator.DetectAsync();
         if (tools.Ready == null && !acceptVsLicense)
-            return Fail("Missing: " + string.Join(", ", tools.Missing) + ".",
+            return Fail("Missing: " + ToolchainLocator.JoinNames(tools.Missing) + ".",
                 "Tick Microsoft Visual Studio Build Tools on the setup screen to have them installed, then set up again.");
 
         var reporter = new ProgressReporter();

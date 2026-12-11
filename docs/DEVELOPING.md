@@ -90,6 +90,11 @@ mod the same way. `NBAJAM_LAUNCHER_SCREEN=modimport` shows the Mods window mid-i
   TIP OFF, and checks that `nbajam.exe` starts and keeps running.
   `NBAJAM_LAUNCHER_PRETEND_NO_TOOLS=1` makes the launcher act as if the Build Tools were missing,
   for the setup card, the install dialog and `--prepare`'s refusal.
+  `NBAJAM_LAUNCHER_PRETEND_MISSING="C++ CMake tools for Windows;Windows 11 SDK"` makes it act as
+  if this PC's Build Tools lacked those parts; add
+  `NBAJAM_LAUNCHER_PRETEND_FOUND="Visual Studio Community 2026;18.1"` to have them on another
+  product (a version below 18 is one too old to build with). With `NBAJAM_LAUNCHER_SHOT=<png>`
+  and `NBAJAM_LAUNCHER_SCREEN=install`, that shows what the card and the install prompt say.
 - Publish a release: bump `<Version>` in `launcher/NbaJamLauncher.csproj`, add the version to
   `patch_notes.txt`, its notes as `docs/releases/<version>.md` and a line under M9 in
   [ROADMAP.md](../ROADMAP.md). Build from a clean worktree at the commit to ship

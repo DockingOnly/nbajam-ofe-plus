@@ -157,6 +157,11 @@ static class ToolchainLocator
         Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86),
         "Microsoft Visual Studio", "Installer", "vswhere.exe");
 
+    /// <summary>"A", "A and B", "A, B and C".</summary>
+    public static string JoinNames(IReadOnlyList<string> names) => names.Count <= 1
+        ? string.Concat(names)
+        : string.Join(", ", names.Take(names.Count - 1)) + " and " + names[^1];
+
     /// <summary>NBAJAM_LAUNCHER_TOOLS_ROOT, for testing: the folder of a separate Build Tools copy.</summary>
     static string? TestRoot =>
         Environment.GetEnvironmentVariable("NBAJAM_LAUNCHER_TOOLS_ROOT") is { Length: > 0 } dir
@@ -167,6 +172,24 @@ static class ToolchainLocator
         // For testing the setup screen and --prepare on a PC that has the tools.
         if (Environment.GetEnvironmentVariable("NBAJAM_LAUNCHER_PRETEND_NO_TOOLS") == "1")
             return new ToolchainStatus { Missing = ["Microsoft C++ Build Tools"] };
+        // For testing what the setup screen says about a Visual Studio that lacks parts:
+        // NBAJAM_LAUNCHER_PRETEND_MISSING lists them (';' between), as this PC's Build Tools'.
+        // NBAJAM_LAUNCHER_PRETEND_FOUND="<name>;<version>" makes it another product instead, one
+        // the launcher installs Build Tools beside.
+        if (Environment.GetEnvironmentVariable("NBAJAM_LAUNCHER_PRETEND_MISSING") is { Length: > 0 } pretend)
+        {
+            var real = (await QueryInstancesAsync()).OrderByDescending(i => i.Version).FirstOrDefault()
+                       ?? new VsInstance(@"C:\BuildTools", new Version(18, 0), "Visual Studio Build Tools 2026", "Microsoft.VisualStudio.Product.BuildTools");
+            var found = Environment.GetEnvironmentVariable("NBAJAM_LAUNCHER_PRETEND_FOUND")?.Split(';') is [var name, var version]
+                ? new VsInstance(real.Path, Version.Parse(version), name, "Microsoft.VisualStudio.Product.Community")
+                : real;
+            return new ToolchainStatus
+            {
+                ModifyTarget = found.IsBuildTools ? found : null,
+                Found = found,
+                Missing = pretend.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries),
+            };
+        }
         var instances = await QueryInstancesAsync();
         // For testing the real install on a PC that has the tools: only a copy under this folder
         // counts, and InstallAsync installs a new one there.
@@ -214,7 +237,7 @@ static class ToolchainLocator
                     clangMajor = Math.Max(clangMajor, major);
         }
         if (clangMajor == 0) missing.Add("C++ Clang Compiler for Windows");
-        else if (clangMajor < MinClangMajor) missing.Add($"C++ Clang Compiler for Windows, Clang {MinClangMajor} or newer (this install has Clang {clangMajor})");
+        else if (clangMajor < MinClangMajor) missing.Add($"C++ Clang Compiler for Windows (Clang {MinClangMajor} or newer; this install has Clang {clangMajor})");
 
         string cmakeRoot = Path.Combine(inst.Path, "Common7", "IDE", "CommonExtensions", "Microsoft", "CMake");
         string cmake = Path.Combine(cmakeRoot, "CMake", "bin", "cmake.exe");

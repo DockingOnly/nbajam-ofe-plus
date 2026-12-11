@@ -158,7 +158,7 @@ public sealed partial class BuildPipeline(GameSource source, ToolchainStatus too
             status = await ToolchainLocator.DetectAsync();
             if (status.Ready == null)
                 throw new BuildException("The Build Tools were installed, but parts are still missing: "
-                    + string.Join(", ", status.Missing) + ".",
+                    + ToolchainLocator.JoinNames(status.Missing) + ".",
                     "Restart your PC and open the launcher again. If it happens again, add them yourself: in the Visual Studio Installer, " +
                     $"choose Modify for {status.Found?.Name ?? "Build Tools"}, then search for each name under Individual components.");
         }

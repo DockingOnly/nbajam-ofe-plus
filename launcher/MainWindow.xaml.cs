@@ -203,28 +203,41 @@ public partial class MainWindow : Window, IBuildReporter
         else
         {
             ToolsIconHost.Content = MakeGlyph("", (Brush)FindResource("AccentBrush"), 16);
-            ToolsTitle.Text = _tools.ModifyTarget != null
-                ? "A few Build Tools parts will be added"
-                : "Microsoft C++ Build Tools will be installed";
-            ToolsDetail.Text = _tools.ModifyTarget != null
-                ? $"{MissingParts(_tools)} The launcher adds them for you with Microsoft's installer."
-                : _tools.Found != null
-                    ? $"{MissingParts(_tools)} The launcher installs Build Tools 2026 beside it ({ToolchainLocator.ApproxDownload})."
-                    : $"The game is compiled with Microsoft's free Build Tools ({ToolchainLocator.ApproxDownload}). The launcher installs them for you.";
+            var missing = _tools.Missing;
+            string names = ToolchainLocator.JoinNames(missing);
+            if (_tools.ModifyTarget is { } buildTools)
+            {
+                ToolsTitle.Text = missing.Count == 1
+                    ? "One Build Tools part will be added"
+                    : $"{char.ToUpperInvariant(CountWord(missing.Count)[0])}{CountWord(missing.Count)[1..]} Build Tools parts will be added";
+                ToolsDetail.Text = $"{buildTools.Name} needs {names}. The launcher adds {ItOrThem(missing)} with Microsoft's installer when you build.";
+            }
+            else
+            {
+                ToolsTitle.Text = "Microsoft C++ Build Tools will be installed";
+                ToolsDetail.Text = _tools.Found is not { } found
+                    ? $"The game is compiled with Microsoft's free Build Tools ({ToolchainLocator.ApproxDownload}). The launcher installs them for you."
+                    : TooOld(_tools)
+                        ? $"{found.Name} is too old to build the game, so the launcher installs Build Tools 2026 beside it ({ToolchainLocator.ApproxDownload})."
+                        : $"{found.Name} needs {names}, so the launcher installs Build Tools 2026 beside it ({ToolchainLocator.ApproxDownload}).";
+            }
         }
         ToolsDetail.Visibility = Visibility.Visible;
         RefreshBuildButton();
     }
 
-    /// <summary>Which Visual Studio was found and what it lacks, by the names the Visual Studio
-    /// Installer lists under Individual components.</summary>
-    static string MissingParts(ToolchainStatus tools)
-    {
-        if (tools.Found is not { } found) return "";
-        if (tools.ModifyTarget == null && found.Version.Major < ToolchainLocator.MinVsMajor)
-            return $"{found.Name} is too old to build the game: it needs Visual Studio 2026 or newer.";
-        return $"{found.Name} is missing: {string.Join(", ", tools.Missing)}.";
-    }
+    // What the setup card and the install prompt say about a Visual Studio that lacks parts. The
+    // parts go by the names the Visual Studio Installer lists them under Individual components.
+    static bool TooOld(ToolchainStatus tools) =>
+        tools is { ModifyTarget: null, Found: { } found } && found.Version.Major < ToolchainLocator.MinVsMajor;
+    static string ItOrThem(IReadOnlyList<string> parts) => parts.Count == 1 ? "it" : "them";
+    static string CountWord(int n) => n switch { 1 => "one", 2 => "two", 3 => "three", 4 => "four", 5 => "five", _ => n.ToString() };
+
+    /// <summary>"Visual Studio Build Tools 2026 on this PC needs one more part to build the game:"
+    /// and the parts, one to a line.</summary>
+    static string NeedsParts(VsInstance found, IReadOnlyList<string> parts) =>
+        $"{found.Name} on this PC needs {CountWord(parts.Count)} more {(parts.Count == 1 ? "part" : "parts")} to build the game:\n"
+        + string.Join("\n", parts.Select(p => "•  " + p));
 
     void RefreshBuildButton() =>
         BuildButton.IsEnabled = _source != null && _kit != null && _tools != null && _buildTask == null;
@@ -382,16 +395,26 @@ public partial class MainWindow : Window, IBuildReporter
     {
         const string permission = "Windows will ask for permission, and Microsoft's installer window shows its progress. " +
                                   "By continuing you accept the Visual Studio Build Tools license terms.";
-        if (_tools is { ModifyTarget: not null } modify)
-            return ShowDialogAsync("", "Add the missing Build Tools parts?",
-                $"{MissingParts(modify)}\n\nThe launcher adds them with Microsoft's installer and leaves the rest as it is. " +
-                $"{permission}\n\nOr add them yourself: in the Visual Studio Installer, choose Modify, then search for each name under Individual components.",
+        const string install = "The launcher installs Microsoft's free Visual Studio Build Tools 2026 beside it, with everything the game needs: ";
+        var tools = _tools;
+        var parts = tools?.Missing ?? [];
+        string it = ItOrThem(parts);
+        string yourself(VsInstance target) =>
+            $"Or add {it} to {target.Name} yourself: open the Visual Studio Installer, choose Modify, and tick {it} under " +
+            "Individual components. Then open the launcher again.";
+        if (tools is { ModifyTarget: { } buildTools })
+            return ShowDialogAsync("", parts.Count == 1 ? "Add the missing Build Tools part?" : "Add the missing Build Tools parts?",
+                $"{NeedsParts(buildTools, parts)}\n\nThe launcher adds {it} with Microsoft's installer and leaves the rest as it is. " +
+                $"{permission}\n\n{yourself(buildTools)}",
                 "Add and build", "Not now", "Build Tools and license terms", ToolchainLocator.InfoUrl);
-        string found = _tools is { Found: not null } t ? MissingParts(t) + " " : "";
-        return ShowDialogAsync("", "Install Microsoft C++ Build Tools?",
-            found + "The game is compiled with Microsoft's free C++ Build Tools (Visual Studio Build Tools 2026 with Clang). " +
-            $"The launcher downloads Microsoft's installer and sets them up: {ToolchainLocator.ApproxDownload}, about 10–20 minutes.\n\n" +
-            permission,
+        string body = tools?.Found is not { } found
+            ? "The game is compiled with Microsoft's free C++ Build Tools (Visual Studio Build Tools 2026 with Clang). " +
+              $"The launcher downloads Microsoft's installer and sets them up: {ToolchainLocator.ApproxDownload}, about 10–20 minutes.\n\n{permission}"
+            : TooOld(tools)
+                ? $"{found.Name} on this PC is too old to build the game: it needs Visual Studio 2026 or newer.\n\n" +
+                  $"{install}{ToolchainLocator.ApproxDownload}, about 10–20 minutes. {permission}"
+                : $"{NeedsParts(found, parts)}\n\n{install}{ToolchainLocator.ApproxDownload}, about 10–20 minutes. {permission}\n\n{yourself(found)}";
+        return ShowDialogAsync("", "Install Microsoft C++ Build Tools?", body,
             "Install and build", "Not now", "Build Tools and license terms", ToolchainLocator.InfoUrl);
     }
 
