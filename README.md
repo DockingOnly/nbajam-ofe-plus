@@ -77,6 +77,7 @@ with a Python to run them, the first time you use it. Their page is the guide to
 | 🔥 **Sharp** | Internal resolution up to 4K, up to 4x anti-aliasing, anisotropic filtering, widescreen or letterboxed |
 | ⏱️ **Smooth** | **[120, 144, 240 fps or your display's rate](#-the-smoothest-nba-jam-ever)** at the game's normal speed, or a locked 60 with even frame pacing (99% of frames within 2 ms of 16.7 ms), and no shader stutter in play |
 | ⚙️ **Settings in the game** | A PC settings menu over the game on F1 (or Back + Start on a controller): display, graphics, edition, intro, button prompts and Discord status, with mouse, keyboard or controller |
+| 📊 **Performance overlay** | F9 shows a frame counter, then a window with a frame time graph, pacing and input latency, then nothing; also in Settings > Display |
 | 🏆 **Achievements** | All 12 (200G), with toasts as they unlock and a panel on F7 or the game's Achievements items (mouse, keyboard or controller) |
 | 🎮 **Any controller** | Xbox or PlayStation pads, up to four. PlayStation button prompts appear on their own with a DualShock or DualSense. Per-player remapping, the keyboard as player 1, Steam Input friendly |
 | 💬 **Discord status** | Your Discord profile shows what you're playing: JAM NOW, Road Trip, paused or halftime, a running mod with its author, and for how long |

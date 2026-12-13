@@ -29,6 +29,7 @@
 
 #include <fmt/format.h>
 
+#include <dock/dock_performance.h>
 #include <rex/cvar.h>
 #include <rex/logging.h>
 
@@ -621,6 +622,29 @@ std::vector<dock::SettingRow> SettingsRows(std::function<void(std::string)> show
     }
     rows.push_back(std::move(out));
   }
+
+  // Dock UI's performance overlay, which F9 also cycles. Saved, so it comes back next start.
+  dock::SettingRow overlay;
+  overlay.section = "Display";
+  overlay.label = "Performance overlay";
+  overlay.help = "A frame counter in the corner, or a window with a frame time graph, pacing and "
+                 "input latency. F9 switches between them during play.";
+  overlay.choices = {"Off", "Frame counter", "Full window"};
+  overlay.current = [] {
+    return std::clamp(std::atoi(rex::cvar::GetFlagByName("performance_overlay").c_str()), 0, 2);
+  };
+  overlay.choose = [](int choice) {
+    const std::string value = std::to_string(choice);
+    rex::cvar::SetFlagByName("performance_overlay", value);  // the row reads it back at once
+    std::vector<std::function<void()>> work{
+        [choice] { dock::SetPerformanceOverlay(static_cast<dock::DebugMode>(choice)); }};
+    RunOnUiThread(work);
+    std::lock_guard lock(g_mutex);
+    return WriteConfigLine("performance_overlay", value)
+               ? std::string()
+               : std::string("Couldn't save it to nbajam.toml");
+  };
+  rows.push_back(std::move(overlay));
 
   dock::SettingRow restart;
   restart.section = "Game";

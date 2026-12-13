@@ -10,6 +10,8 @@
 - It holds the video settings, the edition, the intro, button prompts and Discord status.
 - Settings that apply at the next start: Restart now.
 - The VIDEO and MODS tabs left the game's own Settings.
+- F9: a frame counter, then frame times and input latency.
+- The same choice is in Settings > Display.
 
 2026-12-11: 1.2.2
 - Launcher: clearer wording about missing Build Tools parts.

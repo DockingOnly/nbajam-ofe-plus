@@ -128,6 +128,12 @@ Your name: the name button beside the mod button in the launcher sets player 1's
 name in the game, from the next start (player_name in nbajam.toml). Letters,
 digits and single spaces, up to 15 characters; without one the game says "User".
 
+Performance
+-----------
+Press F9 to see how the game runs: a frame counter, then a window with
+frame times, pacing and input latency, then nothing. Settings > Display
+has the same choice, and keeps it for the next start.
+
 Achievements
 ------------
 Press F7 in the game, or choose the Achievements icon in its menus, to see them.

@@ -1,4 +1,5 @@
-// Frame rate: see nbajam_frame_rate.h.
+// Frame rate: see nbajam_frame_rate.h. Each frame is also handed to Dock UI's performance
+// overlay (dock::perf), with the frame clock's target.
 //
 // sub_8250C590 is the XDK's D3D swap: it writes the swap packet (VdSwap) into the command
 // buffer. The game swaps once a frame, when its own frame clock says a frame is due
@@ -20,6 +21,8 @@
 #include <string>
 
 #include <fmt/format.h>
+
+#include <dock/dock_perf.h>
 
 #include <rex/cvar.h>
 #include <rex/logging.h>
@@ -90,7 +93,15 @@ void CountFrame() {
   static PacingWindow pacing;
   static int64_t last_refresh = -1;
 
+  static double target_period_ms = 0.0;
+
   const auto now = Clock::now();
+  // Dock UI's performance overlay (F9): every frame, and the rate the frame clock aims for.
+  dock::perf::FrameSwapped();
+  if (const double period = FramePeriodMs(); period != target_period_ms && period > 0.0) {
+    target_period_ms = period;
+    dock::perf::SetTargetFps(1000.0 / period);
+  }
   WatchPresents(g_frame_count.fetch_add(1, std::memory_order_relaxed) + 1);
   ++window_frames;
   const double window = std::chrono::duration<double>(now - window_start).count();
