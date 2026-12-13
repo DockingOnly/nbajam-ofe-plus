@@ -20,6 +20,7 @@
 
 #include <dock/dock_achievements.h>
 #include <dock/dock_app.h>
+#include <dock/dock_input.h>
 #include <dock/dock_perf.h>
 #include <dock/dock_toasts.h>
 
@@ -118,10 +119,11 @@ class NbajamApp : public dock::App {
     // mouse rests (as dock::App does for the panel alone).
     if (auto* input = static_cast<rex::input::InputSystem*>(runtime()->input_system());
         input && imgui_drawer()) {
-      // This replaces dock::App's callback, so it marks the input reads for the performance
-      // overlay's latency as that one does.
+      // This replaces dock::App's callback, so it does what that one does: marks the input reads
+      // for the performance overlay's latency, and finds the controller pressed last for Dock
+      // UI's button prompts.
       input->SetActiveCallback([this] {
-        dock::perf::InputRead();
+        dock::OnInputRead();
         return dock::AchievementsPanelOpen() || nbajam::SettingsMenuOpen() ||
                !imgui_drawer()->GetIO().WantCaptureMouse;
       });

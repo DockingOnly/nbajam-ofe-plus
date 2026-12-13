@@ -35,6 +35,8 @@
 #include <rex/logging.h>
 #include <rex/runtime.h>
 
+#include <dock/dock_input.h>
+
 REXCVAR_DEFINE_STRING(input_script, "", "NBAJam/Testing",
                       "Scripted input file to run at boot (see nbajam_input_script.h)");
 REXCVAR_DEFINE_BOOL(input_inbox, false, "NBAJam/Testing",
@@ -745,7 +747,8 @@ void StartInputScript(rex::Runtime* runtime) {
 
   auto pads = std::make_shared<Pads>();
   input->AddDriver(std::make_unique<ScriptInputDriver>(pads));
-  input->SetDeviceAssignment(std::make_unique<ScriptAssignment>());
+  // Wrapped, so Dock UI's prompts still follow the controller pressed last (dock_input.h).
+  input->SetDeviceAssignment(dock::WatchPadAssignment(std::make_unique<ScriptAssignment>()));
 
   auto runner = std::make_shared<Runner>(pads, rex::filesystem::GetExecutableFolder());
   if (!script.empty()) {
