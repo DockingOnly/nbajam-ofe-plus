@@ -6,7 +6,8 @@ can change code a PS3 mod can't.
 
 **Where this comes from.** johnz1's 1990s, 2020s and Legends mods showed what players want: the
 game with other eras' rosters. This port already plays them ([MODS.md](MODS.md)), and since
-2026-12-08 the game switches between them from Settings > MODS > EDITION, restarting itself. But
+2026-12-08 the game switches between them in its own menu (the settings menu's Edition row since
+2026-12-13), restarting itself. But
 those mods are his work on EA's files: we can't ship them, rebrand them, or build on his files
 and call the result ours. So "our own" means **a rebuild from scratch**: our rosters, our
 ratings, our art, made with our tools, built on each player's PC from their own copy of the
@@ -70,8 +71,8 @@ Grizzlies, the Bullets) is a decision below.
 ## 2. What players get
 
 - **Editions in the game out of the box.** The launcher builds them during setup, from the
-  player's copy, in seconds. They show in Settings > MODS > EDITION next to ORIGINAL and any mods,
-  and the game restarts into the one picked. No download, no PS3 package, no conversion.
+  player's copy, in seconds. They show in the settings menu's Edition row next to Original and any
+  mods, and the game restarts into the one picked. No download, no PS3 package, no conversion.
 - **Updates with the game.** A new edition version arrives with a release and is rebuilt on the
   next start. Each version keeps its own saves where they wouldn't carry over (as `saves` does
   for the PS3 mods).
@@ -159,7 +160,7 @@ the edition plays before any new art exists.
 |---|---|---|---|
 | 1 | Teams and players from E2 into the recipe; looks from a look-alike table over the base game's ~390 looks (one slot per player, so no two share). | The edition plays a match with every team | M |
 | 2 | Uniform colours and accessory colours per team (`team.PrimaryColour`, `render_recolouring`); jersey lettering where the base game has the team's. | Every team reads right on court | S |
-| 3 | Credits page, names in the EDITION row, saves folder. | Checked in game | S |
+| 3 | Credits page, names in the Edition row, saves folder. | Checked in game | S |
 
 ### E4. Heads · L, then ongoing · ⬜
 

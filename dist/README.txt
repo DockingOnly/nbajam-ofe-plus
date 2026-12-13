@@ -86,15 +86,19 @@ example remap_pad1 = "a=b, b=a" swaps A and B on controller 1.
 
 Settings
 --------
-Video settings are in the game: Help and Options > Settings > VIDEO has a quality
-preset, Fullscreen, VSync, Letterbox, Texture Filtering, and, from the next start,
-Resolution, Anti-aliasing and Frame Rate. Changes are saved to nbajam.toml next to
-nbajam.exe ("Settings file" in the launcher opens it).
+Press F1 in the game, or Back + Start together on a controller, for the settings
+menu. Display: Window, VSync, Picture shape and Frame rate. Graphics: a quality
+preset, Resolution, Anti-aliasing and Texture filtering. Game: the Edition (when
+there are mods), the Intro, Button prompts and Discord status. Mouse, keyboard or
+controller work it (LB / RB switch tabs, B closes). Changes are saved to nbajam.toml
+next to nbajam.exe at once ("Settings file" in the launcher opens it). Settings
+marked Next start apply when the game starts again; Restart now (under Game) does
+that at once.
 
-Resolution 2X renders at 2560x1440 instead of 1280x720, and 3X at 3840x2160.
-Frame Rate runs the game at 60 (the console's), 120, 144 or your display's refresh
+Resolution 1440p renders at 2560x1440 instead of 1280x720, and 2160p at 3840x2160.
+Frame rate runs the game at 60 (the console's), 120, 144 or your display's refresh
 rate, at the game's normal speed: a match lasts as long at 144 fps as at 60.
-Display follows a frame cap set in your graphics driver when that's lower than
+Match display follows a frame cap set in your graphics driver when that's lower than
 the refresh rate (G-SYNC setups often cap a few fps under it), so every frame
 reaches the screen.
 Press F3 in-game to show the frame rate.
@@ -139,9 +143,8 @@ Mods
 ----
 A mod is a folder in the "mods" folder next to nbajam.exe, holding only the game
 files it changes. Choose one in the launcher (the button under Tip Off), where it
-plays from the next start, or in the game (Help and Options > Settings > MODS >
-EDITION), where the game restarts into it once you back out to the main menu.
-ORIGINAL is the game as it shipped. Each mod keeps its own saves, in
+plays from the next start, or in the game's settings menu (F1 > Game > Edition,
+then Restart now). Original is the game as it shipped. Each mod keeps its own saves, in
 Documents\nbajam\mods. Removing a mod is deleting its folder; your game files are
 never changed. A mod's author is credited on the game's Credits page (Help and
 Options > Credits).

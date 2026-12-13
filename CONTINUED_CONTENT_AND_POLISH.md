@@ -100,7 +100,7 @@ issues list only names SmartScreen.
 
 | ID | Item | Done when | Size | Status |
 |---|---|---|---|---|
-| QL-1 | **A PC tab in the game's Settings**, beside VIDEO and MODS, for the options that today live only in `nbajam.toml` or the launcher: Discord status, button prompts, skip intro and focus behaviour (QL-2), and Online later. It uses the same `Bounce_Settings` hooks as VIDEO. | Each row changes its setting and keeps it after a restart | M | ⬜ |
+| QL-1 | **A PC settings menu**: Dock UI's settings sheet on F1 (or Back + Start) replaces the game's VIDEO and MODS tabs, and adds Discord status, button prompts and skip intro, with Restart now for the rows marked Next start (`src/nbajam_settings.cpp`, `src/nbajam_settings_menu.cpp`). Focus behaviour (QL-2) gets a row when it's built; nothing online is in it. | Each row changes its setting and keeps it after a restart | M | 🔶 2026-12-13: written, not yet built or played |
 | QL-2 | **Mute or pause when the window loses focus**, as a setting: off, mute or pause. Pause applies only in menus and offline matches, never online. | Alt-Tab mutes the game, and coming back restores the sound | S | ⬜ |
 | QL-3 | **Ultrawide, first look** (POST_LAUNCH 4). Run at 21:9 and see what stretches, using RenderDoc for the HUD's anchoring. Build it only if the HUD anchors to the screen edges. | A go or no-go with captures; if go, 21:9 and 32:9 play with a correct HUD | S, then M | ⬜ |
 | QL-4 | **Controls page in the launcher** for `remap_pad1`–`remap_pad4` and the keyboard binds, so nobody has to edit `nbajam.toml`. | A remap set on the page works in the game | S–M | ⬜ |

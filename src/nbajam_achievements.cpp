@@ -9,10 +9,12 @@
 // (user, flags, state) and sub_82A9CA70 is XInputGetKeystroke (user, flags, keystroke). While the
 // panel is open both hand the game an idle controller (the panel reads the pads itself). Buttons
 // held when the panel opens or closes stay hidden from the game until released, so the B that
-// closes the panel does not also back out of the pause menu behind it.
+// closes the panel does not also back out of the pause menu behind it. The settings menu
+// (nbajam_settings_menu.h) gets the same, and Back + Start pressed together open it.
 
 #include "nbajam_achievements.h"
 #include "nbajam_remap.h"
+#include "nbajam_settings_menu.h"
 
 #include <cstdint>
 #include <cstring>
@@ -52,9 +54,14 @@ constexpr uint32_t kErrorEmpty = 0x10D2;  // X_ERROR_EMPTY: no keystroke waiting
 
 std::function<void(bool)> g_show_achievements;
 
-// Per controller, the buttons hidden from the game until released.
+// Back + Start together open the settings menu.
+constexpr uint16_t kMenuChord = X_INPUT_GAMEPAD_BACK | X_INPUT_GAMEPAD_START;
+
+// Per controller, the buttons hidden from the game until released, and whether Back + Start
+// were held at the last read.
 struct Pad {
   uint16_t hidden = 0;
+  bool chord = false;
 };
 std::mutex g_pads_mutex;
 Pad g_pads[4];
@@ -93,21 +100,22 @@ uint16_t KeyButton(uint16_t virtual_key) {
   }
 }
 
-// Whether the panel was open at the last controller read. Guarded by g_pads_mutex.
+// Whether the panel or the settings menu was open at the last controller read. Guarded by
+// g_pads_mutex.
 bool g_panel_seen_open = false;
 
-// Whether the panel is open. When it has opened or closed since the last read, whatever is held
-// now is hidden from the game until released (the read then trims it to what is held). Call
-// with g_pads_mutex held.
+// Whether the panel or the settings menu is open. When one has opened or closed since the last
+// read, whatever is held now is hidden from the game until released (the read then trims it to
+// what is held). Call with g_pads_mutex held.
 bool PanelOpenLocked() {
-  const bool open = dock::AchievementsPanelOpen();
+  const bool open = dock::AchievementsPanelOpen() || SettingsMenuOpen();
   if (open != g_panel_seen_open) {
     g_panel_seen_open = open;
     for (auto& pad : g_pads) {
       pad.hidden = 0xFFFF;
     }
-    REXLOG_INFO("[achievements] panel {}", open ? "open: the game sees an idle controller"
-                                                : "closed");
+    REXLOG_INFO("[achievements] {}", open ? "a panel is open: the game sees an idle controller"
+                                          : "no panel open");
   }
   return open;
 }
@@ -258,6 +266,14 @@ extern "C" REX_FUNC(sub_82A9C9A0) {
   const bool panel_open = nbajam::PanelOpenLocked();
   auto& pad = nbajam::g_pads[nbajam::PadIndex(user)];
   pad.hidden &= buttons;
+  // Back + Start: the settings menu. Both stay hidden until released, so Start doesn't pause
+  // the game as the menu opens. (Open, the menu closes itself on the same chord.)
+  const bool chord = (buttons & nbajam::kMenuChord) == nbajam::kMenuChord;
+  if (chord && !pad.chord && !panel_open) {
+    nbajam::ToggleSettingsMenu();
+    pad.hidden |= nbajam::kMenuChord;
+  }
+  pad.chord = chord;
   if (panel_open) {
     std::memset(base + state + 4, 0, 12);  // an idle controller
   } else if (pad.hidden) {

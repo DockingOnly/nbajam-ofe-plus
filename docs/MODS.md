@@ -224,6 +224,10 @@ holds any. One row, MOD (RESTART): NONE or each mod's folder name in upper case 
 letters to fit), with the mod's full name from `mod.toml` in the tab's message. The choice is
 saved as `mod = "<id>"` and plays from the next start; the game isn't restarted for the player.
 
+Since 2026-12-13 it is the settings menu's **Edition** row instead (F1 or Back + Start, Dock UI's
+settings sheet, `src/nbajam_settings.cpp`): Original or each mod by name, the running mod credited
+in the row's help, and Restart now to switch at once. The MODS tab and its hooks are gone.
+
 2026-12-08: **the game restarts into the pick.** The row is now EDITION, with ORIGINAL for the
 base game. Picking another renames it EDITION (BACK OUT TO SWITCH) (the tab's message is read
 only when Settings opens, so the row says it), and the next main menu, 1.5 s after it shows,

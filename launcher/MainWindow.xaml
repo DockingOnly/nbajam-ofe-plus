@@ -447,7 +447,7 @@
                         <TextBlock Style="{StaticResource Dock.Title}" Text="Mods" FontSize="19"/>
                     </StackPanel>
                     <TextBlock Style="{StaticResource Muted}" FontSize="13" LineHeight="19" Margin="0,10,0,14" TextWrapping="Wrap"
-                               Text="The choice plays from the next start. Each mod keeps its own saves and unlocks. In the game it's under Help and Options, Settings, MODS."/>
+                               Text="The choice plays from the next start. Each mod keeps its own saves and unlocks. In the game it's in the settings menu (F1), under Game."/>
                     <ScrollViewer MaxHeight="260" VerticalScrollBarVisibility="Auto" Style="{StaticResource Dock.ScrollViewer}">
                         <StackPanel x:Name="ModList"/>
                     </ScrollViewer>

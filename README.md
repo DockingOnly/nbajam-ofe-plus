@@ -37,7 +37,8 @@ long and plays the same at 240 fps as at 60.
   the post-match highlights are full length at every rate.
 - **Even frames.** A precise frame clock spaces the frames out evenly instead of letting them
   bunch up, the same clock that holds 60 fps to within 2 ms on 99% of frames.
-- **One setting.** Pick Frame Rate in the game's Settings > VIDEO tab (60, 120, 144 or Display),
+- **One setting.** Pick Frame Rate in the game's settings menu (F1, or Back + Start: 60, 120, 144
+  or Match display),
   on the game's page in RecompLauncher, or set `frame_rate` in `nbajam.toml` (20 to 240, 0 for
   the display's rate, or the graphics driver's frame cap when that's lower). Press F3 in the
   game to see it.
@@ -75,7 +76,7 @@ with a Python to run them, the first time you use it. Their page is the guide to
 | 🏀 **The whole offline game** | JAM NOW, every Road Trip challenge, and JAM Central's badges and store, for up to four players, with saves and unlocks that carry over |
 | 🔥 **Sharp** | Internal resolution up to 4K, up to 4x anti-aliasing, anisotropic filtering, widescreen or letterboxed |
 | ⏱️ **Smooth** | **[120, 144, 240 fps or your display's rate](#-the-smoothest-nba-jam-ever)** at the game's normal speed, or a locked 60 with even frame pacing (99% of frames within 2 ms of 16.7 ms), and no shader stutter in play |
-| ⚙️ **Settings in the game** | A new VIDEO tab in the game's own Settings menu, beside Audio and Gameplay |
+| ⚙️ **Settings in the game** | A PC settings menu over the game on F1 (or Back + Start on a controller): display, graphics, edition, intro, button prompts and Discord status, with mouse, keyboard or controller |
 | 🏆 **Achievements** | All 12 (200G), with toasts as they unlock and a panel on F7 or the game's Achievements items (mouse, keyboard or controller) |
 | 🎮 **Any controller** | Xbox or PlayStation pads, up to four. PlayStation button prompts appear on their own with a DualShock or DualSense. Per-player remapping, the keyboard as player 1, Steam Input friendly |
 | 💬 **Discord status** | Your Discord profile shows what you're playing: JAM NOW, Road Trip, paused or halftime, a running mod with its author, and for how long |

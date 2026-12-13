@@ -10,7 +10,7 @@
 
 #include "nbajam_screens.h"
 #include "nbajam_discord.h"
-#include "nbajam_video_settings.h"
+#include "nbajam_settings.h"
 
 #include <algorithm>
 #include <cctype>
@@ -118,7 +118,7 @@ extern "C" REX_FUNC(sub_8299EA00) {
   std::string screen = id < 0 ? std::string() : nbajam::ReadPath(base);
   if (!screen.empty()) {
     REXLOG_INFO("screen: {} ({})", screen, id);
-    nbajam::NoteScreenForVideoSettings(screen);
+    nbajam::NoteScreenForSettings(screen);
   }
   nbajam::NoteScreenForPresence(screen);
   {

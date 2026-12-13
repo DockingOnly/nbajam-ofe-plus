@@ -9,8 +9,8 @@ a mod is deleting its folder.
 
 Add a mod's `.zip` in the launcher (Mods > Add a mod, or drop it on the window): it goes in this
 folder and is chosen for the next start. Or unzip it here yourself, and choose it in the game:
-Help and Options > Settings > MODS > EDITION (the tab shows once this folder holds a mod;
-ORIGINAL is the base game). Back out to the main menu and the game restarts into it. Or set it
+the settings menu (F1, or Back + Start) > Game > Edition (the row shows once this folder holds a
+mod; Original is the base game), then Restart now. Or set it
 in `nbajam.toml` next to `nbajam.exe`:
 
 ```toml

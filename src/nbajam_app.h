@@ -2,7 +2,8 @@
 //
 // Customize your app by overriding virtual hooks from rex::ReXApp. The app derives from
 // dock::App (thirdparty/dock-ui): Dock UI's fonts, toasts, unlock toasts and achievements panel
-// (F7, with the controller). Hooks dock::App uses call its version first.
+// (F7, with the controller). Hooks dock::App uses call its version first. The settings menu
+// (F1, or Back + Start) is Dock UI's settings sheet (nbajam_settings_menu.h).
 
 #pragma once
 
@@ -11,6 +12,7 @@
 
 #include <fmt/format.h>
 #include <rex/filesystem.h>
+#include <rex/input/input_system.h>
 #include <rex/runtime.h>
 #include <rex/system/achievement_manager.h>
 #include <rex/ui/overlay/achievement_notification.h>
@@ -30,7 +32,8 @@
 #include "nbajam_mods.h"
 #include "nbajam_prompts.h"
 #include "nbajam_recomp_achievements.h"
-#include "nbajam_video_settings.h"
+#include "nbajam_settings.h"
+#include "nbajam_settings_menu.h"
 
 class NbajamApp : public dock::App {
  public:
@@ -53,7 +56,7 @@ class NbajamApp : public dock::App {
     if (config.gpu_plugin.empty()) {
       config.gpu_plugin = "xenos";
     }
-    nbajam::StartVideoSettings();  // may put back the frame rate settings, so first
+    nbajam::StartSettings();  // may put back the frame rate settings, so first
     nbajam::ConfigureFrameClock();
   }
 
@@ -69,7 +72,7 @@ class NbajamApp : public dock::App {
     UseRecompLauncherData(paths);
     nbajam::SetOnlineDataFolder(paths.user_data_root);
     nbajam::ConfigureModPaths(paths);
-    nbajam::SetVideoConfigPath(paths.config_path);
+    nbajam::SetSettingsConfigPath(paths.config_path);
   }
 
   // RecompLauncher keeps a game's saves, settings and caches in one folder ({data}), which it
@@ -101,10 +104,28 @@ class NbajamApp : public dock::App {
   void OnPostSetup() override {
     dock::App::OnPostSetup();  // toasts, and the controller read while the panel is open
     SetGuestFrameStats(nbajam::GuestFrameStats);  // the F3 overlay's frame rate
-    // The video settings' fullscreen switch changes the window.
-    nbajam::SetVideoUiThreadCaller([this](std::function<void()> work) {
+    // The settings menu: F1, or Back + Start on a controller (nbajam_settings_menu.h). Its
+    // fullscreen switch changes the window on the UI thread's next turn.
+    nbajam::SetSettingsUiThreadCaller([this](std::function<void()> work) {
       app_context().CallInUIThreadDeferred(std::move(work));
     });
+    nbajam::SetupSettingsMenu(imgui_drawer(), immediate_drawer(), runtime(),
+                              [this](std::function<void()> work) {
+                                app_context().CallInUIThreadDeferred(std::move(work));
+                              });
+    // Controllers stay readable while the menu or the achievements panel is open, wherever the
+    // mouse rests (as dock::App does for the panel alone).
+    if (auto* input = static_cast<rex::input::InputSystem*>(runtime()->input_system());
+        input && imgui_drawer()) {
+      input->SetActiveCallback([this] {
+        return dock::AchievementsPanelOpen() || nbajam::SettingsMenuOpen() ||
+               !imgui_drawer()->GetIO().WantCaptureMouse;
+      });
+    }
+    if (const std::string notice = nbajam::TakeSettingsNotice(); !notice.empty()) {
+      dock::ShowNotice({.caption = "Video settings", .text = notice, .seconds = 10.0f});
+    }
+    nbajam::ShowSettingsMenuHint();
     // Switching editions closes the game as its close button does, once the next copy is
     // started (nbajam_mods.h).
     nbajam::SetGameCloser([this] {
@@ -166,6 +187,12 @@ class NbajamApp : public dock::App {
   std::unique_ptr<rex::ui::AchievementNotificationDialog> CreateAchievementNotificationDialog()
       override {
     return nullptr;
+  }
+
+  // The settings menu goes before the SDK drops its drawers.
+  void OnShutdown() override {
+    nbajam::ShutdownSettingsMenu();
+    dock::App::OnShutdown();
   }
 
  private:

@@ -69,7 +69,7 @@ std::string WindowTitle();
 // A mod's name with its author, as credited in the game ("X by Y", or the name alone).
 std::string ModCredit(const ModInfo& mod);
 
-// Switching editions (the MODS tab's EDITION row) restarts the game. RestartGame starts a new
+// Switching editions (the settings menu's Restart now) restarts the game. RestartGame starts a new
 // copy with this one's command line, less any --mod (the choice is in nbajam.toml by then), and
 // closes this one through the closer OnPostSetup sets. The new copy waits in WaitForPreviousRun
 // (called first from OnConfigurePaths) until this one has ended, so the two never touch the

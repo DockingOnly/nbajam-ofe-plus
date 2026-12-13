@@ -39,6 +39,10 @@ button_prompts = "auto"
 # --discord_presence=false.
 discord_presence = true
 
+# Show where the settings menu is (F1, or Back + Start on a controller) as the game starts,
+# until it has been opened once.
+settings_menu_hint = true
+
 # Controller button remapping per controller, "pad=game" pairs: remap_pad1 = "a=b, b=a" swaps
 # A and B on controller 1. Names: a b x y lb rb lt rt back start ls rs up down left right none.
 # Also remap_pad2 .. remap_pad4. The keyboard (controller 1) has its own keybind_* settings.

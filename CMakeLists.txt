@@ -44,8 +44,9 @@ set(NBAJAM_SOURCES
     src/nbajam_player_name.cpp
     src/nbajam_recomp_achievements.cpp
     src/nbajam_screens.cpp
+    src/nbajam_settings.cpp
+    src/nbajam_settings_menu.cpp
     src/nbajam_textures.cpp
-    src/nbajam_video_settings.cpp
 )
 
 if(WIN32)

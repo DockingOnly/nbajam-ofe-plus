@@ -25,14 +25,15 @@ Ninja and Python 3.
 5. Run `out\build\win-amd64-release\nbajam.exe`. It finds `game/extracted` on its own; saves go
    to `Documents\nbajam`, logs to `logs\` next to the exe. `--guest_log=true` adds the game's
    own messages. `--video_mode_width=1024 --video_mode_height=768` plays it in 4:3.
-   **Video settings** are in the game: Help and Options > Settings > VIDEO (quality preset,
-   fullscreen, vsync, letterbox, texture filtering, and on restart resolution, anti-aliasing and
-   frame rate). Changes go into `nbajam.toml` next to the exe; a start that doesn't reach the
-   main menu after a restart setting changed puts the old values back, and holding Shift (or
-   LB + RB) while the game starts puts all of them back to their defaults. In the repo layout a
+   **Settings** are in the game's settings menu, F1 or Back + Start (`src/nbajam_settings.cpp`
+   for the rows, `src/nbajam_settings_menu.cpp` for Dock UI's settings sheet that shows them):
+   display, graphics, edition, intro, button prompts, Discord status. Changes go into
+   `nbajam.toml` next to the exe; a start that doesn't reach the main menu after a video
+   setting marked Next start changed puts the old values back, and holding Shift (or LB + RB)
+   while the game starts puts the video settings back to their defaults. In the repo layout a
    rebuild copies the repo's `nbajam.toml` over the exe's, which undoes changes made in the menu.
-   **Mods** are chosen in the same screen's MODS tab (shown when `mods/` holds any); the game
-   restarts into the pick at the next main menu;
+   **Mods** are chosen in the same menu (Game > Edition, shown when `mods/` holds any), then
+   Restart now;
    see [mods/README.md](../mods/README.md). `--log_textures=true` logs each texture as it
    loads, by the name a mod's `textures/` folder replaces it by, and each one a mod replaces.
    `remap_pad1` .. `remap_pad4` in `nbajam.toml` remap a controller's buttons

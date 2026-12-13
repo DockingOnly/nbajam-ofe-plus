@@ -175,7 +175,7 @@ static class PlayerName
 /// game starts: removes their lines from nbajam.toml and the pending-restart file.</summary>
 static class VideoSettings
 {
-    // The cvars of the VIDEO tab's rows (g_rows in src/nbajam_video_settings.cpp).
+    // The cvars of the settings menu's video rows (MakeRows in src/nbajam_settings.cpp).
     static readonly string[] Keys =
     [
         "fullscreen", "vsync", "present_letterbox", "anisotropic_override",
