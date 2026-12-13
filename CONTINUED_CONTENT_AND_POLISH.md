@@ -227,7 +227,7 @@ items. In all, it's about 6 to 10 weeks, including two to three weeks of beta.
 
 | ID | Item | Done when | Size | Status |
 |---|---|---|---|---|
-| PL-1 | **Linux and Steam Deck.** Bring `LINUX_ROADMAP.md` onto main, since its checkout stopped at 1.0.2. Start with L1, Vulkan on Windows: it needs no Linux hardware and tests rendering, scaling and pacing with RenderDoc. Then L2 (compile in WSL2), L3 (run, first on Linux booted from USB on this PC, then on testers' machines), L4 (parity), L5 (the Deck), L6 (building on Linux without a terminal) and L7 (release). | L1: a full match on Vulkan that matches D3D12 | L overall; L1 is M | ⬜ |
+| PL-1 | **Linux and Steam Deck.** ⏸ Last, after the releases, if at all (decided 2026-12-13: there is no Linux PC or Deck to test on). Bring `LINUX_ROADMAP.md` onto main, since its checkout stopped at 1.0.2. Start with L1, Vulkan on Windows: it needs no Linux hardware and tests rendering, scaling and pacing with RenderDoc. Then L2 (compile in WSL2), L3 (run, first on Linux booted from USB on this PC, then on testers' machines), L4 (parity), L5 (the Deck), L6 (building on Linux without a terminal) and L7 (release). | L1: a full match on Vulkan that matches D3D12 | L overall; L1 is M | ⬜ |
 | PL-2 | **A smaller Clang.** Compare LLVM's own Windows release, keeping only clang, clang++, lld-link and the headers, against Microsoft's 4.4 GB component. The trade-off: the launcher then has to check a pinned version itself, without Microsoft's signed installer. | A measured go or no-go; if go, the first setup is several GB smaller | S, then M | ⬜ |
 | PL-3 | **ReXGlue SDK upgrade.** 0.13.0 is out (a binary copy is in `E:\Dev\rexglue-sdk-0.13`), and the game is on a patched 0.10.0. List what 0.11 to 0.13 change (Vulkan, Linux, speed, anything that replaces one of our patches 0016–0028), then decide. An SDK change alters the compat id, so do it either before the closed beta, so that online launches on it, or well after launch in a batched release. It helps to know before PL-1 leans on Vulkan. | A go or no-go list; if go, the patches rebased and a full regression pass | S, then M | ⬜ |
 
@@ -272,7 +272,9 @@ Sessions can run in parallel where the code is separate, but only one runs the g
 6. **QL-1, QL-2, FX-2** and **CT-2**, then **1.3**.
 7. **CT-6**, the big one, then **1.4**. It also opens the way to ON-2.
 8. **O3, O4, O6**, then **2.0**.
-9. **PL-3**'s decision, then **PL-1** from L1, whenever a session is free.
+9. **PL-3**'s decision.
+10. **PL-1** last, after the releases, if at all: there is no Linux PC or Deck to test on
+    (decided 2026-12-13).
 
 ---
 

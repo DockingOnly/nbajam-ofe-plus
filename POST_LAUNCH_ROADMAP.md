@@ -68,13 +68,17 @@ quadrantChart
 
 ### Suggested order
 
-1. **Linux first look**, because a few days decide whether the Deck is a promise or a "no".
+Linux and the Steam Deck (1 and 1b) moved to the very end on 2026-12-13, after the releases and
+only if at all: there is no Linux PC or Deck to test on. The live order is in
+[CONTINUED_CONTENT_AND_POLISH.md](CONTINUED_CONTENT_AND_POLISH.md).
+
+1. ~~**Linux first look**~~: moved to the end (above).
 2. **HD texture hook**, since it's short, visible, and gets mod makers working while we do the rest.
 3. **Online-only modes** as the headline of the next big release.
 4. **Ultrawide look** and **smaller Clang** fit into gaps between the big items.
 5. **Online play** after that. It touches separate code (network layer, our own server), so it can
    run alongside the others in its own session.
-6. **The Linux build**, if the first look says yes.
+6. ~~**The Linux build**~~: moved to the end (above).
 7. ~~**120 fps**~~: done, the headline of 1.0.
 8. **The mods' limits** (8a–8c): the clip catalog and the team and player repros first (a few days
    each, they size the rest; the team and player repros are done), then commentary names (done
