@@ -215,7 +215,7 @@ void ShowSettingsMenuHint() {
     return;
   }
   dock::ShowNotice({.caption = "Settings",
-                    .text = "{F1}  or Back + Start on a controller",
+                    .text = "{F1}  or {pad:Back} + {pad:Start} on a controller",
                     .seconds = 8.0f});
 }
 

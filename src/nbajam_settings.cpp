@@ -140,7 +140,7 @@ std::vector<Row> MakeRows() {
                          "skip_intro", Apply::kRestart, {"Play", "Skip"}, {"false", "true"}, 0));
   rows.push_back(MakeRow("Game", "Button prompts",
                          "Automatic shows PlayStation buttons when a PlayStation controller is "
-                         "connected as the game starts.",
+                         "connected as the game starts; this menu's follow the controller.",
                          "button_prompts", Apply::kRestart, {"Automatic", "Xbox", "PlayStation"},
                          {"auto", "xbox", "playstation"}, 0));
   rows.back().quoted = true;

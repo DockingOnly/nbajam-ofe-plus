@@ -23,6 +23,8 @@
 #include <rex/logging.h>
 #include <rex/runtime.h>
 
+#include <dock/dock_pad.h>
+
 #include "nbajam_mods.h"
 
 #ifdef _WIN32
@@ -688,6 +690,12 @@ bool UsePlayStationPrompts() {
 }  // namespace
 
 std::filesystem::path BuildFrontEndMovies(rex::Runtime* runtime) {
+  // Dock UI's prompts (the settings menu, the achievements panel, toasts) take the same choice;
+  // with "auto" they follow the controllers connected, as the movies do at startup.
+  const std::string choice = REXCVAR_GET(button_prompts);
+  dock::SetPadStyle(choice == "playstation" ? dock::PadStyle::kPlayStation
+                    : choice == "xbox"      ? dock::PadStyle::kXbox
+                                            : dock::PadStyle::kAuto);
   if (!runtime) {
     return {};
   }
