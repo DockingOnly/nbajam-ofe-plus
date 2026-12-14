@@ -2,21 +2,24 @@
 """Draws docs/discord/invite.png: the Rich Presence Invite Image in Discord's Developer Portal.
 
 Discord shows it as the banner on chat invites; the portal takes exactly 1024 x 576 (16:9), PNG,
-under 10 MB. A night arena with spotlights and crowd lights, a glossy court in perspective, the
-ball on fire over centre court, and the title. All drawn here (the project's own art, none of
-the game's); drawn at 2x and scaled down. Seeded, so it comes out the same every run.
+under 10 MB. A night arena with spotlights and crowd lights, a glossy court in perspective, and
+the logo (docs/discord/logo.png) over centre court, its fire glowing on the scene. The arena and
+court are drawn here at 2x and scaled down; seeded, so it comes out the same every run.
 Needs Pillow and NumPy. Run from anywhere: python tools/make_discord_invite.py
 """
 import math
+import os
 
 import numpy as np
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 
 W, H = 2048, 1152
 HORIZON = 780
-BX, BY, BR = 1530, 500, 232  # the ball: centre and radius
-FONTS = "C:/Windows/Fonts/"
+LS, LY = 1060, 40  # the logo: size and top, centred across
+BX, BY = 1024, 620  # the logo's ball, where the glow and the court's centre circle go
 rng = np.random.default_rng(23)
+LOGO = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "docs", "discord",
+                    "logo.png")
 YY, XX = np.mgrid[0:H, 0:W].astype(np.float32)
 
 
@@ -122,107 +125,6 @@ def background():
     return img
 
 
-# --- the ball on fire --------------------------------------------------------------------------
-
-def fire_field():
-    """Flame intensity 0..1 around the ball: tongues rising and leaning back (the ball flies right)."""
-    u = (XX - BX) / BR
-    v = (BY - YY) / BR                     # up is positive
-    lean = 0.22
-    warp = fbm(9, 4, octaves=3)
-    us = u + lean * np.clip(v, 0, None) + 0.24 * warp * np.clip(v + 0.3, 0, None)  # lean and lick
-    top = 2.7
-    width = np.where(v > 0, 1.32 * np.clip(1 - v / top, 0, 1) ** 0.6,
-                     np.sqrt(np.clip(1 - (v / 1.1) ** 2, 0, 1)) * 1.14)
-    env = np.clip(1 - (us / np.maximum(width, 1e-3)) ** 2, 0, 1)
-    env *= smoothstep(-0.9, -0.05, v)      # nothing under the ball
-    # turbulence stretched upward: big tongues plus flicker
-    n1 = fbm(24, 4)
-    n2 = fbm(56, 10, octaves=3)
-    n3 = fbm(110, 22, octaves=2)
-    turb = 0.5 * n1 + 0.32 * n2 + 0.18 * n3
-    heat = env ** 0.9 * (0.78 + 1.05 * turb) - 0.05 * np.clip(v, 0, None)
-    # a hot core hugging the top of the ball
-    shell = np.sqrt(u * u + (v * 0.95) ** 2)
-    heat += 0.24 * smoothstep(1.3, 1.0, shell) * smoothstep(0.0, 0.6, v)
-    return smoothstep(0.28, 0.98, heat)
-
-
-FIRE_RAMP = [(0, (0, 0, 0)), (0.18, (110, 8, 4)), (0.42, (225, 55, 10)), (0.65, (255, 140, 25)),
-             (0.85, (255, 215, 100)), (1, (255, 250, 225))]
-
-
-def ball(img):
-    dx, dy = (XX - BX) / BR, (YY - BY) / BR
-    rr = dx * dx + dy * dy
-    inside = smoothstep(1.0, 0.985, np.sqrt(rr))    # anti-aliased edge
-    nz = np.sqrt(np.clip(1 - rr, 0, 1))
-    n = np.stack([dx, dy, nz], -1)
-
-    # the ball's own orientation, so the seams sit at a lively 3/4 angle
-    def rot(ax, ay, az):
-        cx, sx, cy, sy, cz, sz = (math.cos(ax), math.sin(ax), math.cos(ay), math.sin(ay),
-                                  math.cos(az), math.sin(az))
-        rx = np.array([[1, 0, 0], [0, cx, -sx], [0, sx, cx]])
-        ry = np.array([[cy, 0, sy], [0, 1, 0], [-sy, 0, cy]])
-        rz = np.array([[cz, -sz, 0], [sz, cz, 0], [0, 0, 1]])
-        return (rz @ ry @ rx).astype(np.float32)
-
-    m = rot(math.radians(-24), math.radians(38), math.radians(-28))
-    p = n @ m                               # surface point in the ball's own frame
-    w = 0.024
-    d_seam = np.minimum.reduce([np.abs(p[..., 1]), np.abs(p[..., 0]),
-                                np.abs(np.abs(p[..., 0]) - 0.64) / 0.77])
-    seam = smoothstep(w, w * 0.45, d_seam)
-    groove = smoothstep(w * 3.2, w, d_seam) * (1 - seam)
-
-    # pebbled leather
-    peb = noise(700, 394) * 0.5 + noise(1400, 788) * 0.5
-    key = np.array([-0.55, -0.62, 0.56], np.float32)
-    key /= np.linalg.norm(key)
-    diffuse = np.clip(n @ key, 0, 1)
-    half = key + np.array([0, 0, 1], np.float32)
-    half /= np.linalg.norm(half)
-    spec = np.clip(n @ half, 0, 1) ** 28 * 0.35
-    rim = (1 - nz) ** 2.6
-    fire_side = np.clip(-dy * 0.8 - dx * 0.35 + 0.4, 0, 1)   # the flames light it from above-left
-
-    leather = ramp(diffuse, [(0, (52, 15, 5)), (0.45, (156, 52, 14)), (0.8, (214, 92, 28)), (1, (246, 132, 58))])
-    leather *= (1 + 0.05 * peb)[..., None]
-    leather += spec[..., None] * col((255, 230, 200)) * (1 + 0.5 * peb[..., None])
-    leather *= (1 - 0.35 * groove)[..., None]
-    leather = leather * (1 - seam[..., None]) + col((30, 12, 6)) * seam[..., None]
-    leather += (rim * (0.30 + 0.9 * fire_side))[..., None] * col((255, 140, 45)) * 0.75
-    leather += (0.15 * fire_side * diffuse)[..., None] * col((255, 120, 40)) * 0.35
-    return img * (1 - inside[..., None]) + leather * inside[..., None], inside
-
-
-def fire_and_ball(img):
-    f = fire_field()
-    fire_rgb = ramp(f, FIRE_RAMP)
-    glow = to_img(f).filter(ImageFilter.GaussianBlur(55))
-    img = add(img, mask_arr(glow), (255, 90, 25), 0.75)                    # light thrown around
-    img = img + fire_rgb * 1.0                                                # flames behind
-    img, inside = ball(img)
-    # flames licking over the ball's top edge
-    edge = (smoothstep(0.70, 0.99, np.sqrt(((XX - BX) / BR) ** 2 + ((YY - BY) / BR) ** 2))
-            * smoothstep(BY + BR * 0.35, BY - BR * 0.25, YY))
-    img = img + fire_rgb * (inside * edge * 0.6)[..., None]
-    # embers rising off the flames
-    layer = Image.new("RGB", (W, H), 0)
-    d = ImageDraw.Draw(layer)
-    for _ in range(85):
-        a = math.radians(rng.uniform(70, 215))
-        dist = BR * rng.uniform(1.05, 2.5)
-        x = BX + math.cos(a) * dist - 0.3 * BR * rng.uniform(0, 2) + rng.normal(0, 25)
-        y = BY - abs(math.sin(a)) * dist * 1.05 - rng.uniform(0, 90)
-        r = rng.uniform(1.8, 5.5) * (1.3 - dist / (BR * 3.2))
-        c = (255, int(rng.uniform(150, 235)), int(rng.uniform(40, 110)))
-        d.ellipse((x - r, y - r * 2.2, x + r, y + r * 2.2), fill=c)
-    img = img + arr(layer.filter(ImageFilter.GaussianBlur(6))) * 1.3 + arr(layer.filter(ImageFilter.GaussianBlur(1.2)))
-    return img
-
-
 # --- the court ---------------------------------------------------------------------------------
 
 def floor_texture():
@@ -272,67 +174,28 @@ def floor(img):
     return img * (1 - soft) + f * soft
 
 
-# --- the title ---------------------------------------------------------------------------------
+# --- the logo ----------------------------------------------------------------------------------
 
-def text_mask(text, font, xy, stroke=0):
-    m = Image.new("L", (W, H), 0)
-    ImageDraw.Draw(m).text(xy, text, font=font, fill=255, stroke_width=stroke, stroke_fill=255)
-    return m
+def logo(img):
+    """docs/discord/logo.png over the arena. The logo sits on black: its ball, banner and OFE+
+    go on solid, and everything else (the flames and embers) is screened in, so the black drops
+    out and the fire glows over the scene."""
+    src = Image.open(LOGO).convert("RGB").resize((LS, LS), Image.Resampling.LANCZOS)
+    fg = np.zeros_like(img)
+    x0, y0 = (W - LS) // 2, LY
+    fg[y0:y0 + LS, x0:x0 + LS] = arr(src)
+    k = LS / 1024  # the shapes below are measured on the 1024 px logo
 
+    def solid(d):
+        d.ellipse((x0 + 205 * k, y0 + 255 * k, x0 + 820 * k, y0 + 870 * k), fill=255)   # the ball
+        d.polygon([(x0 + x * k, y0 + y * k) for x, y in                                # the banner,
+                   ((66, 478), (250, 428), (512, 400), (774, 428), (958, 478),          # arched on top
+                    (958, 700), (66, 700))], fill=255)
+        d.rectangle((x0 + 270 * k, y0 + 712 * k, x0 + 760 * k, y0 + 835 * k), fill=255)  # OFE+
+    core = drawn(solid, 10)[..., None]
+    under = img * (1 - core)             # the arena, cut away under the solid parts
+    return 1 - (1 - under) * (1 - fg)    # screen: black adds nothing
 
-def gradient_into(img, m, top, bottom, stops):
-    t = np.clip((YY - top) / (bottom - top), 0, 1)
-    m = mask_arr(m)[..., None]
-    return img * (1 - m) + ramp(t, stops) * m
-
-
-def word(img, text, font, xy, stops, depth=16):
-    box = ImageDraw.Draw(Image.new("L", (1, 1))).textbbox(xy, text, font=font)
-    outline = text_mask(text, font, xy, stroke=11)
-    fill = text_mask(text, font, xy)
-    img = add(img, mask_arr(outline.filter(ImageFilter.GaussianBlur(46))), (255, 85, 20), 0.5)
-    shadow = ImageChops.offset(outline, depth + 8, depth + 14).filter(ImageFilter.GaussianBlur(12))
-    img = img * (1 - 0.8 * mask_arr(shadow))[..., None]
-    # extruded sides, dark red fading to near black
-    for i in range(depth, 0, -1):
-        m = mask_arr(ImageChops.offset(outline, i, i))
-        c = col((120, 22, 10)) * (0.35 + 0.65 * (1 - i / depth))
-        img = img * (1 - m[..., None]) + c * m[..., None]
-    o = mask_arr(outline)[..., None]
-    img = img * (1 - o) + col((22, 8, 6)) * o
-    return gradient_into(img, fill, box[1], box[3], stops)
-
-
-def tracked(img, text, font, x, y, tracking, color):
-    d = ImageDraw.Draw(Image.new("L", (1, 1)))
-    m = Image.new("L", (W, H), 0)
-    dm = ImageDraw.Draw(m)
-    for ch in text:
-        dm.text((x, y), ch, font=font, fill=255)
-        x += d.textlength(ch, font=font) + tracking
-    s = mask_arr(ImageChops.offset(m, 4, 6).filter(ImageFilter.GaussianBlur(5)))
-    img = img * (1 - 0.75 * s)[..., None]
-    mm = mask_arr(m)[..., None]
-    return img * (1 - mm) + col(color) * mm, x
-
-
-def title(img):
-    x0 = 140
-    img = word(img, "NBA JAM", ImageFont.truetype(FONTS + "seguibli.ttf", 205), (x0, 280),
-               [(0, (255, 255, 255)), (0.55, (255, 246, 222)), (1, (255, 200, 135))], depth=12)
-    img = word(img, "OFE+", ImageFont.truetype(FONTS + "seguibli.ttf", 300), (x0 + 6, 455),
-               [(0, (255, 240, 150)), (0.38, (255, 165, 35)), (0.72, (242, 72, 20)), (1, (185, 24, 14))],
-               depth=18)
-    tag = ImageFont.truetype(FONTS + "bahnschrift.ttf", 60)
-    try:
-        tag.set_variation_by_name("Bold Condensed")
-    except Exception:
-        pass
-    y = 870
-    rule = drawn(lambda d: d.rectangle((x0 + 20, y - 30, x0 + 250, y - 21), fill=255))
-    img = img * (1 - rule)[..., None] + rule[..., None] * col((255, 135, 35))
-    img, _ = tracked(img, "GET IN THE GAME", tag, x0 + 20, y, 12, (255, 238, 214))
-    return img
 
 
 def finish(img):
@@ -349,9 +212,8 @@ def main():
     out = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "docs", "discord",
                        "invite.png")
     img = background()
-    img = fire_and_ball(img)
     img = floor(img)
-    img = title(img)
+    img = logo(img)
     finish(img).resize((1024, 576), Image.Resampling.LANCZOS).save(out, optimize=True)
     print("wrote", out)
 

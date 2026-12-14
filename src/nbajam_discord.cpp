@@ -45,7 +45,7 @@ namespace {
 using namespace std::chrono_literals;
 using Clock = std::chrono::steady_clock;
 
-constexpr std::string_view kClientId = "1579921350276022374";  // the NBA Jam OFE+ application
+constexpr std::string_view kClientId = "1581822550818685011";  // the NBA Jam OFE+ application
 constexpr std::string_view kProjectUrl = "https://github.com/DockingOnly/nbajam-ofe-plus";
 constexpr auto kSendInterval = 4s;    // at most one SET_ACTIVITY this often
 constexpr auto kRetryInterval = 15s;  // looking for Discord again

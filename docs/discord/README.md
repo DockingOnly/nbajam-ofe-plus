@@ -2,7 +2,7 @@
 
 The game shows what the player is doing on their Discord profile (`src/nbajam_discord.cpp`). It
 talks to the Discord app on the same PC through its local pipe, as the application
-**NBA Jam OFE+** (Application ID `1579921350276022374`, in the code as `kClientId`). The player
+**NBA Jam OFE+** (Application ID `1581822550818685011`, in the code as `kClientId`). The player
 turns it off with `discord_presence = false`.
 
 ## The application's art
@@ -17,14 +17,15 @@ uses the names):
 | `roadtrip` | [roadtrip.png](roadtrip.png) | Small badge in Road Trip |
 | `mod` | [mod.png](mod.png) | Small badge while a mod runs (not online or Road Trip) |
 
-All are 1024 x 1024, the size Discord recommends, and the project's own art (none of the
-game's). `python tools/make_discord_art.py` draws them again from the launcher icon's design
-(`tools/make_icon.py`).
+All are 1024 x 1024, the size Discord recommends. `logo.png` is hand-made art, not drawn by a
+script: `python tools/make_discord_art.py` draws the three badges again from the launcher icon's
+design (`tools/make_icon.py`), but it also writes its own `logo.png` over this one, so put the
+logo back from git after running it.
 
 **Rich Presence Invite Image** (the same page, top): [invite.png](invite.png), the banner on chat
-invites. The portal takes exactly 1024 x 576 (16:9), PNG, JPG or WEBP, under 10 MB; this one is a
-PNG of about 0.8 MB. `python tools/make_discord_invite.py` draws it again (seeded, so the same
-image every time).
+invites: the logo over an arena and court. The portal takes exactly 1024 x 576 (16:9), PNG, JPG
+or WEBP, under 10 MB; this one is a PNG of about 0.9 MB. `python tools/make_discord_invite.py`
+draws it again from `logo.png` (seeded, so the same image every time).
 
 ## The application's details
 
