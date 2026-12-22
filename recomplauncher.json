@@ -3,6 +3,7 @@
   "format": 1,
   "name": "NBA Jam OFE+",
   "repo": "",
+  "handles_discord_presence": true,
   "inputs": [
     {
       "id": "game",
