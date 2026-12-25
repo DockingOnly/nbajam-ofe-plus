@@ -3,6 +3,7 @@
   "format": 1,
   "name": "NBA Jam OFE+",
   "repo": "",
+  "handles_discord_presence": true,
   "inputs": [
     {
       "id": "game",
@@ -70,7 +71,8 @@
     "args": [
       "--play",
       "--user_data_root={data}"
-    ]
+    ],
+    "opens": "game"
   },
   "saves": [
     "{data}",
@@ -121,7 +123,22 @@
       "graphics": {
         "d3d12": "11_0"
       }
-    }
+    },
+    "minimum": {
+      "os": "Windows 10 64-bit",
+      "cpu": "4 cores, 8 threads (Ryzen 3 3100, Core i3-10100)",
+      "gpu": "DirectX 12 (GTX 1050 Ti, RX 570, Arc A380)",
+      "ram": "8 GB",
+      "storage": "14 GB free: the C++ Build Tools (8.3 GB), the game (1.1 GB) and 4 GB on the system drive while it builds"
+    },
+    "recommended": {
+      "os": "Windows 11 64-bit",
+      "cpu": "6 cores (Ryzen 5 3600, Core i5-10400)",
+      "gpu": "RTX 3070, RTX 4060 Ti or RX 6700 XT",
+      "ram": "16 GB",
+      "storage": "The same, on an SSD"
+    },
+    "notes": "Minimum plays at 60 fps, 720p to 1440p; recommended at 60 fps at 4K, 4x AA.\nHigh frame rate (120 to 240 fps): 8 fast cores (Ryzen 7 7700, Core i7-12700), RTX 3070 for 1440p at 144 fps, RTX 4080 for 4K at 144 fps, 16 GB, and a 120, 144 or 240 Hz display, ideally G-Sync or FreeSync."
   },
   "settings": [
     {
